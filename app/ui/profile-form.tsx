@@ -10,7 +10,7 @@ export type SavedProfile = {
 export const DIETS = [['veg', 'Vegetarian'], ['jain', 'Jain'], ['eggetarian', 'Eggetarian'], ['nonveg', 'Everything']] as const;
 export const ALLERGENS = [
   ['peanut', 'Peanut'], ['tree_nut', 'Tree nuts'], ['dairy', 'Dairy'], ['gluten', 'Gluten'],
-  ['egg', 'Egg'], ['soy', 'Soy'], ['shellfish', 'Shellfish'],
+  ['egg', 'Egg'], ['soy', 'Soy'], ['shellfish', 'Shellfish'], ['fish', 'Fish'],
 ] as const;
 
 type Props = {
@@ -67,7 +67,7 @@ export function ProfileForm({ saved, short = false, button, before, onSaved }: P
       </fieldset>
       {!short && (
         <label>Anything else to avoid
-          <input name="other" defaultValue={saved?.unverified_allergens.join(', ')} placeholder="fish, mustard" />
+          <input name="other" defaultValue={saved?.unverified_allergens.join(', ')} placeholder="mustard, sesame" />
           <small>Our menus have no label for these. Genie will say so each time.</small>
         </label>
       )}

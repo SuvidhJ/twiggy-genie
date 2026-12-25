@@ -62,7 +62,7 @@ function readAllergens(sent: unknown) {
     if (meant) meant.forEach(allergen => known.add(allergen));
     else unknown.add(word);
   }
-  return { allergens: [...known].sort(), unverified_allergens: [...unknown].sort() };
+  return { allergens: [...known].toSorted(), unverified_allergens: [...unknown].toSorted() };
 }
 
 /** null for no budget, undefined when it makes no sense. */

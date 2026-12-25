@@ -55,10 +55,10 @@ create table rate_limits (
   "lastRequest" bigint not null
 );
 
--- ---------- 2. The two value lists that safety depends on
+-- ---------- 2. The two value lists that safety depends on. No dish is labelled "fish", but a person can avoid it.
 create domain diet as text check (value in ('veg', 'jain', 'eggetarian', 'nonveg'));
 create domain allergen_list as text[] check (
-  value <@ array['dairy', 'egg', 'gluten', 'peanut', 'shellfish', 'soy', 'tree_nut']::text[]
+  value <@ array['dairy', 'egg', 'fish', 'gluten', 'peanut', 'shellfish', 'soy', 'tree_nut']::text[]
   and array_position(value, null) is null);
 
 -- ---------- 3. Profiles and personal MCP tokens
@@ -67,7 +67,7 @@ create table profiles (
   diet diet not null,
   allergens allergen_list not null default '{}',
   chat_allergens allergen_list not null default '{}',   -- named in chat; the user can remove them on the profile page
-  unverified_allergens text[] not null default '{}',    -- the menu has no label for these, so we warn
+  unverified_allergens text[] not null default '{}',    -- anything else they named: we can only warn
   city text not null,
   area text,                                            -- decides lat and lng; without one, the city centre is used
   address text not null check (char_length(address) between 1 and 200),
@@ -77,10 +77,9 @@ create table profiles (
 );
 -- What every rule needs to know about a person, with everything they avoid in one list.
 create view shoppers as
-  select user_id, diet, city, concat_ws(', ', address, area, city) as address, lat, lng, budget, allergens, unverified_allergens,
-    allergens::text[] || chat_allergens::text[]
-      || case when 'fish' = any(unverified_allergens) then array['fish'] else '{}' end as avoid
-  from profiles;
+  select user_id, diet, city, concat_ws(', ', address, area, city) as address, lat, lng, budget, allergens, avoid,
+    case when 'fish' = any(avoid) then array['fish'] else '{}' end || unverified_allergens as unverified_allergens
+  from profiles, lateral (select array(select distinct unnest(allergens::text[] || chat_allergens::text[]) order by 1) as avoid) everything;
 create table mcp_tokens (
   token_hash text primary key,                          -- the token itself is never stored
   user_id text not null references users on delete cascade,

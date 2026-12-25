@@ -1,0 +1,10 @@
+{
+  "peanut": ["peanut", "peanuts", "groundnut", "groundnuts", "moongfali", "mungfali", "nut", "nuts", "मूंगफली", "मूँगफली"],
+  "tree_nut": ["cashew", "cashews", "almond", "almonds", "walnut", "walnuts", "pistachio", "pistachios", "hazelnut", "hazelnuts", "nut", "nuts", "kaju", "badam", "pista", "akhrot", "काजू", "बादाम", "पिस्ता", "अखरोट"],
+  "dairy": ["dairy", "milk", "lactose", "doodh", "cheese", "paneer", "curd", "dahi", "yogurt", "yoghurt", "दूध", "पनीर", "दही"],
+  "gluten": ["gluten", "wheat", "coeliac", "celiac", "maida", "gehu", "गेहूं", "मैदा"],
+  "soy": ["soy", "soya", "soybean", "soybeans", "tofu", "सोया"],
+  "egg": ["egg", "eggs", "anda", "ande", "अंडा", "अंडे"],
+  "shellfish": ["shellfish", "prawn", "prawns", "shrimp", "shrimps", "crab", "crabs", "lobster", "seafood", "jhinga", "झींगा", "केकड़ा"],
+  "fish": ["fish", "seafood", "machli", "machhli", "मछली"]
+}

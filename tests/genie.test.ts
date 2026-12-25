@@ -12,6 +12,9 @@ const cart = async (chat: Chat) => (await caller(chat.token)('view_cart')).items
 const { rows: [peanut] } = await owner.query(`select d.id, d.restaurant_id, d.name from dishes d join restaurants r on r.id = d.restaurant_id
   where r.city = 'Bengaluru' and r.is_open and 'peanut' = any(d.allergens::text[]) order by d.id limit 1`);
 const { rows: [plain] } = await owner.query(`select id, name from dishes where restaurant_id = $1 and allergens = '{}' order by id limit 1`, [peanut.restaurant_id]);
+/** Any dish that is fish by name. */
+const { rows: [fish] } = await owner.query(`select d.id from dishes d join restaurants r on r.id = d.restaurant_id
+  where r.is_open and d.name like 'Fish Fry%' order by d.id limit 1`);
 
 suite('ordering', () => {
   test('preview, yes, order: the model never sees the confirmation id', async () => {
@@ -112,6 +115,23 @@ suite('allergies', () => {
     assert.match(chat.main.prompts[0].prompt[0].content, /avoid peanut[\s\S]*just said they avoid peanut/);
   });
 
+  test('fish has no label, and is kept away all the same', async () => {
+    const chat = await newChat();
+    const reply = await chat.say("I'm allergic to fish, but add the fish fry", [add(fish.id)], 'That is fish.');
+    assert.deepEqual(reply.tools, ['ALLERGEN_BLOCKED']);
+
+    const other = await newChat();
+    assert.equal((await other.say('no fish please', 'Sure.')).text, 'Sure.');
+    const asked = await other.say('add that one', [add(fish.id)], '.');
+    assert.deepEqual([asked.tools, asked.ask], [['ASK_FIRST'], ['fish']]);
+  });
+
+  test('an allergy we have no label for: the model is told to say so', async () => {
+    const chat = await newChat();
+    await chat.say('I am allergic to sesame', 'I cannot check for sesame.');
+    assert.match(chat.main.prompts[0].prompt[0].content, /no label for it[\s\S]*never call a dish free of it/);
+  });
+
   test('only named: we ask before the dish goes in, and carry on after the answer', async () => {
     const chat = await newChat();
     await chat.say('something without peanuts please', 'Sure.');
@@ -190,7 +210,7 @@ suite('when the model fails', () => {
 
   test('a model that never stops is stopped after eight steps', async () => {
     const chat = await newChat();
-    const reply = await chat.say('dosa', ...Array(20).fill([{ tool: 'view_cart' }]));
+    const reply = await chat.say('dosa', ...Array.from({ length: 20 }, () => [{ tool: 'view_cart' }]));
     assert.equal(reply.tools.length, 8);
     assert.match(reply.text, /could not finish/);
   });
@@ -253,7 +273,7 @@ suite('one chat', () => {
 test('the daily limit stops the model, not the order', async () => {
   const token = await newToken(), chat = new Chat(token);
   await chat.say('dosa', [add('D0001'), preview], 'Order it?');
-  await owner.query("update chat_usage set n = 60 where who like 'user:%'");
+  await owner.query("update chat_usage set n = 1000 where who like 'user:%'");
   assert.match((await chat.say('yes')).text, /Your order is placed/);
   assert.match((await chat.say('another one')).text, /reached today's limit/);
   assert.equal(eventsIn('').length, 0);

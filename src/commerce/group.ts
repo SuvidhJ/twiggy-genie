@@ -3,7 +3,7 @@
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { type Queryable, db, transaction } from '../db.ts';
 import { Problem } from '../route.ts';
-import { ALLERGENS } from './allergens.ts';
+import { AVOIDABLE } from './allergens.ts';
 import { lockCart, readLines } from './cart-lines.ts';
 import { readMenu } from './menu.ts';
 import type { Shopper } from './shopper.ts';
@@ -73,7 +73,7 @@ export const shareDish = (userId: string, dishId: string, shared: boolean) => tr
 
 /** The same reading of the cart that guards the order decides here too. A refusal undoes the change. */
 async function refuseIfUnsafe(tx: Queryable, hostId: string, { dishId, shared, seat }: { dishId: string; shared: boolean; seat: number | null }) {
-  const line = (await readLines(hostId, tx)).find(line => line.dish_id === dishId && line.shared === shared && line.seat === seat)!;
+  const line = (await readLines(hostId, tx)).find(other => other.dish_id === dishId && other.shared === shared && other.seat === seat)!;
   if (line.allergen_for || line.diet_for) throw no(shared ? 'NOT_FOR_ALL' : line.allergen_for ? 'ALLERGEN' : 'DIET');
 }
 
@@ -85,7 +85,7 @@ const cleanName = (name: unknown) =>
 
 export function joinGroup(input: Record<string, unknown>) {
   const { diet, allergens } = input, code = hash(String(input.code ?? ''));
-  const isKnown = (allergen: unknown) => (ALLERGENS as readonly unknown[]).includes(allergen);
+  const isKnown = (allergen: unknown) => (AVOIDABLE as readonly unknown[]).includes(allergen);
   if (!DIETS.includes(String(diet)) || !Array.isArray(allergens) || !allergens.every(isKnown)) throw no('BAD_GUEST');
 
   return transaction(async tx => {
@@ -107,12 +107,16 @@ export function joinGroup(input: Record<string, unknown>) {
   });
 }
 
-/** Everything a friend may see. Never the address, the host's profile, other people's allergies or past orders. */
-export async function readAsGuest(key: string) {
+/**
+ * Everything a friend may see. Never the address, the host's profile, other people's allergies or past orders.
+ * With `code`, only if the key belongs to that group: a friend may open the link of a second one.
+ */
+export async function readAsGuest(key: string, code?: string) {
   const [guest] = await db.query(`
     select g.id, g.cart_id, g.label, g.diet, g.allergens::text[] as avoid, c.restaurant_id, r.name as restaurant, ${OPEN} as open, l.order_id
     from guests g join group_links l on l.cart_id = g.cart_id join carts c on c.id = g.cart_id
-    left join restaurants r on r.id = c.restaurant_id where g.key_hash = $1`, [hash(key)]);
+    left join restaurants r on r.id = c.restaurant_id
+    where g.key_hash = $1 and ($2::text is null or l.code_hash = $2)`, [hash(key), code ? hash(code) : null]);
   if (!guest) throw no('GROUP_ENDED');
 
   const lines = await db.query(`

@@ -112,7 +112,8 @@ function readClause(words: string[], limits: Understood, found: Found, vocabular
   words.forEach((word, at) => {
     const denied = isDenied(at);
     const allergens = Object.keys(ALLERGEN_WORDS).filter(allergen => ALLERGEN_WORDS[allergen]!.includes(word));
-    if (allergens.length && (aboutAllergy || denied)) {
+    // Without an allergy, "no fish" leaves out dishes with that word, like any other dish word.
+    if (allergens.length && (aboutAllergy || (denied && !allergens.includes('fish')))) {
       allergens.forEach(allergen => found.avoid.add(allergen));
       notIsUsed = true;
     } else if (SPICY.test(word)) {

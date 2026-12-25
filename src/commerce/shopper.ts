@@ -6,10 +6,10 @@ export type Diet = 'veg' | 'jain' | 'eggetarian' | 'nonveg';
 export type Shopper = {
   user_id: string;
   diet: Diet;
-  /** Saved allergens, ones named in chat, and "fish" if the user listed it. */
+  /** Saved allergens and the ones named in chat, each once. */
   avoid: string[];
   allergens: string[];
-  /** Things the user avoids that our menus have no label for. */
+  /** What the user avoids and no label can confirm. Fish is here too: we find it by name only. */
   unverified_allergens: string[];
   city: string;
   address: string;
@@ -27,12 +27,11 @@ export async function loadShopper(userId: string, on: Queryable = db): Promise<S
 /** What an assistant may know about the user. The address and map position are left out: no tool needs them. */
 export async function getProfile(userId: string) {
   const { diet, allergens, avoid, unverified_allergens, city, budget } = await loadShopper(userId);
-  const labelled = avoid.filter(allergen => allergen !== 'fish');
-  const fromChat = labelled.filter(allergen => !allergens.includes(allergen));
+  const fromChat = avoid.filter(allergen => !allergens.includes(allergen));
   return {
     diet,
-    allergens: [...new Set(labelled)].sort(),
-    ...(fromChat.length && { of_which_named_in_chat: [...new Set(fromChat)].sort() }),
+    allergens: avoid,
+    ...(fromChat.length && { of_which_named_in_chat: fromChat }),
     ...(unverified_allergens.length && { cannot_check: unverified_allergens }),
     city, budget,
   };

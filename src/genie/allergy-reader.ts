@@ -1,15 +1,15 @@
 // Finds allergens in the user's own words before the model sees them, so that safety never depends on the model noticing.
 // "avoid": said as an allergy. "ask": only named ("no egg please"), so we ask before such a dish goes in the cart.
-import { menuVocabulary } from '../commerce/search.ts';
+import { allergensIn } from '../commerce/allergens.ts';
 import { readQuery } from '../commerce/read-query.ts';
-import ALLERGEN_WORDS from './allergen-words.json' with { type: 'json' };
+import { menuVocabulary } from '../commerce/search.ts';
 
-export type Mentions = { avoid: string[]; ask: string[] };
-
-const NAMES = new Map<string, string[]>([
-  ...Object.entries(ALLERGEN_WORDS).flatMap(([allergen, words]) => words.map(word => [word.normalize('NFC'), [allergen]] as [string, string[]])),
-  ['nut', ['peanut', 'tree_nut']], ['nuts', ['peanut', 'tree_nut']],
-]);
+export type Mentions = {
+  avoid: string[];
+  ask: string[];
+  /** They spoke of an allergy or an illness, but named nothing we know, such as "allergic to sesame". */
+  unknown: boolean;
+};
 
 /** \b knows only English letters. These mark the edges of a word in any script. */
 const START = '(?<![\\p{L}\\p{M}\\p{N}])', END = '(?![\\p{L}\\p{M}\\p{N}])';
@@ -33,35 +33,36 @@ const WANTS_AFTER = new Set(['chahiye', 'dikhao', 'do', 'dena', 'lao', 'mangwa',
 const SMALL = new Set(['a', 'an', 'the', 'any', 'me', 'ek', 'do', 'two', 'of']);
 
 const wordsOf = (text: string) => text.match(/[\p{L}\p{M}\p{N}_]+/gu) ?? [];
-const allergensIn = (text: string) =>
-  new Set(wordsOf(text.replace(/\btree nuts?\b/g, ' cashew ')).flatMap(word => NAMES.get(word) ?? []));
+const allergensNamedIn = (text: string) =>
+  new Set(wordsOf(text.replace(/\btree nuts?\b/g, ' cashew ')).flatMap(allergensIn));
 
 export async function readAllergies(message: string): Promise<Mentions> {
   const text = message.toLowerCase().normalize('NFC').replace(/['’]/g, '');
   const avoid = medicalMentions(text);
   const ask = await plainMentions(text);
   avoid.forEach(allergen => ask.delete(allergen));
-  return { avoid: [...avoid].sort(), ask: [...ask].sort() };
+  return { avoid: [...avoid].toSorted(), ask: [...ask].toSorted(), unknown: !avoid.size && !ask.size && MEDICAL.test(text) };
 }
 
 /** "Prawns make me ill": the allergen and the sign share a sentence. "Paneer dosa. I have an allergy": look everywhere. */
 function medicalMentions(text: string) {
   const sentences = text.split(/[.!?;\n।]+|\bbut\b|\blekin\b|लेकिन/).filter(sentence => MEDICAL.test(sentence));
-  const near = new Set(sentences.flatMap(sentence => [...allergensIn(sentence)]));
-  return near.size || !sentences.length ? near : allergensIn(text);
+  const near = new Set(sentences.flatMap(sentence => [...allergensNamedIn(sentence)]));
+  return near.size || !sentences.length ? near : allergensNamedIn(text);
 }
 
 async function plainMentions(text: string) {
   const vocabulary = await menuVocabulary();
-  const isDishWord = (word: string) => !NAMES.has(word) && !['and', 'do', 'aur'].includes(word) && isOnMenu(word, vocabulary);
+  const isDishWord = (word: string) => !allergensIn(word).length && !['and', 'do', 'aur'].includes(word) && isOnMenu(word, vocabulary);
   const wholeLength = wordsOf(text).length, ask = new Set<string>();
 
   for (const part of text.split(/[.!?;,\n।]+|\bbut\b|\blekin\b/)) {
     const words = wordsOf(part), refused = NOT.test(part);
     words.forEach((word, at) => {
-      const allergens = NAMES.get(word);
-      if (!allergens) return;
+      const allergens = allergensIn(word);
+      if (!allergens.length) return;
       if (!refused) {
+        if (word === 'seafood') return;  // also a cuisine
         const neighbours = [...words.slice(Math.max(0, at - 2), at), ...words.slice(at + 1, at + 3)];
         if (neighbours.some(isDishWord)) return;  // part of a dish name: "egg biryani"
         const before = words.slice(0, at).filter(other => !SMALL.has(other)), after = words.slice(at + 1);

@@ -5,6 +5,7 @@
 import {
   type UIMessageStreamWriter, convertToModelMessages, createUIMessageStream, generateId, isStepCount, streamText, toUIMessageStream,
 } from 'ai';
+import { ALLERGENS } from '../commerce/allergens.ts';
 import { shouldAsk } from './ask-hint.ts';
 import { readAllergies } from './allergy-reader.ts';
 import {
@@ -136,11 +137,15 @@ async function handleAllergies(turn: Turn): Promise<string> {
 
   const mentions = await readAllergies(text);
   if (mentions.ask.length) await setAllergyState(chatId, [...named, ...mentions.ask]);
+  if (mentions.unknown) return UNKNOWN_ALLERGY;
   if (!mentions.avoid.length) return '';
   const inCart = await avoid(turn, mentions.avoid);
   return `note: the user just said they avoid ${mentions.avoid.join(', ')}; this is already saved`
     + (inCart.length ? `. In the cart but not allowed now: ${list(inCart)}. Remove it, tell the user, and offer another dish` : '');
 }
+
+const UNKNOWN_ALLERGY = `note: if the user just named an allergy, our menus have no label for it. Our labels are only ${ALLERGENS.join(', ')}. `
+  + 'Say that you cannot check for it, and never call a dish free of it';
 
 type Dish = { dish_id: string; name: string };
 const list = (dishes: Dish[]) => dishes.map(dish => `${dish.name} (${dish.dish_id})`).join(', ');
@@ -153,6 +158,7 @@ async function avoid(turn: Turn, allergens: string[]): Promise<Dish[]> {
     turn.writer.write({ type: 'data-step', data: { tool: 'avoid_allergen', outcome: allergen } });
     for (const dish of result.cart_conflicts ?? []) inCart.set(dish.dish_id, dish);
   }
+  nudge(turn.userId);  // the page shows what is avoided
   return [...inCart.values()];
 }
 

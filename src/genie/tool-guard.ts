@@ -73,6 +73,7 @@ export class ToolGuard {
     if (BAD_INPUT.has(result.code)) this.badCalls++;
     if (result.code && inOrder) await this.markRefused(name);
     else if (name === 'add_to_cart') this.added.add(keyOf(input));
+    else if (name === 'update_cart') this.added.clear();  // a dish taken out may come back
 
     if (name === 'preview_order' && result.confirmation_id) {
       await setWaiting(this.options.chatId, result.confirmation_id);
@@ -123,8 +124,8 @@ export class ToolGuard {
       ? [String(input.dish_id)]
       : ((await call('view_cart')).items ?? []).filter((item: any) => !item.added_by || item.to_share).map((item: any) => item.dish_id);
     const [{ found }] = await db.query(`
-      select array(select distinct allergen from dishes, unnest(allergens::text[]) allergen
-        where id = any($1) and allergen = any($2) order by allergen) as found`, [dishes, named]) as [{ found: string[] }];
+      select array(select distinct allergen from dishes d, unnest($2::text[]) allergen
+        where d.id = any($1) and has_allergen(d.allergens, d.name, array[allergen]) order by allergen) as found`, [dishes, named]) as [{ found: string[] }];
     if (!found.length) return null;
     await this.markRefused(name);
     await setAllergyState(chatId, named, found);

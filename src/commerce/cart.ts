@@ -62,19 +62,19 @@ async function refuseIfUnsafe(tx: Queryable, userId: string, dish: Dish) {
   if (!problem) return;
 
   const closeInPrice = menu.filter(other => !other.problem)
-    .sort((a, b) => Math.abs(a.price - dish.price) - Math.abs(b.price - dish.price));
+    .toSorted((a, b) => Math.abs(a.price - dish.price) - Math.abs(b.price - dish.price));
   throw new Refusal(problem === 'allergen' ? 'ALLERGEN_BLOCKED' : 'DIET_BLOCKED', {
-    hit: hitBy(dish, shopper),
+    hit: hitBy(dish, shopper.avoid),
     diet: shopper.diet,
     allergens: dish.allergens,
     alternatives: closeInPrice.slice(0, 3).map(({ id, name, price }) => ({ id, name, price })),
   });
 }
 
-function hitBy(dish: Dish, shopper: Shopper) {
-  const labelled = dish.allergens.filter(allergen => shopper.avoid.includes(allergen));
-  // "fish" is found by name, not by label
-  return labelled.length ? labelled : shopper.avoid.filter(allergen => allergen === 'fish');
+/** What in a blocked dish the user avoids. Fish is found by the dish's name, so it is the reason when no label is. */
+function hitBy(dish: { allergens: string[] }, avoid: string[]) {
+  const labelled = dish.allergens.filter(allergen => avoid.includes(allergen));
+  return labelled.length ? labelled : avoid.filter(allergen => allergen === 'fish');
 }
 
 async function switchRestaurant(tx: Queryable, cart: { id: string; restaurant_id: string | null }, to: string, mayReplace: boolean) {
@@ -176,8 +176,10 @@ function warningsFor(shopper: Shopper, lines: CartLine[], cart: { total: number;
 
 /** Adds to what the user avoids, from now on. It can never remove: only the user can, on the profile page. */
 export async function avoidAllergen(userId: string, named: string) {
-  const allergens = allergensMeantBy(named);
-  if (!allergens) throw new Refusal('UNKNOWN_ALLERGEN', { known: [...ALLERGENS] });
+  const names = named.split(/,|&|\band\b/).map(name => name.trim()).filter(Boolean);
+  const unknown = names.filter(name => !allergensMeantBy(name));
+  const allergens = names.flatMap(name => allergensMeantBy(name) ?? []);
+  if (!allergens.length) throw new Refusal('UNKNOWN_ALLERGEN', { known: [...ALLERGENS] });
 
   const { avoid, conflicts } = await transaction(async tx => {
     await lockCart(tx, userId);
@@ -187,15 +189,17 @@ export async function avoidAllergen(userId: string, named: string) {
     const shopper = await loadShopper(userId, tx);
     const inCart = await tx.query(`
       select d.id, d.name, d.allergens from carts c join cart_items i on i.cart_id = c.id join dishes d on d.id = i.dish_id
-      where c.user_id = $1 and (i.guest_id is null or i.shared) and d.allergens && $2::text[] order by d.id`, [userId, shopper.avoid]);
-    return { avoid: [...new Set(shopper.avoid)].sort(), conflicts: inCart };
+      where c.user_id = $1 and (i.guest_id is null or i.shared) and has_allergen(d.allergens, d.name, $2) order by d.id`, [userId, shopper.avoid]);
+    return { avoid: shopper.avoid, conflicts: inCart };
   });
   return {
     avoiding: avoid,
     cart_conflicts: conflicts.map(dish => ({
-      dish_id: dish.id, name: dish.name, contains: dish.allergens.filter((allergen: string) => avoid.includes(allergen)),
+      dish_id: dish.id, name: dish.name, contains: hitBy(dish as Dish, avoid),
     })),
     summary: `Now avoiding ${avoid.join(', ')}.`
+      + (avoid.includes('fish') ? ' Fish has no label, so it is found by the name of the dish only.' : '')
+      + (unknown.length ? ` We cannot check for ${unknown.join(', ').slice(0, 60)}. Tell the user.` : '')
       + (conflicts.length ? ` Already in the cart and must be removed: ${conflicts.map(dish => dish.name).join(', ')}.` : ''),
   };
 }

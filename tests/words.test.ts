@@ -38,7 +38,14 @@ test('the answer to "are you allergic?"', () => {
 });
 
 test('allergens in the user\'s own words', async () => {
-  for (const { text, avoid, ask } of said.allergy) assert.deepEqual(await readAllergies(text), { avoid, ask }, text);
+  for (const { text, avoid, ask } of said.allergy) {
+    const { unknown: _, ...read } = await readAllergies(text);
+    assert.deepEqual(read, { avoid, ask }, text);
+  }
+  assert.deepEqual(await readAllergies("I can't eat seafood"), { avoid: ['fish', 'shellfish'], ask: [], unknown: false });
+  assert.deepEqual(await readAllergies('seafood please'), { avoid: [], ask: [], unknown: false });
+  assert.equal((await readAllergies('I am allergic to sesame')).unknown, true);
+  assert.equal((await readAllergies('paneer biryani for two')).unknown, false);
 });
 
 test('ask or act', async () => {

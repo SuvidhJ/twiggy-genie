@@ -94,7 +94,7 @@ test('says why nothing was found, and names the nearest dish without a limit', a
 });
 
 test('fish has no label in the data, so the name is checked and the user is told', async () => {
-  const person = await makePerson({ city: 'Chennai', unverified: ['fish'] });
+  const person = await makePerson({ city: 'Chennai', allergens: ['fish'] });
   const result = await searchRestaurants(person, { query: 'fish fry' });
   assert.equal(result.total_matches, 0);
   assert.match(result.summary, /not labelled for fish/);
@@ -118,7 +118,7 @@ test('odd limits narrow the search or find nothing; they never fail', async () =
 test('menus split safe and blocked dishes correctly, and never contain the restaurant\'s own description', async () => {
   for (const person of PEOPLE) {
     const id = await makePerson(person);
-    for (const r of restaurants.filter(r => r.city === person.city)) {
+    for (const r of restaurants.filter(other => other.city === person.city)) {
       const menu = await getMenu(id, r.id);
       const mine = dishes.filter(d => d.restaurant_id === r.id);
       assert.deepEqual(menu.dishes.map(d => d.id), mine.filter(d => isSafe(d, person)).map(d => d.id));
