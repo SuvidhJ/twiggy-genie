@@ -24,7 +24,8 @@ import {
   takeWaiting,
   waitingCard,
 } from './chat-store.ts';
-import { addWhatItSaid, meantToAdd, refuses } from './follow-through.ts';
+import { addWhatItSaid, answerTheOrder, meantToAdd, refuses } from './follow-through.ts';
+import { allergyWithoutLabel, foodsNotSold, saysNoTo } from './gaps.ts';
 import { confirmOrder, confirmParts } from './confirm.ts';
 import { mayUseModel } from './daily-limit.ts';
 import { factsFor, isOnItsWay } from './facts.ts';
@@ -32,10 +33,12 @@ import {
   type Trouble,
   areYouAllergic,
   askForYes,
+  cannotCheck,
   insteadOfUntrue,
   isHindi,
   limitReached,
   modelTrouble,
+  notSold,
   notWhatWasAsked,
   placeNotFound,
   nothingOrdered,
@@ -245,7 +248,8 @@ const NOT_A_YES =
   'Change the cart as they ask, or answer their question';
 
 const HINDI_NUMBERS: Record<string, number> = { ek: 1, do: 2, teen: 3, char: 4, chaar: 4, paanch: 5 };
-const MAKE_IT = /^\s*(ek|do|teen|chaa?r|paanch) ka?r(?: do| dena| dijiye| de)?(?: please| bhai| ji)?\W*$/i;
+const MAKE_IT =
+  /^\W*(ek|do|teen|chaa?r|paanch)(?: plates?| portions?)? ka?r(?: do| dena| dijiye| dijiyega| de)?(?: please| bhai| ji| na)*\W*$/i;
 
 /** "Do kar do" is "make it two". Models read the first "do" as English, so with one dish in the cart we do it. */
 async function setPortions(turn: Turn): Promise<boolean> {
@@ -289,10 +293,10 @@ async function handleWaitingPreview(
 // ---------- Step 4: the model
 
 /**
- * A question about the waiting order, or "yes, switch" when it is already switched: the order is shown again. After a
- * failed change ("yes, but make it two") it must not come back, or the next yes would order the wrong thing.
+ * A question about the waiting order leaves it waiting. After a failed change ("yes, but make it two") it must not come
+ * back by itself, or the next yes would order the wrong thing.
  */
-const KEEPS_THE_ORDER = /\?\s*$|^\W*(?:yes|yeah|ok|okay|haan|sure)\W+(?:switch|swap|change)(?: it| them)?\W*$/i;
+const IS_QUESTION = /\?\s*$/;
 /** The reply already says that something is missing. */
 const ADMITS_IT = /\b(?:no|not|none|unavailable|instead|closest)\b|n['’]t\b/i;
 
@@ -364,23 +368,34 @@ async function askModel(
   for await (const chunk of guardReply(fromModel, { explain, isStopped: turn.isStopped })) {
     if (chunk.type === 'text-delta') said += chunk.delta;
     if (chunk.type === 'finish') {
-      if (guard.hasFound && !guard.hasTriedToAdd && !hasFailed && !turn.isStopped() && meantToAdd(said, turn.text)) {
+      // Our calls and lines go in before the end mark.
+      const isUnanswered = wasWithdrawn && !guard.hasActed && cartBefore?.items.length > 0;
+      const finishWith = isUnanswered
+        ? answerTheOrder
+        : guard.hasFound && !guard.hasTriedToAdd && meantToAdd(said, turn.text)
+          ? addWhatItSaid
+          : null;
+      if (finishWith && !hasFailed && !turn.isStopped()) {
         const messages = [...request.messages, ...(await result.responseMessages)];
-        for await (const extra of addWhatItSaid({ ...request, model: backup, messages, signal, messageMetadata }))
+        for await (const extra of finishWith({ ...request, model: backup, messages, signal, messageMetadata }))
           writer.write(extra as any);
       }
-      // Our lines go in before the end mark.
-      const isUnchanged =
-        wasWithdrawn && KEEPS_THE_ORDER.test(turn.text) && !guard.hasActed && cartBefore?.items.length > 0;
+      const isUnchanged = isUnanswered && !guard.hasActed && IS_QUESTION.test(turn.text);
       // It refused a dish because of an allergy the user never confirmed: "prawns trigger my asthma. Prawn curry for my
       // friend". That is for the user to answer.
       const { ask } = guard.hasTriedToAdd || !refuses(said) ? { ask: [] } : await readAllergies(turn.text);
       const { named, asking } = await allergyState(chatId);
       if (ask.length && !asking.length) await setAllergyState(chatId, named, ask);
       if (guard.noSuchPlace && !guard.hasAdded && !ADMITS_IT.test(said)) say(turn, placeNotFound(hindi));
+      const missing = hasFailed ? [] : await foodsNotSold(turn.text, guard.notUnderstood);
+      const unsaid = missing.filter(food => !saysNoTo(said, food));
+      if (unsaid.length) say(turn, notSold(unsaid, hindi));
+      const unlabelled = allergyWithoutLabel(turn.text);
+      if (unlabelled && !saysNoTo(said, unlabelled)) say(turn, cannotCheck(unlabelled, hindi));
       await closingLines(turn, {
         needsPreview: !hasFailed && (guard.needsPreview || isUnchanged),
         isSomethingElse:
+          !missing.length &&
           guard.hasAdded &&
           !ADMITS_IT.test(said) &&
           (guard.noSuchPlace || (!cartBefore?.items.length && (await isNotSold(turn)))),

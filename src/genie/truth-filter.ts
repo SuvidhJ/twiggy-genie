@@ -5,8 +5,15 @@ import type { UIMessageChunk } from 'ai';
 const PRICE = /(?:₹|\brs\.?)\s?(\d[\d,]*)|(\d[\d,]*)\s?(?:rupees|rs\b|रुपये|रुपए)/gi;
 /** "₹70 cheaper" is a sum the model did, not a price. It must be the difference of two known prices. */
 const DIFFERENCE = /₹\s?(\d[\d,]*)\s(?:cheaper|less|more|extra|over|above|सस्ता|ज़्यादा|कम)/gi;
-const CLAIMS_AN_ORDER =
-  /\border\b[^.!?]*\b(?:is|has been|was)\b[^.!?]*\b(?:placed|confirmed|on its way)|\bI(?:['’]ve| have) (?:placed|confirmed)|enjoy your|ऑर्डर (?:हो गया|कन्फर्म)/i;
+const CLAIMS_AN_ORDER = new RegExp(
+  [
+    '\\border\\b[^.!?]*\\b(?:is|has been|was|will be|being)\\b[^.!?]*\\b(?:placed|confirmed|sent|on its way)',
+    "\\bI(?:['’]ve| have|['’]ll| will) (?:now )?(?:(?:placed?|confirm(?:ed)?)\\b|(?:sent|send|submit(?:ted)?) (?:it|the|your) ?(?:over|order|to the)?\\b)",
+    '\\b(?:placing|confirming|sending|submitting|processing)\\b[^.!?]*\\b(?:order|it)\\b',
+    '\\border (?:placed|confirmed|sent)|enjoy your|ऑर्डर (?:हो गया|कन्फर्म|कर रह|भेज)',
+  ].join('|'),
+  'i',
+);
 const DENIES = /\b(?:not|no|yet|once|when|until|before|delivered|cancelled)\b|n['’]t\b|नहीं/i;
 /** Ends of sentences and lines. "Rs. 200" is not an end. */
 const END_OF_SENTENCE = /(?<!\brs)[.!?।]["”*)]*\s+|\n+/gi;

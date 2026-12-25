@@ -53,6 +53,22 @@ describe('the truth filter', () => {
 
   test('an order may be claimed only when there is one', async () => {
     assert.equal(await left('Your order is confirmed! Enjoy your meal.'), '[order]');
+    for (const claim of [
+      'Placing your order now…',
+      "I'll place your order now.",
+      'I have sent it to the kitchen.',
+      'Your order is being placed.',
+      'Order placed!',
+    ])
+      assert.equal(await left(claim), '[order]', claim);
+    for (const honest of [
+      'Say yes to place the order.',
+      "I'll place it once you say yes.",
+      'I can place it when you say yes.',
+      'The order comes to ₹280.',
+      'I will send you two choices.',
+    ])
+      assert.equal(await left(honest), honest);
     assert.equal(await left('Your order is on its way.', { hasOrder: true }), 'Your order is on its way.');
   });
 

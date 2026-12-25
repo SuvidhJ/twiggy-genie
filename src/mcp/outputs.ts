@@ -52,6 +52,7 @@ const RESULTS = {
   search_restaurants: {
     summary: z.string().describe('What was found and what was hidden, in words'),
     total_matches: z.number(),
+    not_understood: z.array(z.string()).optional().describe('Words that are on no menu, so they were not used'),
     restaurants: z.array(place),
     similar: z.array(place).describe('Different dishes; offer only as alternatives'),
     instead: z.array(place).optional().describe('When nothing matches: other food that fits the user'),

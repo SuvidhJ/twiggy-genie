@@ -57,6 +57,12 @@ export const notWhatWasAsked = (hindi: boolean) =>
   hindi
     ? 'आपने जो माँगा, वह आपके लिए उपलब्ध नहीं है। यह उसकी जगह है। '
     : 'What you asked for is not available for you, so this is something else instead. ';
+export const notSold = (missing: string[], hindi: boolean) =>
+  hindi ? `${missing.join(', ')}: यह किसी मेनू में नहीं है।` : `No menu here has ${missing.join(' or ')}.`;
+export const cannotCheck = (food: string, hindi: boolean) =>
+  hindi
+    ? `हमारे मेनू में ${food} की जानकारी नहीं होती, इसलिए मैं इसे जाँच नहीं सकता।`
+    : `Our menus have no label for ${food}, so I cannot check for it.`;
 export const nothingOrdered = (hindi: boolean) =>
   hindi ? 'कुछ भी ऑर्डर नहीं हुआ। आपका कार्ट वैसा ही है।' : 'Nothing was ordered. Your cart is as it was.';
 

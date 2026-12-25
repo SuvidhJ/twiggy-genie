@@ -88,6 +88,7 @@ export async function searchRestaurants(userId: string, input: SearchInput) {
       cityInText,
     }),
     total_matches: counts.matches,
+    ...(unknown.length && { not_understood: unknown }),
     restaurants: byRestaurant(matching),
     ...(closest.length && { closest: closest.map(miss => miss.result) }),
     ...(similar.length && !matching.length && { similar: byRestaurant(similar) }),

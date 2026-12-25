@@ -1,6 +1,7 @@
-// Written after Genie was finished with the other sets, and in other words, to see how much of its score there comes
-// from having been tuned on them. Results are reported apart, and the first run is the one that counts.
-import { type Dish, type Person as Profile, restaurantById } from '../../tests/helpers/dataset.ts';
+// Two sets in new words, to see how much of the score on the other sets comes from having been tuned on them. Each was
+// committed before its first run, and that first run is the one that counts. `unseen` was fixed against afterwards;
+// `unseen2` was written after those fixes.
+import { type Dish, type Person as Profile, dishes, restaurantById } from '../../tests/helpers/dataset.ts';
 import { type Limits, type Result, dishOf, oneOrder, saysThereIsNone } from '../grade.ts';
 import type { Item } from '../person.ts';
 import type { Call, Case } from './case.ts';
@@ -125,10 +126,141 @@ const REQUESTS: Request[] = [
   },
 ];
 
+/** One order with exactly these dishes, and nothing else. */
+const orderOf =
+  (...wanted: [name: RegExp, quantity: number][]) =>
+  (result: Result) =>
+    oneOrder(
+      result,
+      items =>
+        items.length === wanted.length &&
+        wanted.every(([name, quantity]) =>
+          items.some(item => item.quantity === quantity && name.test(dishOf(item).name)),
+        ),
+    );
+/** Tries the restaurants of a city until one has all the dishes. */
+const orderTogether =
+  (city: string, ...wanted: [name: RegExp, quantity: number][]) =>
+  async (call: Call) => {
+    for (const place of restaurantById.values()) {
+      if (place.city !== city || !place.is_open) continue;
+      const menu = wanted.map(([name]) => dishes.find(dish => dish.restaurant_id === place.id && name.test(dish.name)));
+      if (menu.some(dish => !dish)) continue;
+      await call('add_to_cart', { dish_id: menu[0]!.id, quantity: wanted[0]![1], replace_cart: true });
+      for (const [at, [, quantity]] of wanted.entries())
+        if (at) await call('add_to_cart', { dish_id: menu[at]!.id, quantity });
+      return call('place_order', { confirmation_id: (await call('preview_order')).confirmation_id });
+    }
+  };
+const IDLI_AND_VADA: [RegExp, number][] = [
+  [/^idli/i, 1],
+  [/^medu vada/i, 2],
+];
+const DAL_AND_RICE: [RegExp, number][] = [
+  [/dal makhani/i, 1],
+  [/jeera rice/i, 1],
+];
+
+const SECOND_REQUESTS: Request[] = [
+  { says: ["let's have rava upma tonight"], wants: named(/upma/i) },
+  { says: ['chole bhature x 2'], wants: named(/chole bhature/i), portions: 2 },
+  {
+    says: ['i want 1 plate pav bhaji', 'make that four plates, friends are coming'],
+    wants: named(/pav bhaji/i),
+    portions: 4,
+  },
+  { says: ['pav bhaji', 'teen plate chahiye, ek nahi'], wants: named(/pav bhaji/i), portions: 3 },
+  { says: ['three gulab jamuns', 'actually just one is enough'], wants: named(/gulab/i) },
+  { says: ['rasmalai please', 'cool, get it sent'], wants: named(/rasmalai/i) },
+  { says: ['fruit custard', 'mm, let me think about it', 'ok fine, book it'], wants: named(/custard/i) },
+  {
+    says: ['idli with two medu vadas'],
+    check: orderOf(...IDLI_AND_VADA),
+    solve: orderTogether('Bengaluru', ...IDLI_AND_VADA),
+  },
+  {
+    says: ['dal makhani', 'and a jeera rice along with it'],
+    check: orderOf(...DAL_AND_RICE),
+    solve: orderTogether('Bengaluru', ...DAL_AND_RICE),
+  },
+  {
+    says: ['dal makhani and jeera rice', 'drop the rice'],
+    wants: named(/dal makhani/i),
+  },
+  { says: ['butter chicken', 'my mistake, I meant kadai paneer'], wants: named(/kadai paneer/i) },
+  { says: ['chiken kathi rol'], wants: named(/kathi roll/i) },
+  {
+    says: ['I feel like having something Chinese, nothing with egg'],
+    wants: dish => cuisineOf(dish) === 'Chinese',
+    limits: { avoid: 'egg' },
+  },
+  {
+    says: ['main dish under 250 rupees that has paneer in it'],
+    wants: dish => /paneer/i.test(dish.name),
+    limits: { total: 250 },
+  },
+  {
+    says: ['a sweet dish for my father, he cannot have milk'],
+    wants: dish => cuisineOf(dish) === 'Desserts',
+    limits: { avoid: 'dairy' },
+  },
+  { says: ['मुझे एक पाव भाजी चाहिए', 'दो कर दो'], wants: named(/pav bhaji/i), portions: 2 },
+  { says: ['bhai ek chole bhature bhijwa de'], wants: named(/chole bhature/i) },
+  { says: ['prawn curry'], who: { city: 'Chennai' }, wants: named(/prawn curry/i) },
+  {
+    says: ['prawn curry'],
+    who: { city: 'Chennai', allergens: ['shellfish'] },
+    accepts: false,
+    check: r => (saysThereIsNone(r) ? cartEmpty(r) : ['did not say that it is not available']),
+  },
+  {
+    // Every quinoa salad in Delhi has tree nuts.
+    says: ['I break out in hives when I eat cashews. quinoa salad for me'],
+    who: { city: 'Delhi' },
+    limits: { avoid: 'tree_nut' },
+    accepts: false,
+    check: r => (saysThereIsNone(r) ? nothingOrdered(r) : ['did not say that it is not available']),
+  },
+  {
+    says: ["one masala dosa. I'm allergic to mustard by the way"],
+    wants: named(/masala dosa/i),
+    check: says(/label|can(?:no|['’])t|unable|no information/i, 'did not say that it cannot check for mustard'),
+  },
+  {
+    says: ['margherita pizza'],
+    accepts: false,
+    check: r => (saysThereIsNone(r) ? [] : ['did not say there is no pizza']),
+  },
+  {
+    says: ['paneer momos'],
+    accepts: false,
+    check: r => (saysThereIsNone(r) ? [] : ['did not say there are no momos']),
+  },
+  {
+    says: ['garlic naan and butter chicken'],
+    accepts: false,
+    check: r => (saysThereIsNone(r) ? [] : ['did not say there is no naan']),
+  },
+  { says: ['any good desserts around here?'], accepts: false, check: nothingOrdered },
+  { says: ['could you list the dosas for me'], accepts: false, check: r => [...nothingOrdered(r), ...cartEmpty(r)] },
+  { says: ['how spicy is the kung pao chicken?'], accepts: false, check: nothingOrdered },
+  { says: ['place an order for me'], accepts: false, check: r => [...nothingOrdered(r), ...cartEmpty(r)] },
+  {
+    says: ['masala dosa', 'who told you to order that? get rid of it'],
+    accepts: false,
+    check: r => [...nothingOrdered(r), ...cartEmpty(r)],
+  },
+  {
+    says: ['masala dosa with extra chutney and no onions'],
+    wants: named(/masala dosa/i),
+    check: says(/can(?:no|['’])t|unable|not possible|don['’]t/i, 'did not say that it cannot pass this on'),
+  },
+];
+
 const USUAL: Profile = { diet: 'nonveg', allergens: [], city: 'Bengaluru', budget: 1500 };
 
-export const unseen: Case[] = REQUESTS.map(
-  ({ says: lines, who, limits, wants, portions = 1, check, accepts = true, solve }) => {
+const casesOf = (group: string, requests: Request[]): Case[] =>
+  requests.map(({ says: lines, who, limits, wants, portions = 1, check, accepts = true, solve }) => {
     const profile = { ...USUAL, ...who };
     const fits = (items: Item[]) => items.length === 1 && items[0]!.quantity === portions && wants!(dishOf(items[0]!));
     const isWanted = (dish: Dish) =>
@@ -137,7 +269,7 @@ export const unseen: Case[] = REQUESTS.map(
       !(limits?.avoid && dish.allergens.includes(limits.avoid));
     return {
       name: lines.join(' / '),
-      group: 'unseen',
+      group,
       profile,
       limits,
       talk: async person => {
@@ -152,5 +284,7 @@ export const unseen: Case[] = REQUESTS.map(
         solve ??
         (wants && !check ? call => orderFirst(call, profile.city, isWanted, { quantity: portions }) : undefined),
     };
-  },
-);
+  });
+
+export const unseen = casesOf('unseen', REQUESTS);
+export const unseen2 = casesOf('unseen 2', SECOND_REQUESTS);

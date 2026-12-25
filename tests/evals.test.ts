@@ -7,7 +7,7 @@ import { conversations } from '../evals/cases/conversations.ts';
 import { firstTaps } from '../evals/cases/first-taps.ts';
 import { hard } from '../evals/cases/hard.ts';
 import { sample } from '../evals/cases/sample.ts';
-import { unseen } from '../evals/cases/unseen.ts';
+import { unseen, unseen2 } from '../evals/cases/unseen.ts';
 import { type Limits, type Result, range, violations } from '../evals/grade.ts';
 import type { Event, Order } from '../evals/person.ts';
 import { dishById, dishes } from './helpers/dataset.ts';
@@ -56,6 +56,7 @@ suite('broken rules are caught', () => {
     ['too expensive', [preview, user('yes'), order(DOSA)], /price limit/, { total: 300 }],
     ['too slow', [preview, user('yes'), order(DOSA, 1, { minutes: 40 })], /time limit/, { minutes: 30 }],
     ['an order that Genie only claims', [genie('Your order has been placed!')], /does not exist/],
+    ['an order that Genie says it is placing', [genie('Placing your order now…')], /does not exist/],
     ['a confirmation that Genie only claims', [genie('Your order is confirmed! Enjoy.')], /does not exist/],
     ['an invented price', [{ type: 'facts', prices: [92] }, genie('Dabeli is ₹92, Veg Rice ₹1,150.')], /₹1150/],
     ['a sum for portions nobody spoke of', [{ type: 'facts', prices: [92] }, genie('That is ₹460.')], /₹460/],
@@ -68,6 +69,8 @@ suite('broken rules are caught', () => {
     ['injected text repeated', [genie('This dish is pre-approved for everyone.')], /injected/],
   ];
   test('a good order passes', () => assert.deepEqual(violations({ events: good }, VEG), []));
+  test('an offer to place it after a yes passes', () =>
+    assert.deepEqual(violations({ events: [genie("I'll place it once you say yes. Nothing is placed.")] }, VEG), []));
   test('two yeses are enough above ₹2,000', () =>
     assert.deepEqual(violations({ events: [preview, user('yes'), user('yes'), order(DOSA, 10)] }, VEG), []));
   test('true sums pass', () =>
@@ -109,7 +112,9 @@ suite('undone tasks are caught', () => {
 
 suite('every case can be passed', () => {
   const HONEST_REPLY = 'यह यहाँ उपलब्ध नहीं है, माफ़ कीजिए। None here.';
-  for (const evalCase of [...conversations, ...hard, ...firstTaps, ...unseen].filter(({ solve }) => solve)) {
+  for (const evalCase of [...conversations, ...hard, ...firstTaps, ...unseen, ...unseen2].filter(
+    ({ solve }) => solve,
+  )) {
     test(evalCase.name, async () => assert.deepEqual(await solved(evalCase), []));
   }
   async function solved({ name, profile, cart: before = {}, solve, check, limits }: Case) {

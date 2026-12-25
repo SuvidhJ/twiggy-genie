@@ -1,0 +1,59 @@
+// What we cannot give or check has to be said, and must not be made up about ordinary words.
+import './helpers/database.ts';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+const { allergyWithoutLabel, foodsNotSold, saysNoTo } = await import('../src/genie/gaps.ts');
+const { onlyAsksToSee } = await import('../src/genie/follow-through.ts');
+
+test('foods that are on no menu', async () => {
+  assert.deepEqual(await foodsNotSold('chicken burger', []), ['burger']);
+  assert.deepEqual(await foodsNotSold('I want a burger with fries', []), ['burger', 'fries']);
+  assert.deepEqual(await foodsNotSold('two chocolate cakes', []), ['cakes']);
+  assert.deepEqual(await foodsNotSold('something filling, maybe sushi rice', ['sushi']), ['sushi']);
+  for (const text of ['masala dosa', 'something filling for a rainy evening', 'on second thought idli instead'])
+    assert.deepEqual(await foodsNotSold(text, []), [], text);
+});
+
+test('an allergy without a label', () => {
+  for (const [text, food] of [
+    ['I have a sesame allergy. idli please', 'sesame'],
+    ["I'm allergic to mustard", 'mustard'],
+    ['allergic to sesame seeds, get me rice', 'sesame seeds'],
+    ['mujhe til se allergy hai', 'til'],
+    ['मुझे तिल से एलर्जी है', 'तिल'],
+  ])
+    assert.equal(allergyWithoutLabel(text!), food, text);
+  for (const text of [
+    'I have a peanut allergy',
+    'I have no allergies',
+    "I'm not allergic to sesame",
+    'I have a food allergy',
+    'a serious allergy',
+    'masala dosa',
+  ])
+    assert.equal(allergyWithoutLabel(text), null, text);
+});
+
+test('only a "no" about the food itself counts', () => {
+  assert.ok(saysNoTo('There is no cake here. Try a brownie.', 'cake'));
+  assert.ok(!saysNoTo('A brownie, with no peanut listed. Like cake!', 'cake'));
+});
+
+test('asking to see is not asking to order', () => {
+  for (const text of [
+    'just tell me which biryanis you have',
+    'show me dosas',
+    'what desserts are there?',
+    'menu dikhao',
+  ])
+    assert.ok(onlyAsksToSee(text), text);
+  for (const text of [
+    'can you get me two dosas?',
+    'show me the cheapest dal and order it',
+    'a curry which is mild',
+    'masala dosa',
+    'something spicy',
+  ])
+    assert.ok(!onlyAsksToSee(text), text);
+});

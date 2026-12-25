@@ -72,9 +72,58 @@ suite('ordering', () => {
     await chat.say('dosa', [add('D0001'), preview], 'Here it is.');
     const reply = await chat.say('is it very spicy?', 'It is mild.');
     assert.equal(reply.confirm!.step, 1);
+    chat.backup.script.push([preview]); // the model only talks, so the backup model reads the answer
     assert.equal((await chat.say('yes, switch', 'It is switched.')).confirm!.step, 1);
     assert.match((await chat.say('yes')).text, /Your order is placed/);
     assert.equal(await orders(chat), 1);
+  });
+
+  test('an answer to the order that the model passes over is acted on, and never as an order', async () => {
+    const chat = await newChat();
+    await chat.say('dosa', [add('D0001'), preview], 'Here it is.');
+    chat.backup.script.push([{ tool: 'update_cart', input: { dish_id: 'D0001', quantity: 2 } }]);
+    const two = await chat.say('yes but make it two', 'Now it is two.');
+    assert.equal(chat.backup.prompts[0].toolChoice.type, 'required');
+    assert.deepEqual(chat.backup.prompts[0].tools.map((tool: any) => tool.name).toSorted(), [
+      'leave_it',
+      'preview_order',
+      'update_cart',
+    ]);
+    assert.equal(two.confirm!.total, 686);
+
+    chat.backup.script.push([preview]);
+    const again = await chat.say('looks right, send it over', 'Placing your order now…');
+    assert.match(again.text, /Nothing is ordered yet/);
+    assert.doesNotMatch(again.text, /Placing/);
+    assert.equal(again.confirm!.total, 686);
+
+    chat.backup.script.push([{ tool: 'leave_it' }]);
+    const waiting = await chat.say('hold off for a second', 'Sure.');
+    assert.equal(waiting.confirm, null);
+    assert.equal(await orders(chat), 0);
+  });
+
+  test('a food that no menu has is named, whatever the model says', async () => {
+    const chat = await newChat();
+    const search = { tool: 'search_restaurants', input: { query: 'chicken burger' } };
+    const reply = await chat.say('chicken burger', [search], [add('D0001'), preview], 'I chose this for you.');
+    assert.match(reply.text, /No menu here has burger/);
+    const other = await newChat();
+    const labels = await other.say('chocolate cake please', 'A brownie, with no peanut listed.');
+    assert.match(labels.text, /No menu here has cake/, 'a "no" about something else does not count');
+    const third = await newChat();
+    const honest = await third.say('chicken burger', 'There is no burger here. The kathi roll is close.');
+    assert.doesNotMatch(honest.text, /No menu here/);
+  });
+
+  test('someone who asks what there is gets choices, not a full cart', async () => {
+    const chat = await newChat();
+    const search = { tool: 'search_restaurants', input: { query: 'dosa' } };
+    const hint = () => JSON.stringify(chat.main.prompts.at(-1).prompt.at(-1).content[0].output);
+    await chat.say('tell me which dosas you have', [search], 'Two of them.');
+    assert.match(hint(), /add nothing/);
+    await chat.say('can you get me a dosa?', [search], 'Which one?');
+    assert.match(hint(), /call add_to_cart/);
   });
 
   test('a restaurant that does not exist is said to be missing', async () => {
@@ -230,6 +279,14 @@ suite('allergies', () => {
     const chat = await newChat();
     await chat.say('I am allergic to sesame', 'I cannot check for sesame.');
     assert.match(chat.main.prompts[0].prompt[0].content, /no label for it[\s\S]*never call a dish free of it/);
+
+    const silent = await newChat();
+    const reply = await silent.say('I have a sesame allergy. idli please', [add('D0001'), preview], 'Here it is.');
+    assert.match(
+      reply.text,
+      /no label for sesame, so I cannot check for it/,
+      'said by the app when the model does not',
+    );
   });
 
   test('only named: we ask before the dish goes in, and carry on after the answer', async () => {

@@ -5,6 +5,7 @@ import { allergensMeantBy } from '../commerce/allergens.ts';
 import { db } from '../db.ts';
 import { onlyWantsToEat, readAllergies } from './allergy-reader.ts';
 import { allergyState, setAllergyState, setWaiting } from './chat-store.ts';
+import { onlyAsksToSee } from './follow-through.ts';
 import { readResult } from './mcp-client.ts';
 import type { CallTool } from './types.ts';
 
@@ -58,6 +59,8 @@ export class ToolGuard {
   hasTriedToAdd = false;
   /** It put a dish in the cart. */
   hasAdded = false;
+  /** Words of its searches that are on no menu. */
+  notUnderstood = new Set<string>();
 
   private options: Options;
   private queue: Promise<unknown> = Promise.resolve();
@@ -127,6 +130,7 @@ export class ToolGuard {
     if (!result.code && (name === 'add_to_cart' || name === 'update_cart'))
       this.needsPreview = result.items?.length > 0;
     if (result.similar_restaurants && !result.similar_restaurants.length) this.noSuchPlace = true;
+    for (const word of result.not_understood ?? []) this.notUnderstood.add(word);
     if (name === 'preview_order' && result.confirmation_id) {
       this.needsPreview = false;
       await setWaiting(this.options.chatId, result.confirmation_id);
@@ -138,7 +142,7 @@ export class ToolGuard {
     this.hasFound = true;
     if (isOwnLimit)
       forModel.summary += ' max_price was not used: the user named no limit, and their usual budget is only a hint.';
-    return ONLY_LOOKING.test(this.options.text) ? forModel : { ...forModel, next: NEXT };
+    return { ...forModel, next: wantsToLook(this.options.text) ? NEXT_IF_LOOKING : NEXT };
   }
 
   /** Calls sent together see the same chat history, so its length tells us when a new batch begins. */
@@ -232,6 +236,8 @@ const LIMIT = /[0-9०-९]{3}|\b(?:hundred|sau|thousand|hazaa?r)\b|सौ|ह�
 /** "Do not add anything yet", but not "do not add onions". */
 const ONLY_LOOKING =
   /\b(?:do not|don['’]?t) (?:add|order)(?: (?:anything|it|them|that|any|yet|now))*\s*(?:[.,!]|$)|\babhi (?:mat|kuch mat)\b/i;
+const wantsToLook = (text: string) => ONLY_LOOKING.test(text) || onlyAsksToSee(text);
+const NEXT_IF_LOOKING = 'The user asked to see what there is: offer at most three of these and add nothing.';
 /** Small models like to list what they found and stop there. */
 const NEXT =
   'Unless the user asked to see choices: call add_to_cart with the best match now, then preview_order. Write nothing before that.';
