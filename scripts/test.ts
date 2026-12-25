@@ -8,7 +8,7 @@ import { APP_PASSWORD, randomName, startPostgres } from './local-postgres.ts';
 
 const folder = `.data/${randomName('test')}`;
 const port = 55000 + Math.floor(Math.random() * 1000);
-const server = await startPostgres({ folder, port, keep: false });
+const server = await startPostgres({ folder, port });
 let exitCode = 1;
 try {
   const owner = new pg.Client({ connectionString: server.ownerUrl('postgres') });

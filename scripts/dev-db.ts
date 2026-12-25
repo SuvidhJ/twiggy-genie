@@ -3,7 +3,7 @@ import pg from 'pg';
 import { buildDatabase } from '../db/build.ts';
 import { APP_PASSWORD, startPostgres } from './local-postgres.ts';
 
-const server = await startPostgres({ folder: '.data/dev', port: 54329, keep: true });
+const server = await startPostgres({ folder: '.data/dev', port: 54329 });
 const owner = new pg.Client({ connectionString: server.ownerUrl('postgres') });
 await owner.connect();
 const { rowCount } = await owner.query("select 1 from pg_database where datname = 'twiggy'");
