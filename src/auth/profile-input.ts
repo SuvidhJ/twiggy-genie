@@ -1,12 +1,17 @@
 // Reads a profile from a form or a test request: generous about spelling, strict about meaning.
 import { allergensMeantBy, tidyWord } from '../commerce/allergens.ts';
 import type { Diet } from '../commerce/shopper.ts';
+import AREAS from './areas.json' with { type: 'json' };
 
 export type Profile = {
-  diet: Diet; allergens: string[]; unverified_allergens: string[]; city: string; budget: number | null;
+  diet: Diet; allergens: string[]; unverified_allergens: string[]; budget: number | null;
+  city: string; area: string | null; address: string; lat: number; lng: number;
 };
 
-/** Without an address, deliveries go to the middle of the city. */
+/** Areas with their place on the map (© OpenStreetMap contributors), so that travel time starts from the right spot. */
+export const areasOf = (city: string): Record<string, number[]> => (AREAS as Record<string, Record<string, number[]>>)[city] ?? {};
+
+/** Without an area, deliveries go to the middle of the city. */
 export const CITY_CENTRES: Record<string, { lat: number; lng: number }> = {
   Bengaluru: { lat: 12.9716, lng: 77.5946 }, Mumbai: { lat: 19.076, lng: 72.8777 }, Delhi: { lat: 28.6139, lng: 77.209 },
   Hyderabad: { lat: 17.385, lng: 78.4867 }, Chennai: { lat: 13.0827, lng: 80.2707 }, Pune: { lat: 18.5204, lng: 73.8567 },
@@ -36,7 +41,13 @@ export function readProfile(sent: unknown): Profile | { problem: string } {
   if (!listed) return { problem: 'allergens must be a short list of words.' };
   const budget = readBudget(body.budget);
   if (budget === undefined) return { problem: 'budget must be a positive number of rupees.' };
-  return { diet, city, ...listed, budget };
+  const area = typeof body.area === 'string' && body.area ? body.area : null;
+  if (area && !Object.hasOwn(areasOf(city), area)) return { problem: `area must be one of ${Object.keys(areasOf(city)).join(', ')}.` };
+  const address = typeof body.address === 'string' ? body.address.replace(/[\0\s]+/g, ' ').trim() : '';
+  if (address.length > 200) return { problem: 'address must be at most 200 characters.' };
+
+  const [lat, lng] = area ? areasOf(city)[area] as [number, number] : [CITY_CENTRES[city]!.lat, CITY_CENTRES[city]!.lng];
+  return { diet, ...listed, budget, city, area, address: address || 'Default address', lat, lng };
 }
 
 /** Sorts them into the allergens our dishes are labelled for and the ones we can only warn about. */

@@ -13,6 +13,8 @@ const server = new pg.Client({ connectionString: TEST_OWNER_URL });
 await server.connect();
 await server.query(`create database ${name} template template_twiggy`);
 process.env.DATABASE_URL = on(TEST_APP_URL);
+process.env.APP_URL = 'http://twiggy.test';
+process.env.BETTER_AUTH_SECRET = 'only-for-tests-0123456789abcdefgh';
 
 /** The owner's connection, for looking at things the app itself may not see. */
 export const owner = new pg.Pool({ connectionString: on(TEST_OWNER_URL), max: 3 });

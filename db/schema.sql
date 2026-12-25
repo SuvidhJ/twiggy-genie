@@ -69,14 +69,15 @@ create table profiles (
   chat_allergens allergen_list not null default '{}',   -- named in chat; the user can remove them on the profile page
   unverified_allergens text[] not null default '{}',    -- the menu has no label for these, so we warn
   city text not null,
-  address text not null,
+  area text,                                            -- decides lat and lng; without one, the city centre is used
+  address text not null check (char_length(address) between 1 and 200),
   lat double precision not null,
   lng double precision not null,
   budget integer check (budget > 0)
 );
 -- What every rule needs to know about a person, with everything they avoid in one list.
 create view shoppers as
-  select user_id, diet, city, address, lat, lng, budget, allergens, unverified_allergens,
+  select user_id, diet, city, concat_ws(', ', address, area, city) as address, lat, lng, budget, allergens, unverified_allergens,
     allergens::text[] || chat_allergens::text[]
       || case when 'fish' = any(unverified_allergens) then array['fish'] else '{}' end as avoid
   from profiles;

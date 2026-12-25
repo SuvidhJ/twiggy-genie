@@ -19,7 +19,7 @@ export async function handleTestToken(request: Request): Promise<Response> {
     const id = `eval_${randomUUID()}`;
     await tx.query('insert into users (id, name, email, "emailVerified", is_eval) values ($1, $2, $3, false, true)',
       [id, 'Test user', `${id}@eval.invalid`]);
-    await saveProfile(tx, id, profile);
+    await saveProfile(id, profile, tx);
     return createTestToken(id, tx);
   });
   return Response.json({ token }, { headers: { 'cache-control': 'no-store' } });

@@ -1,0 +1,39 @@
+{
+  "Bengaluru": {
+    "Indiranagar": [12.9733, 77.6405],
+    "Koramangala": [12.9357, 77.6241],
+    "Jayanagar": [12.9293, 77.5824],
+    "Malleshwaram": [13.0027, 77.5703],
+    "HSR Layout": [12.9116, 77.6389]
+  },
+  "Mumbai": {
+    "Bandra West": [19.0583, 72.8303],
+    "Andheri East": [19.1159, 72.8542],
+    "Dadar": [19.0174, 72.843],
+    "Powai": [19.1187, 72.9073]
+  },
+  "Delhi": {
+    "Connaught Place": [28.6318, 77.2194],
+    "Karol Bagh": [28.653, 77.189],
+    "Hauz Khas": [28.5498, 77.2078]
+  },
+  "Hyderabad": {
+    "Banjara Hills": [17.4177, 78.4399],
+    "Secunderabad": [17.4337, 78.5007],
+    "Charminar": [17.3616, 78.4746],
+    "Madhapur": [17.4409, 78.3916]
+  },
+  "Chennai": {
+    "T. Nagar": [13.0386, 80.2336],
+    "Adyar": [13.0064, 80.2578],
+    "Mylapore": [13.0316, 80.27],
+    "Anna Nagar": [13.0882, 80.2073]
+  },
+  "Pune": {
+    "Kothrud": [18.5073, 73.8057],
+    "Koregaon Park": [18.5366, 73.8933],
+    "Shivajinagar": [18.5326, 73.8513],
+    "Hadapsar": [18.527, 73.9278],
+    "Viman Nagar": [18.5704, 73.9133]
+  }
+}
