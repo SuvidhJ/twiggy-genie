@@ -72,7 +72,7 @@ export function Chat({ genie, live, profile }: { genie: Genie; live: Live | null
 /** The server would refuse such an order anyway; this saves the user the tap. */
 function isOutdated(card: Card, live: Live | null) {
   const tally = (items: { quantity: number; price: number }[]) =>
-    items.map(item => `${item.quantity} x ${item.price}`).sort().join();
+    items.map(item => `${item.quantity} x ${item.price}`).toSorted().join();
   return live !== null && live.items.length > 0 && tally(card.items) !== tally(live.items);
 }
 

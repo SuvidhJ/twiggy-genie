@@ -21,8 +21,8 @@ export function useGenie(saved: SavedChat | null) {
   const transport = useMemo(() => new DefaultChatTransport<GenieMessage>({
     api: '/api/chat',
     // Only the new message is sent. The server has the rest.
-    prepareSendMessagesRequest: ({ id, messages }) => ({
-      body: { id, text: messages.at(-1)!.parts.map(part => part.type === 'text' ? part.text : '').join('') },
+    prepareSendMessagesRequest: ({ id: chatId, messages }) => ({
+      body: { id: chatId, text: messages.at(-1)!.parts.map(part => part.type === 'text' ? part.text : '').join('') },
     }),
   }), []);
   const chat = useChat<GenieMessage>({
@@ -83,7 +83,10 @@ export function useGenie(saved: SavedChat | null) {
         setOrdering(false);
         return reload();
       }
-      if (answer.status && answer.status < 500) break;
+      if (answer.status && answer.status < 500) {
+        setNotice(messageOf(answer));
+        return setOrdering(false);
+      }
       setNotice('Checking your order. Please keep this page open.');
       await pause(1000 * 2 ** attempt);
     }

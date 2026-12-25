@@ -64,7 +64,7 @@ function Shop({ profile, chat, onNewChat }: Loaded & { onNewChat: () => void }) 
       </header>
       <Chat genie={genie} live={live} profile={profile} />
       <Menu isOpen={open === 'menu'} onClose={() => setOpen('chat')} />
-      <Cart live={live} profile={profile} onReview={review} onClose={() => setOpen('chat')} />
+      <Cart live={live} onReview={review} onClose={() => setOpen('chat')} />
       <button type="button" className="cart-bar" onClick={() => setOpen('cart')} hidden={!count || open !== 'chat'}>
         <span>{count} item{count === 1 ? '' : 's'} from {live?.restaurant?.name}</span><span>View cart</span>
       </button>

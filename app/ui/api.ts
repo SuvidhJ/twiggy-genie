@@ -1,5 +1,6 @@
 'use client';
 // Calls our own API from the page.
+export { rupees } from '../../src/genie/lines.ts';
 
 export type Answer = { ok: boolean; status: number; data: any };
 
@@ -34,5 +35,3 @@ export const messageOf = ({ status, data }: Answer): string =>
 
 /** One of the shop's tools, through the same checks as in chat. */
 export const shop = (tool: string, args: object = {}) => api('POST', '/api/shop', { tool, args });
-
-export const rupees = (amount: number) => `₹${amount.toLocaleString('en-IN')}`;

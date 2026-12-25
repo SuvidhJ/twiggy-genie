@@ -9,7 +9,8 @@ export type ConfirmCard = {
   /** 2 means the second yes, for orders above ₹2,000. */
   step: 1 | 2;
   restaurant: string;
-  items: { name: string; quantity: number; price: number; seat: number | null }[];
+  /** `by` is the friend who added it. The model never sees this card, so a name can do no harm. */
+  items: { name: string; quantity: number; price: number; by: string | null }[];
   total: number;
   address: string;
   eta_minutes: number;

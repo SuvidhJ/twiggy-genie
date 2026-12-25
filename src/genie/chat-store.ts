@@ -20,9 +20,9 @@ export async function startReply(chatId: string, userId: string, message: GenieM
   return chat ? chat.messages : null;
 }
 
-/** Called while a reply runs. If the app dies, the calls stop and the chat frees itself. */
+/** Called while a reply runs. If the app dies, the calls stop and the chat frees itself. One that arrives after the end changes nothing. */
 export const stayBusy = (chatId: string) =>
-  db.query(`update chats set busy_until = now() + ${BUSY_FOR} where id = $1`, [chatId]).catch(() => {});
+  db.query(`update chats set busy_until = now() + ${BUSY_FOR} where id = $1 and busy_until is not null`, [chatId]).catch(() => {});
 
 /** Matches a chat that already shows this order. A tap and a typed "yes" can arrive together, and the order is told once. */
 const showing = (orderId?: string) => orderId ? JSON.stringify([{ parts: [{ type: 'data-order', data: { order_id: orderId } }] }]) : null;
@@ -78,7 +78,11 @@ export async function takeWaiting(chatId: string) {
 /** What the user is asked to confirm, as it was previewed. */
 export async function waitingCard(chatId: string): Promise<ConfirmCard | null> {
   const [card] = await db.query(`
-    select c.waiting as confirmation_id, c.waiting_step as step, r.name as restaurant, p.snapshot->'items' as items, p.total,
+    select c.waiting as confirmation_id, c.waiting_step as step, r.name as restaurant, p.total,
+      (select jsonb_agg(item || jsonb_build_object('by', g.label) order by at)
+        from jsonb_array_elements(p.snapshot->'items') with ordinality as items(item, at)
+        left join carts on carts.user_id = c.user_id
+        left join guests g on g.cart_id = carts.id and g.seat = (item->>'seat')::int) as items,
       p.snapshot->>'address' as address, (p.snapshot->>'eta_minutes')::int as eta_minutes
     from chats c
     join previews p on p.id_hash = encode(sha256(convert_to(c.waiting, 'UTF8')), 'hex') and p.user_id = c.user_id

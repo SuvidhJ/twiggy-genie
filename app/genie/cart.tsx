@@ -2,14 +2,13 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { type Answer, api, messageOf, rupees, shop } from '../ui/api.ts';
-import type { SavedProfile } from '../ui/profile-form.tsx';
 import { Friends } from './friends.tsx';
 import { VegMark } from './veg-mark.tsx';
 import type { Live, LiveItem } from './use-live.ts';
 
-type Props = { live: Live | null; profile: SavedProfile; onReview: () => void; onClose: () => void };
+type Props = { live: Live | null; onReview: () => void; onClose: () => void };
 
-export function Cart({ live, profile, onReview, onClose }: Props) {
+export function Cart({ live, onReview, onClose }: Props) {
   const [problem, setProblem] = useState(''), [saving, setSaving] = useState('');
   const items = live?.items ?? [], own = items.filter(item => !item.by);
   const total = (list: LiveItem[]) => list.reduce((sum, item) => sum + item.price * item.quantity, 0);
@@ -28,8 +27,7 @@ export function Cart({ live, profile, onReview, onClose }: Props) {
   return (
     <aside className="cart" aria-label="Your cart">
       <div className="cart-head"><h2>Your cart</h2><button type="button" className="plain close" onClick={onClose}>Close</button></div>
-      <p className="avoiding"><Link href="/profile">{describe(profile)}</Link></p>
-      {!live && <p>Loading…</p>}
+      {live ? <p className="avoiding"><Link href="/profile">{describe(live)}</Link></p> : <p>Loading…</p>}
       {live && !items.length && <p className="empty">Nothing here yet. Ask Genie, or open the menu.</p>}
       {live?.restaurant && <h3>{live.restaurant.name}</h3>}
       <ul className="list">
@@ -62,7 +60,5 @@ export function Cart({ live, profile, onReview, onClose }: Props) {
 }
 
 const DIET: Record<string, string> = { veg: 'Vegetarian', jain: 'Jain', eggetarian: 'Eggetarian', nonveg: 'Eats everything' };
-function describe({ diet, allergens, chat_allergens, unverified_allergens }: SavedProfile) {
-  const avoid = [...new Set([...allergens, ...chat_allergens, ...unverified_allergens])].map(name => name.replace('_', ' '));
-  return `${DIET[diet]}${avoid.length ? `, no ${avoid.join(', ')}` : ''}`;
-}
+const describe = ({ diet, avoid }: Live) =>
+  `${DIET[diet]}${avoid.length ? `, no ${avoid.join(', ').replaceAll('_', ' ')}` : ''}`;

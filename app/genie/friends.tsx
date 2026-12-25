@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api, messageOf } from '../ui/api.ts';
 import type { Live } from './use-live.ts';
 
@@ -8,15 +8,15 @@ export function Friends({ live }: { live: Live }) {
   const [link, setLink] = useState(''), [note, setNote] = useState('');
   const isOpen = live.group_open;
 
-  async function open() {
+  const open = useCallback(async () => {
     const answer = await api('POST', '/api/group', { action: 'open' });
     if (!answer.ok) return setNote(messageOf(answer));
     // After the #, so that the code never reaches a server log.
     setLink(`${location.origin}/g#${answer.data.code}`);
     setNote('');
-  }
+  }, []);
   // After a reload: opening an open group gives the same link again.
-  useEffect(() => { if (isOpen && !link) void open(); if (!isOpen) setLink(''); }, [isOpen]);
+  useEffect(() => { if (isOpen) void open(); else setLink(''); }, [isOpen, open]);
 
   async function end() {
     if (live.friends.length && !window.confirm('End the group order? Your friends and their dishes will be removed.')) return;

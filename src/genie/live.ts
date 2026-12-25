@@ -35,11 +35,12 @@ const STATE = `
     coalesce((select json_agg(g.label order by g.seat) from guests g join carts c on c.id = g.cart_id where c.user_id = $1), '[]') as friends,
     exists (select from group_links l join carts c on c.id = l.cart_id
       where c.user_id = $1 and l.order_id is null and l.expires_at > now()) as group_open,
-    (select budget from profiles where user_id = $1) as budget,
+    s.budget, s.diet, array(select distinct unnest(s.avoid || s.unverified_allergens) order by 1) as avoid,
     coalesce((select json_agg(json_build_object('id', o.id, 'total', o.total, 'status', order_status(o, now()),
         'restaurant', (select name from restaurants where id = o.snapshot->>'restaurant_id'),
         'eta_minutes', o.eta_minutes, 'placed_at', o.placed_at) order by o.placed_at desc)
-      from (select * from orders where user_id = $1 order by placed_at desc limit 5) o), '[]') as orders`;
+      from (select * from orders where user_id = $1 order by placed_at desc limit 5) o), '[]') as orders
+  from (select $1::text as id) me left join shoppers s on s.user_id = me.id`;
 
 export const readState = async (userId: string) => (await db.query(STATE, [userId]))[0]!;
 

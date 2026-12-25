@@ -10,7 +10,7 @@ export function ConfirmCard({ card, ordering, onYes, onNo }: { card: Card; order
       <p>{card.restaurant}</p>
       <ul>
         {card.items.map((item, i) => (
-          <li key={i}><span>{item.quantity} x {item.name}{item.seat !== null && <small> for Guest {item.seat}</small>}</span><span>{rupees(item.price * item.quantity)}</span></li>
+          <li key={i}><span>{item.quantity} x {item.name}{item.by && <small> for {item.by}</small>}</span><span>{rupees(item.price * item.quantity)}</span></li>
         ))}
         <li className="total"><span>Total, paid on delivery</span><span>{rupees(card.total)}</span></li>
       </ul>

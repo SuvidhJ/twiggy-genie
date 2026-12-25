@@ -1,10 +1,11 @@
 // The model costs money, so its messages are counted per day. Ordering without the model is never limited.
+// The last guard is the spending limit on the OpenRouter key itself.
 import { db } from '../db.ts';
 
 const MOST = {
-  user: Number(process.env.LIMIT_USER ?? 60),
-  address: Number(process.env.LIMIT_ADDRESS ?? 400),  // several people may share one office address
-  everyone: Number(process.env.LIMIT_ALL ?? 1200),
+  user: Number(process.env.LIMIT_USER ?? 100),
+  address: Number(process.env.LIMIT_ADDRESS ?? 1000),  // an office shares one, and three runs of the evals need about 700
+  everyone: Number(process.env.LIMIT_ALL ?? 3000),
 };
 
 const count = async (who: string, most: number) => (await db.query(`

@@ -12,12 +12,13 @@ type Group = {
 };
 type View = 'loading' | 'join' | 'ended' | Group;
 const PATH = '/api/group/guest';
+const codeInLink = () => location.hash.slice(1);
 
 /** Where a friend lands from the link. They see this cart and change only their own dishes. */
 export function GroupPage() {
   const [view, setView] = useState<View>('loading');
   const look = useCallback(async () => {
-    const answer = await api('GET', PATH);
+    const answer = await api('POST', PATH, { action: 'look', code: codeInLink() });
     if (answer.ok) setView(answer.data);
     else if (answer.status === 404) setView(now => typeof now === 'object' || now === 'ended' ? 'ended' : 'join');
   }, []);
@@ -41,7 +42,7 @@ export function GroupPage() {
 }
 
 function Join({ onJoined }: { onJoined: (group: Group) => void }) {
-  const [problem, setProblem] = useState(''), [code] = useState(() => location.hash.slice(1));
+  const [problem, setProblem] = useState(''), [code] = useState(codeInLink);
   async function join(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -102,11 +103,11 @@ function Table({ group, onChange, onLeft, look }: TableProps) {
         <section className="card">
           <h2>Add your dishes</h2>
           <ul className="list">
-            {group.menu.map(({ id, name, price, spice_level, veg_type, problem }) => (
+            {group.menu.map(({ id, name, price, spice_level, veg_type, problem: unfit }) => (
               <li key={id}>
                 <span><VegMark type={veg_type} />{name}
-                  <small>{problem === 'allergen' ? 'Contains something you avoid' : problem === 'diet' ? 'Not in your diet' : `${rupees(price)}, spice ${spice_level} of 5`}</small></span>
-                {!problem && (
+                  <small>{unfit === 'allergen' ? 'Contains something you avoid' : unfit === 'diet' ? 'Not in your diet' : `${rupees(price)}, spice ${spice_level} of 5`}</small></span>
+                {!unfit && (
                   <span className="stepper">
                     <button type="button" aria-label={`One less ${name}, ${rupees(price)}`} disabled={!mine(id, false)} onClick={() => set(id, mine(id, false) - 1, false)}>−</button>
                     <span>{mine(id, false)}</span>

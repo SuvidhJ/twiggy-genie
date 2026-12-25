@@ -1,11 +1,13 @@
 import { owner } from './helpers/database.ts';
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { suite, test } from 'node:test';
 import { SITE, type Visitor, newVisitor } from './helpers/browser.ts';
 import { dishes } from './helpers/dataset.ts';
 
 const { POST: hostRoute } = await import('../app/api/group/route.ts');
-const { GET: guestRead, POST: guestWrite } = await import('../app/api/group/guest/route.ts');
+const { POST: guestWrite } = await import('../app/api/group/guest/route.ts');
+const { POST: reviewRoute } = await import('../app/api/order/preview/route.ts');
 const { POST: shopRoute } = await import('../app/api/shop/route.ts');
 const { placeOrder, previewOrder } = await import('../src/commerce/order.ts');
 const { readState } = await import('../src/genie/live.ts');
@@ -21,18 +23,18 @@ const userIdOf = async (visitor: Visitor) => (await owner.query('select id from 
 
 class Friend {
   cookie = '';
-  private send = async (handler: (request: Request) => Promise<Response>, body?: object, origin = SITE) => {
-    const response = await handler(new Request(`${SITE}/api/group/guest`, {
-      method: body ? 'POST' : 'GET', headers: { cookie: this.cookie, origin }, body: body && JSON.stringify(body),
+  private send = async (body: object, origin = SITE) => {
+    const response = await guestWrite(new Request(`${SITE}/api/group/guest`, {
+      method: 'POST', headers: { cookie: this.cookie, origin }, body: JSON.stringify(body),
     }));
     this.cookie = response.headers.get('set-cookie')?.split(';')[0] ?? this.cookie;
     return { status: response.status, body: await response.json() as any };
   };
-  join = (code: string, profile: object = {}) => this.send(guestWrite, { action: 'join', code, name: 'Ravi', diet: 'nonveg', allergens: [], ...profile });
-  want = (dish_id: string, quantity = 1, shared = false) => this.send(guestWrite, { dish_id, quantity, shared });
-  leave = () => this.send(guestWrite, { action: 'leave' });
-  look = () => this.send(guestRead);
-  fromAnotherSite = () => this.send(guestWrite, { dish_id: plain.id, quantity: 1 }, 'https://evil.example');
+  join = (code: string, profile: object = {}) => this.send({ action: 'join', code, name: 'Ravi', diet: 'nonveg', allergens: [], ...profile });
+  want = (dish_id: string, quantity = 1, shared = false) => this.send({ dish_id, quantity, shared });
+  leave = () => this.send({ action: 'leave' });
+  look = (code = '') => this.send({ action: 'look', code });
+  fromAnotherSite = () => this.send({ dish_id: plain.id, quantity: 1 }, 'https://evil.example');
 }
 
 async function newGroup(profile: object = {}) {
@@ -129,6 +131,17 @@ suite('who may do what', () => {
     assert.equal((await new Friend().join(code, { diet: 'meat' })).body.code, 'BAD_GUEST');
     assert.equal((await friend.want(plain.id, 11)).body.code, 'BAD_AMOUNT');
     assert.equal((await friend.want('D3000')).body.code, 'NOT_ON_MENU');
+  });
+  test('the host sees who ordered what on the card, by name', async () => {
+    const { visitor, code } = await newGroup();
+    await (await newFriend(code, { name: 'Asha' })).want(plain.id);
+    const card = (await visitor.send(reviewRoute, '/api/order/preview', { method: 'POST', body: { id: randomUUID() } })).body.confirm;
+    assert.deepEqual(card.items.map((item: any) => item.by), [null, 'Asha']);
+  });
+  test('the link of a second group opens that group, not the first', async () => {
+    const first = await newGroup(), second = await newGroup(), friend = await newFriend(first.code);
+    assert.equal((await friend.look(first.code)).status, 200);
+    assert.equal((await friend.look(second.code)).status, 404);
   });
   test('no cookie, another site, or no sign-in: nothing', async () => {
     const { code } = await newGroup();
