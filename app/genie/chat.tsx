@@ -1,0 +1,73 @@
+'use client';
+import { useEffect, useRef } from 'react';
+import { dishesNamedBy } from '../../src/genie/shown-dishes.ts';
+import { rupees } from '../ui/api.ts';
+import type { SavedProfile } from '../ui/profile-form.tsx';
+import { Composer } from './composer.tsx';
+import { ConfirmCard } from './confirm-card.tsx';
+import { Message } from './message.tsx';
+import { startersFor } from './starters.ts';
+import type { Genie } from './use-genie.ts';
+import type { Live } from './use-live.ts';
+
+export function Chat({ genie, live, profile }: { genie: Genie; live: Live | null; profile: SavedProfile }) {
+  const { messages, isReplying, finishing, confirm, ask, notice, error, unanswered, send } = genie;
+  const busy = isReplying || finishing, last = messages.at(-1);
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [messages, confirm, ask, notice, busy]);
+  const dishes = last?.role === 'assistant' && !confirm && !ask ? dishesNamedBy(last) : [];
+
+  return (
+    <main className="chat">
+      <h1 className="unseen">Chat with Genie</h1>
+      <div className="log" role="log" aria-live="off" tabIndex={0} aria-label="Conversation">
+        {messages.length === 0 && (
+          <section className="welcome">
+            <h2>What shall we eat?</h2>
+            <p>Tell me in English, Hindi or Hinglish. I check every dish against your diet and allergies.</p>
+            <div className="starters">
+              {startersFor(profile, (live?.orders.length ?? 0) > 0).map(text => <button key={text} type="button" onClick={() => send(text)}>{text}</button>)}
+            </div>
+          </section>
+        )}
+        {messages.map((message, i) => <Message key={message.id} message={message} live={live} isRunning={isReplying && i === messages.length - 1} />)}
+        {busy && last?.role === 'user' && <p className="thinking">Genie is thinking</p>}
+        {finishing && last?.role !== 'user' && <p className="thinking">Still finishing your last reply</p>}
+
+        {!busy && dishes.length > 0 && (
+          <div className="starters" aria-label="Add one of these">
+            {dishes.map(dish => (
+              <button key={dish.id} type="button" onClick={() => send(`Add ${dish.name} (${dish.id})`)}>Add {dish.name}, {rupees(dish.price)}</button>
+            ))}
+          </div>
+        )}
+        {!busy && ask && (
+          <div className="starters">
+            <button type="button" onClick={() => genie.answerAllergy(true)}>I'm allergic</button>
+            <button type="button" onClick={() => genie.answerAllergy(false)}>It's fine</button>
+          </div>
+        )}
+        {!busy && confirm && <ConfirmCard card={confirm} ordering={genie.ordering} onYes={genie.placeOrder} onNo={genie.keepCart} />}
+        {notice && <p className="notice" role="status">{notice}</p>}
+        {error && <p className="problem" role="alert">{error}</p>}
+        {unanswered && (
+          <div className="starters">
+            {!error && <p>That reply was cut off.</p>}
+            <button type="button" onClick={() => send(unanswered)}>Send again</button>
+          </div>
+        )}
+        <div ref={end} />
+      </div>
+      <LastReply genie={genie} />
+      <Composer busy={busy} isReplying={isReplying} onSend={send} onStop={genie.stop} spoken={busy ? '' : spokenLine(last)} />
+    </main>
+  );
+}
+
+type Last = Genie['messages'][number] | undefined;
+const spokenLine = (message: Last) =>
+  message?.role === 'assistant' ? message.parts.filter(part => part.type === 'text').map(part => part.text).join(' ') : '';
+
+/** Read out by screen readers once per finished reply, not word by word. */
+const LastReply = ({ genie: { messages, isReplying } }: { genie: Genie }) =>
+  <p className="unseen" aria-live="polite">{isReplying ? '' : spokenLine(messages.at(-1))}</p>;

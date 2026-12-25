@@ -1,12 +1,18 @@
 import type { Metadata, Viewport } from 'next';
+import { Baloo_2, Mukta } from 'next/font/google';
 import type { ReactNode } from 'react';
+import './styles.css';
+
+// Both typefaces are Indian designs and hold Latin and Devanagari letters, so Hindi replies look at home.
+const display = Baloo_2({ subsets: ['latin', 'devanagari'], weight: ['600', '700'], variable: '--display' });
+const text = Mukta({ subsets: ['latin', 'devanagari'], weight: ['400', '600'], variable: '--text' });
 
 export const metadata: Metadata = {
   title: 'Twiggy Genie',
   description: 'Order food by chatting. Genie knows your diet, allergies and budget, and asks before it orders.',
 };
-export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#ffc52e' };
 
 export default function Layout({ children }: { children: ReactNode }) {
-  return <html lang="en"><body>{children}</body></html>;
+  return <html lang="en" className={`${display.variable} ${text.variable}`}><body>{children}</body></html>;
 }
