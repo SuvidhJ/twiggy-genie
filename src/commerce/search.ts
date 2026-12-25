@@ -82,6 +82,7 @@ export async function searchRestaurants(userId: string, input: SearchInput) {
       closest,
       instead,
       avoid: criteria.avoid,
+      diet: criteria.diet,
       nothingWeSell,
       understoodSomething,
       cityInText,

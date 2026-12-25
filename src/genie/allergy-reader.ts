@@ -22,17 +22,20 @@ const anyOf = (start: string, words: string, end: string) =>
 const MEDICAL = new RegExp(
   [
     // the beginning of a word is enough
-    'allerg|alerg|intoleran|anaphyla|एलर्जी|ऐलर्जी|अलर्जी|reaction|react |reacts|swell|hives|itch|throat|epi ?pen',
+    'allerg|alerg|intoleran|anaphyla|एलर्जी|ऐलर्जी|अलर्जी|reaction|react |reacts|swell|throat|epi ?pen',
     'hospital(?! road)|kills? me|deadly|dangerous|sensitive|off limits|must not (?:eat|have)|can(?:not| not|t) (?:eat|have)',
     'medical|health reasons|upsets? my|doctor (?:said|says|told)|coeliac|celiac|bimar|beemar|tabiyat|suit nahi|nahi pach',
     'तबीयत|बीमार|नहीं पचता|सूट नहीं',
-    // these must be whole words: "hill" is not "ill"
+    // these must start or be a word: "hill" is not "ill", and "kitchen" is not "itch"
+    `${START}(?:hives|itch)`,
     `${START}sick${END}(?! of)`,
     `${START}ill${END}`,
     `${START}rash`,
   ].join('|'),
   'u',
 );
+/** Tired of the food, not ill from it. */
+const BORED = anyOf(START, 'done with|bored of|tired of|sick of|enough of|fed up with', END);
 const NOT = anyOf(START, 'no|not|dont|cant|never|without|avoid|nahi|nahin|bina|free|off|hate|skip|नहीं|बिना', END);
 /** The word just before the food shows that they want it. */
 const WANTS = anyOf(
@@ -90,6 +93,7 @@ async function plainMentions(text: string) {
 
   for (const part of text.split(/[.!?;,\n।]+|\bbut\b|\blekin\b/)) {
     const words = wordsOf(part);
+    if (BORED.test(part)) continue;
     const refused = NOT.test(part);
     words.forEach((word, at) => {
       const allergens = allergensIn(word);

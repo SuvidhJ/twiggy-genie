@@ -32,6 +32,8 @@ export function nowAvoiding(allergens: string[], stillInCart: string[], hindi: b
   );
 }
 
+export const nowPortions = (quantity: number, name: string) => `${quantity} × ${name}.`;
+
 export const areYouAllergic = (allergens: string[], hindi: boolean) =>
   hindi
     ? `आपने ${foods(allergens, true)} की बात की। क्या आपको इससे एलर्जी है?`
@@ -49,7 +51,12 @@ export function insteadOfUntrue(why: 'price' | 'order', hindi: boolean) {
     ? 'यह मुझे मेनू में नहीं मिला। कुछ और खोजूँ?'
     : 'I could not find that on a menu. Shall I look for something else?';
 }
-export const notWhatWasAsked = (query: string) => `No dish matches "${query}" for you, so this is something else. `;
+export const placeNotFound = (hindi: boolean) =>
+  hindi ? 'यह रेस्टोरेंट अभी उपलब्ध नहीं है।' : 'The restaurant you named is not available.';
+export const notWhatWasAsked = (hindi: boolean) =>
+  hindi
+    ? 'आपने जो माँगा, वह आपके लिए उपलब्ध नहीं है। यह उसकी जगह है। '
+    : 'What you asked for is not available for you, so this is something else instead. ';
 export const nothingOrdered = (hindi: boolean) =>
   hindi ? 'कुछ भी ऑर्डर नहीं हुआ। आपका कार्ट वैसा ही है।' : 'Nothing was ordered. Your cart is as it was.';
 

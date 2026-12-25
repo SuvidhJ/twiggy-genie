@@ -13,6 +13,8 @@ type Outcome = {
   matching: FoundDish[];
   similar: FoundDish[];
   closest: ClosestMiss[];
+  /** The profile's diet, or Jain when this search asks for it. */
+  diet: string;
   instead: FoundDish[];
   avoid: string[];
   nothingWeSell: boolean;
@@ -36,7 +38,7 @@ export function summarise(o: Outcome): string {
       counts.allergen,
       `${counts.allergen} are hidden because they contain an allergen this user avoids (${o.avoid.join(', ')}).`,
     ],
-    [counts.diet, `${counts.diet} are hidden because they do not fit a ${shopper.diet} diet.`],
+    [counts.diet, `${counts.diet} are hidden because they do not fit a ${o.diet} diet.`],
     [
       counts.closed && !hasMatches,
       `${counts.closed} would fit, but only at restaurants that are closed now. Tell the user.`,

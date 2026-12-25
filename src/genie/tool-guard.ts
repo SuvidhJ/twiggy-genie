@@ -3,7 +3,7 @@
 import type { ToolSet } from 'ai';
 import { allergensMeantBy } from '../commerce/allergens.ts';
 import { db } from '../db.ts';
-import { onlyWantsToEat } from './allergy-reader.ts';
+import { onlyWantsToEat, readAllergies } from './allergy-reader.ts';
 import { allergyState, setAllergyState, setWaiting } from './chat-store.ts';
 import { readResult } from './mcp-client.ts';
 import type { CallTool } from './types.ts';
@@ -26,6 +26,9 @@ const NEEDS_INPUT = new Set([
 ]);
 const BAD_INPUT = new Set(['INVALID_INPUT', 'INVALID_FILTER', 'INVALID_QUANTITY']);
 
+const SWAPPED =
+  /\b(?:swap|replace|change) (?:the|my) ([a-z ]{3,30}?) (?:for|with|to) (?:something|anything|another)\b/i;
+
 type Result = Record<string, any>;
 type Options = {
   chatId: string;
@@ -46,8 +49,10 @@ export class ToolGuard {
   needsPreview = false;
   /** It called at least one tool. */
   hasActed = false;
-  /** The user's own words that no dish matches, although the model then added a dish. */
-  notFound: string | null = null;
+  /** The user named a restaurant that does not exist here or is closed. */
+  noSuchPlace = false;
+  /** It put a dish in the cart. */
+  hasAdded = false;
 
   private options: Options;
   private queue: Promise<unknown> = Promise.resolve();
@@ -93,6 +98,7 @@ export class ToolGuard {
         message: 'Nothing was done: the inputs were empty or unreadable. Send them again as JSON.',
       };
     }
+    if (name === 'suggest_swaps') input = { ...input, exclude: this.unwantedIn(input.exclude) };
     const stop =
       this.reasonNotToRun(name, input) ??
       (await this.mistakenAllergy(name, input)) ??
@@ -104,12 +110,14 @@ export class ToolGuard {
     if (inOrder) this.options.onCartChange();
     if (BAD_INPUT.has(result.code)) this.badCalls++;
     if (result.code && inOrder) await this.markRefused(name);
-    else if (name === 'add_to_cart') this.added.add(keyOf(input));
-    else if (name === 'update_cart') this.added.clear(); // a dish taken out may come back
+    else if (name === 'add_to_cart') {
+      this.hasAdded = true;
+      this.added.add(keyOf(input));
+    } else if (name === 'update_cart') this.added.clear(); // a dish taken out may come back
 
     if (!result.code && (name === 'add_to_cart' || name === 'update_cart'))
       this.needsPreview = result.items?.length > 0;
-    if (name === 'search_restaurants') this.noteMiss(String(input.query ?? ''), result);
+    if (result.similar_restaurants && !result.similar_restaurants.length) this.noSuchPlace = true;
     if (name === 'preview_order' && result.confirmation_id) {
       this.needsPreview = false;
       await setWaiting(this.options.chatId, result.confirmation_id);
@@ -117,14 +125,7 @@ export class ToolGuard {
       await this.options.onPreview();
     }
     const { confirmation_id: _, address: __, ...forModel } = result;
-    return forModel;
-  }
-
-  private noteMiss(query: string, result: Result) {
-    const said = new Set(this.options.text.toLowerCase().match(/[a-z]+/g));
-    const words = query.toLowerCase().match(/[a-z]+/g) ?? [];
-    const isMiss = result.total_matches === 0 && !result.restaurants?.length;
-    if (isMiss && words.length && words.every(word => said.has(word))) this.notFound ??= query;
+    return name === 'search_restaurants' && result.restaurants?.length ? { ...forModel, next: NEXT } : forModel;
   }
 
   /** Calls sent together see the same chat history, so its length tells us when a new batch begins. */
@@ -163,9 +164,21 @@ export class ToolGuard {
     return null;
   }
 
+  /** "Swap the paneer for something milder": the new dish must not be paneer. Models often leave that out. */
+  private unwantedIn(sent: unknown): string[] {
+    const swapped = SWAPPED.exec(this.options.text)?.[1];
+    return [...(Array.isArray(sent) ? sent : sent ? [String(sent)] : []), ...(swapped ? [swapped] : [])];
+  }
+
   private async mistakenAllergy(name: string, input: Result): Promise<Result | null> {
     if (name !== 'avoid_allergen') return null;
-    const isFood = await onlyWantsToEat(this.options.text, allergensMeantBy(String(input.allergen)) ?? []);
+    const allergens = allergensMeantBy(String(input.allergen)) ?? [];
+    const { ask } = await readAllergies(this.options.text);
+    if (allergens.length && allergens.every(allergen => ask.includes(allergen)))
+      return notRun(
+        'The app asks the user about this itself, as soon as such a dish goes in. Now search for the food they want and add it, also when it is for a friend.',
+      );
+    const isFood = await onlyWantsToEat(this.options.text, allergens);
     return isFood ? notRun('The user asked for this food. They did not say that they avoid it.') : null;
   }
 
@@ -195,6 +208,10 @@ export class ToolGuard {
     };
   }
 }
+
+/** Small models like to list what they found and stop there. */
+const NEXT =
+  'Unless the user asked to see choices: call add_to_cart with the best match now, then preview_order. Write nothing before that.';
 
 const notRun = (message: string) => ({ code: 'NOT_RUN', message });
 const keyOf = (input: Result) => JSON.stringify([String(input.dish_id).toUpperCase(), Number(input.quantity ?? 1)]);

@@ -36,8 +36,10 @@ import {
   limitReached,
   modelTrouble,
   notWhatWasAsked,
+  placeNotFound,
   nothingOrdered,
   nowAvoiding,
+  nowPortions,
   statusLine,
 } from './lines.ts';
 import { nudge } from './live.ts';
@@ -134,7 +136,8 @@ export function streamReply(request: Request) {
         return showStatus(turn);
       }
       const wasWithdrawn = preview === 'withdrawn';
-      const note = allergyNote || (wasWithdrawn ? notAYes(text) : '');
+      if (wasWithdrawn && (await setPortions(turn))) return closingLines(turn, { needsPreview: true });
+      const note = allergyNote || (wasWithdrawn ? NOT_A_YES : '');
       await askModel(turn, await connection.tools(), { note, wasWithdrawn }, stop.signal);
     },
   });
@@ -201,7 +204,7 @@ async function handleAllergies(turn: Turn): Promise<string> {
   const mentions = await readAllergies(text);
   if (mentions.ask.length) await setAllergyState(chatId, [...named, ...mentions.ask]);
   if (mentions.unknown) return UNKNOWN_ALLERGY;
-  if (!mentions.avoid.length) return '';
+  if (!mentions.avoid.length) return mentions.ask.length ? justNamed(mentions.ask) : '';
   const inCart = await avoid(turn, mentions.avoid);
   return (
     `note: the user just said they avoid ${mentions.avoid.join(', ')}; this is already saved` +
@@ -210,6 +213,10 @@ async function handleAllergies(turn: Turn): Promise<string> {
       : '')
   );
 }
+
+const justNamed = (allergens: string[]) =>
+  `note: the user named ${allergens.join(', ')}, and did not say that they are allergic. If they want such a dish, ` +
+  'for themselves or a friend, do not refuse and do not ask: call add_to_cart, and the app asks them about it';
 
 const UNKNOWN_ALLERGY =
   `note: if the user just named an allergy, our menus have no label for it. Our labels are only ${ALLERGENS.join(', ')}. ` +
@@ -232,16 +239,24 @@ async function avoid(turn: Turn, allergens: string[]): Promise<Dish[]> {
 
 // ---------- Step 3: yes or no
 
+const NOT_A_YES =
+  'note: the user was just shown the order, and this message answers it. It is not a plain yes, so nothing was ordered. ' +
+  'Change the cart as they ask, or answer their question';
+
 const HINDI_NUMBERS: Record<string, number> = { ek: 1, do: 2, teen: 3, char: 4, chaar: 4, paanch: 5 };
-function notAYes(text: string) {
-  // "do kar do" is "make it two". Models read the first "do" as English.
-  const portions = HINDI_NUMBERS[text.toLowerCase().match(/\b(ek|do|teen|chaa?r|paanch) ka?r/)?.[1] ?? ''];
-  return (
-    'note: the user was just shown the order, and this message answers it. It is not a plain yes, so nothing was ordered. ' +
-    (portions
-      ? `They ask for ${portions} of it: call update_cart with quantity ${portions}`
-      : 'Change the cart as they ask, or answer their question')
-  );
+const MAKE_IT = /^\s*(ek|do|teen|chaa?r|paanch) ka?r(?: do| dena| dijiye| de)?(?: please| bhai| ji)?\W*$/i;
+
+/** "Do kar do" is "make it two". Models read the first "do" as English, so with one dish in the cart we do it. */
+async function setPortions(turn: Turn): Promise<boolean> {
+  const quantity = HINDI_NUMBERS[MAKE_IT.exec(turn.text)?.[1]?.toLowerCase() ?? ''];
+  const items = (await readCart(turn))?.items ?? [];
+  if (!quantity || items.length !== 1 || items[0].added_by) return false;
+  const cart = await turn.call('update_cart', { dish_id: items[0].dish_id, quantity });
+  if (cart.code) return false;
+  turn.writer.write({ type: 'data-step', data: { tool: 'update_cart', outcome: 'done' } });
+  say(turn, nowPortions(quantity, items[0].name));
+  nudge(turn.userId);
+  return true;
 }
 
 /** After a plain yes or no there is nothing left for the model. Anything else drops the preview. */
@@ -272,6 +287,11 @@ async function handleWaitingPreview(
 
 // ---------- Step 4: the model
 
+/**
+ * A question about the waiting order, or "yes, switch" when it is already switched: the order is shown again. After a
+ * failed change ("yes, but make it two") it must not come back, or the next yes would order the wrong thing.
+ */
+const KEEPS_THE_ORDER = /\?\s*$|^\W*(?:yes|yeah|ok|okay|haan|sure)\W+(?:switch|swap|change)(?: it| them)?\W*$/i;
 /** The reply already says that something is missing. */
 const ADMITS_IT = /\b(?:no|not|none|unavailable|instead|closest)\b|n['’]t\b/i;
 
@@ -338,23 +358,39 @@ async function askModel(
   for await (const chunk of guardReply(fromModel, { explain, isStopped: turn.isStopped })) {
     if (chunk.type === 'text-delta') said += chunk.delta;
     if (chunk.type === 'finish') {
-      // Our lines go in before the end mark. A question about the order leaves the order waiting. After a failed
-      // change ("yes, but make it two") it must not come back, or the next yes would order the wrong thing.
-      const isUnchanged = wasWithdrawn && /\?\s*$/.test(turn.text) && !guard.hasActed && cartBefore?.items.length > 0;
+      // Our lines go in before the end mark.
+      const isUnchanged =
+        wasWithdrawn && KEEPS_THE_ORDER.test(turn.text) && !guard.hasActed && cartBefore?.items.length > 0;
+      if (guard.noSuchPlace && !guard.hasAdded && !ADMITS_IT.test(said)) say(turn, placeNotFound(hindi));
       await closingLines(turn, {
         needsPreview: !hasFailed && (guard.needsPreview || isUnchanged),
-        notFound: ADMITS_IT.test(said) ? null : guard.notFound,
+        isSomethingElse:
+          guard.hasAdded &&
+          !ADMITS_IT.test(said) &&
+          (guard.noSuchPlace || (!cartBefore?.items.length && (await isNotSold(turn)))),
       });
     }
     writer.write(chunk as any);
   }
 }
 
+/** Asks the search itself about the user's own words. "Dal and naan" is two dishes, which no single dish matches. */
+async function isNotSold({ call, text }: Turn) {
+  if (/\b(?:and|with|aur|plus)\b|[,&+]|और/i.test(text)) return false;
+  return (await call('search_restaurants', { query: text })).total_matches === 0;
+}
+
+type Closing = {
+  needsPreview: boolean;
+  /** The dish chosen is not what the user asked for, and the model did not say so. */
+  isSomethingElse?: boolean;
+};
+
 /**
  * What must not depend on the model: the question about an allergy, when a tool call was held back for it, or else
  * the order to say yes to; and the true state of the cart.
  */
-async function closingLines(turn: Turn, reply: { needsPreview: boolean; notFound: string | null }) {
+async function closingLines(turn: Turn, reply: Closing) {
   const { asking } = await allergyState(turn.chatId);
   if (asking.length) {
     say(turn, areYouAllergic(asking, turn.hindi));
@@ -363,8 +399,7 @@ async function closingLines(turn: Turn, reply: { needsPreview: boolean; notFound
     if (reply.needsPreview && !turn.isStopped()) await previewForModel(turn);
     const card = await waitingCard(turn.chatId);
     if (card) {
-      const first = reply.notFound && !turn.hindi ? notWhatWasAsked(reply.notFound) : '';
-      say(turn, first + askForYes(card.total, turn.hindi));
+      say(turn, (reply.isSomethingElse ? notWhatWasAsked(turn.hindi) : '') + askForYes(card.total, turn.hindi));
     }
   }
   await showStatus(turn);

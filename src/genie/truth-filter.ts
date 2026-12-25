@@ -2,9 +2,9 @@
 // The text is held back sentence by sentence, so the reply still streams.
 import type { UIMessageChunk } from 'ai';
 
-const PRICE = /(?:₹|\brs\.?) ?(\d[\d,]*)|(\d[\d,]*) ?(?:rupees|rs\b|रुपये|रुपए)/gi;
+const PRICE = /(?:₹|\brs\.?)\s?(\d[\d,]*)|(\d[\d,]*)\s?(?:rupees|rs\b|रुपये|रुपए)/gi;
 /** "₹70 cheaper" is a sum the model did, not a price. */
-const DIFFERENCE = /₹ ?\d[\d,]* (?:cheaper|less|more|extra|over|above|सस्ता|ज़्यादा|कम)/gi;
+const DIFFERENCE = /₹\s?\d[\d,]*\s(?:cheaper|less|more|extra|over|above|सस्ता|ज़्यादा|कम)/gi;
 const CLAIMS_AN_ORDER =
   /\border\b[^.!?]*\b(?:is|has been|was)\b[^.!?]*\b(?:placed|confirmed|on its way)|\bI(?:['’]ve| have) (?:placed|confirmed)|enjoy your|ऑर्डर (?:हो गया|कन्फर्म)/i;
 const DENIES = /\b(?:not|no|yet|once|when|until|before|delivered|cancelled)\b|n['’]t\b|नहीं/i;

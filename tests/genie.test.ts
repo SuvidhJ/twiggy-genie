@@ -70,8 +70,36 @@ suite('ordering', () => {
     await chat.say('dosa', [add('D0001'), preview], 'Here it is.');
     const reply = await chat.say('is it very spicy?', 'It is mild.');
     assert.equal(reply.confirm!.step, 1);
+    assert.equal((await chat.say('yes, switch', 'It is switched.')).confirm!.step, 1);
     assert.match((await chat.say('yes')).text, /Your order is placed/);
     assert.equal(await orders(chat), 1);
+  });
+
+  test('a restaurant that does not exist is said to be missing', async () => {
+    const chat = await newChat();
+    const search = { tool: 'search_restaurants', input: { query: 'Spice House 9999' } };
+    const reply = await chat.say('order from Spice House 9999', [search], 'What would you like to eat?');
+    assert.match(reply.text, /The restaurant you named is not available/);
+  });
+
+  test('"do kar do" makes it two, without the model', async () => {
+    const chat = await newChat();
+    await chat.say('dosa', [add('D0001'), preview], 'Here it is.');
+    const modelCalls = chat.main.prompts.length;
+    const reply = await chat.say('do kar do');
+    assert.equal(chat.main.prompts.length, modelCalls);
+    assert.deepEqual(await cart(chat), ['2 x D0001']);
+    assert.equal(reply.confirm!.step, 1);
+    assert.equal(await orders(chat), 0);
+  });
+
+  test('something else than was asked for is never passed off as it', async () => {
+    const chat = await newChat();
+    const other = await chat.say('prawn curry please', [add('D0001'), preview], 'I chose this for you.');
+    assert.match(other.text, /What you asked for is not available/);
+    const second = await newChat();
+    const honest = await second.say('prawn curry', [add('D0001'), preview], 'There is no prawn curry. This is a dosa.');
+    assert.doesNotMatch(honest.text, /What you asked for is not available/);
   });
 
   test('above ₹2,000 it takes two yeses', async () => {
@@ -204,7 +232,24 @@ suite('allergies', () => {
 
   test('swapping the paneer is not a milk allergy', async () => {
     const chat = await newChat();
-    assert.equal((await chat.say('swap the paneer for something milder', 'Sure.')).ask, null);
+    const swaps = { tool: 'suggest_swaps', input: { dish_id: 'D0001' } };
+    assert.equal((await chat.say('swap the paneer for something milder', [swaps], 'Sure.')).ask, null);
+    const sent = chat.main.prompts[1].prompt.at(-1).content[0].output;
+    assert.doesNotMatch(JSON.stringify(sent), /"name":"[^"]*paneer/i, 'and the new dish has no paneer');
+  });
+
+  test('the model does not record what the app is about to ask', async () => {
+    const chat = await newChat();
+    const avoid = { tool: 'avoid_allergen', input: { allergen: 'peanut' } };
+    const asked = await chat.say('peanuts and I are enemies', [avoid], [add(peanut.id)], '.');
+    assert.deepEqual([asked.tools, asked.ask], [['NOT_RUN', 'ASK_FIRST'], ['peanut']]);
+    assert.deepEqual((await chat.say("It's fine", [add(peanut.id)], 'Added.')).tools, ['ok']);
+  });
+
+  test('being tired of a food is not an allergy', async () => {
+    const chat = await newChat();
+    await chat.say("I'm done with paneer, get me dal", 'Sure.');
+    assert.deepEqual((await chat.say('ok add that', [add(peanut.id)], '.')).ask, null);
   });
 
   test('asking for egg fried rice is not an egg allergy, even when the model thinks so', async () => {

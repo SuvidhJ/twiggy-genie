@@ -40,6 +40,7 @@ describe('the truth filter', () => {
   test('drops only the sentence with a price nobody gave', async () => {
     assert.equal(await left('Dal Tadka is ₹280. Try Biryani for ₹199. Enjoy!'), 'Dal Tadka is ₹280. Enjoy!');
     assert.equal(await left('Biryani is 199 rupees.'), '[price]');
+    assert.equal(await left('Biryani is around ₹\u202f35.'), '[price]', 'with the thin space some models write');
     assert.equal(await left('Dal is ₹280 cheaper than the ₹999 thali.'), '[price]');
   });
 
