@@ -493,6 +493,12 @@ summary {
   font-size: 0.93rem;
   color: var(--quiet);
 }
+p.step {
+  min-height: 26px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .step summary::before,
 p.step::before {
   content: '✓' / '';
@@ -500,7 +506,8 @@ p.step::before {
   font-weight: 600;
 }
 .step.refused summary::before,
-.step.stopped summary::before {
+.step.stopped summary::before,
+p.step.refused::before {
   content: '✕' / '';
   color: var(--chilli);
 }

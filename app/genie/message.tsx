@@ -32,13 +32,16 @@ export function Message({
             );
           case 'dynamic-tool':
             return <Step key={i} part={part} isRunning={isRunning} />;
-          case 'data-step':
+          case 'data-step': {
+            const { tool, outcome } = part.data;
+            const refusal = tool === 'place_order' && outcome !== 'PLACED' && refusalOf({ code: outcome });
             return (
-              <p key={i} className="step done">
-                <span>{describeStep(part.data.tool)}</span>{' '}
-                <b>{part.data.outcome.replaceAll('_', ' ').toLowerCase()}</b>
+              <p key={i} className={`step ${refusal ? 'refused' : 'done'}`}>
+                <span>{describeStep(tool)}</span>
+                <b>{refusal || outcome.replaceAll('_', ' ').toLowerCase()}</b>
               </p>
             );
+          }
           case 'data-order':
             return <OrderTracker key={i} orderId={part.data.order_id} live={live} />;
           // The tracker says it better, and stays current.

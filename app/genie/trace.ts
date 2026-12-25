@@ -48,6 +48,7 @@ const REASONS: Record<string, string> = {
   RESTAURANT_CLOSED: 'restaurant closed',
   DIFFERENT_RESTAURANT: 'other restaurant in cart',
   ASK_FIRST: 'asking you first',
+  SECOND_CONFIRMATION_REQUIRED: 'asking you once more',
   NOT_RUN: 'skipped',
 };
 export const refusalOf = (output: unknown) => {
