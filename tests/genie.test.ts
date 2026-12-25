@@ -4,6 +4,8 @@ import { suite, test } from 'node:test';
 import { Chat, eventsIn, newChat } from './helpers/genie.ts';
 import { caller, newToken } from './helpers/mcp.ts';
 
+const { stayBusy } = await import('../src/genie/chat-store.ts');
+
 const add = (dish_id: string, quantity?: number) => ({ tool: 'add_to_cart', input: { dish_id, ...(quantity && { quantity }) } });
 const preview = { tool: 'preview_order' };
 const orders = async (chat: Chat) => (await caller(chat.token)('get_order_history')).orders.length;
@@ -146,6 +148,14 @@ suite('allergies', () => {
     assert.deepEqual(answered.tools, ['ALLERGEN_BLOCKED']);
   });
 
+  test('a "no" to the allergy question is not a "no" to the order', async () => {
+    const chat = await newChat();
+    await chat.say('something without peanuts please', 'Sure.');
+    const both = await chat.say('add both', [add(plain.id), preview], [add(peanut.id)], '.');
+    assert.deepEqual([both.ask, both.confirm?.step], [['peanut'], 1]);
+    assert.equal((await chat.say('no', [add(peanut.id)], 'Added it.')).text, 'Added it.');
+  });
+
   test('"it\'s fine" lets the dish in, "cancel" does not', async () => {
     const chat = await newChat();
     await chat.say('something without peanuts please', 'Sure.');
@@ -235,6 +245,13 @@ suite('one chat', () => {
     await response.body!.cancel();
     for (let i = 0; i < 40 && (await chat.load()).busy; i++) await new Promise(resolve => setTimeout(resolve, 100));
     assert.match(JSON.stringify((await chat.load()).messages), /Here you go/);
+  });
+
+  test('a late sign of life does not lock a finished chat', async () => {
+    const chat = await newChat();
+    await chat.say('hello', 'Hi.');
+    await stayBusy(chat.id);
+    assert.equal((await chat.load()).busy, false);
   });
 
   test('one reply at a time, and only the owner may read, write or stop', async () => {

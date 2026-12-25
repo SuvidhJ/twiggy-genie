@@ -143,6 +143,20 @@ suite('who may do what', () => {
     assert.equal((await friend.look(first.code)).status, 200);
     assert.equal((await friend.look(second.code)).status, 404);
   });
+  test('the host cannot share what a friend may not eat, or switch restaurant under their dishes', async () => {
+    const { visitor, code } = await newGroup(), friend = await newFriend(code, { allergens: ['peanut'] });
+    await shop(visitor, 'add_to_cart', { dish_id: withPeanut.id });
+    assert.equal((await host(visitor, { action: 'share', dish_id: withPeanut.id, shared: true })).body.code, 'NOT_FOR_ALL');
+    await friend.want(plain.id);
+    const elsewhere = dishes.find(dish => dish.restaurant_id === 'R002')!;
+    assert.equal((await shop(visitor, 'add_to_cart', { dish_id: elsewhere.id, replace_cart: true })).code, 'GROUP_OPEN');
+  });
+  test('ten portions for each friend, over all their dishes', async () => {
+    const { code } = await newGroup(), friend = await newFriend(code);
+    assert.equal((await friend.want(plain.id, 6)).status, 200);
+    assert.equal((await friend.want(withPeanut.id, 6)).body.code, 'BAD_AMOUNT');
+    assert.equal((await friend.want(withPeanut.id, 4)).status, 200);
+  });
   test('no cookie, another site, or no sign-in: nothing', async () => {
     const { code } = await newGroup();
     assert.equal((await new Friend().look()).status, 404);
