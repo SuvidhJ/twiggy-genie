@@ -266,4 +266,4 @@ grant select, insert, update, delete on
 grant select, insert, update on chat_usage to genie_app;
 grant select, insert on previews, orders to genie_app;
 grant update (spent_at, expires_at) on previews to genie_app;
-grant update (cancelled_at) on orders to genie_app;
+grant update (cancelled_at, speed) on orders to genie_app;

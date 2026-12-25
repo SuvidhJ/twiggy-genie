@@ -12,13 +12,14 @@ import {
 } from './chat-store.ts';
 import { confirmOrder, confirmParts } from './confirm.ts';
 import { mayUseModel } from './daily-limit.ts';
-import { dishesLastShown, factsFor, genieJustAsked, userText } from './facts.ts';
+import { factsFor } from './facts.ts';
 import { type Trouble, areYouAllergic, isHindi, limitReached, modelTrouble, nothingOrdered, nowAvoiding, statusLine } from './lines.ts';
 import { nudge } from './live.ts';
 import { connectAs } from './mcp-client.ts';
 import { type Models, models as configuredModels, troubleFrom } from './model.ts';
 import { PROMPT } from './prompt.ts';
 import { guardReply } from './reply-guard.ts';
+import { dishesLastShown, genieJustAsked, userText } from './shown-dishes.ts';
 import { ToolGuard } from './tool-guard.ts';
 import type { CallTool, GenieMessage, Spent } from './types.ts';
 import { allergyAnswer, yesOrNo } from './yes-or-no.ts';
@@ -71,6 +72,7 @@ export function streamReply(request: Request) {
       }
     },
     execute: async ({ writer }) => {
+      writer.write({ type: 'start' });  // carries the message id, so it must come before any part
       connection = await connectAs(userId);
       const text = userText(history), past = history.slice(0, -1);
       const turn: Turn = { ...request, text, past, hindi: wantsHindi(text, past), writer, call: connection.call, isStopped: () => stop.signal.aborted };
@@ -203,7 +205,7 @@ async function askModel(turn: Turn, tools: Parameters<ToolGuard['wrap']>[0], not
   });
 
   const fromModel = toUIMessageStream({
-    stream: result.stream, sendReasoning: false, messageMetadata: countSpending(), onError: troubleFrom,
+    stream: result.stream, sendStart: false, sendReasoning: false, messageMetadata: countSpending(), onError: troubleFrom,
   });
   const explain = async (why: Trouble) => {
     const cart = await readCart(turn);

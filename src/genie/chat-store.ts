@@ -7,9 +7,12 @@ import type { ConfirmCard, GenieMessage } from './types.ts';
 const BUSY_FOR = "interval '20 seconds'";
 export const RENEW_BUSY_EVERY = 5000;
 
+export const openChat = (chatId: string, userId: string) =>
+  db.query('insert into chats (id, user_id) values ($1, $2) on conflict (id) do nothing', [chatId, userId]);
+
 /** Adds the user's message and marks the chat busy. Null when a reply is still running, or the chat is not theirs. */
 export async function startReply(chatId: string, userId: string, message: GenieMessage): Promise<GenieMessage[] | null> {
-  await db.query('insert into chats (id, user_id) values ($1, $2) on conflict (id) do nothing', [chatId, userId]);
+  await openChat(chatId, userId);
   const [chat] = await db.query(`
     update chats set busy_until = now() + ${BUSY_FOR}, messages = messages || $3::jsonb, updated_at = now()
     where id = $1 and user_id = $2 and (busy_until is null or busy_until < now()) returning messages`,

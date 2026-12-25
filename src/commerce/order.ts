@@ -156,3 +156,9 @@ export async function cancelOrder(userId: string, orderId: string) {
   const { status } = await trackOrder(userId, orderId);  // refuses with NOT_FOUND if it is not theirs
   throw new Refusal('CANNOT_CANCEL', { status });
 }
+
+/** For the demo: the simulator's clock runs thirty times faster for this order, so a visitor sees it arrive. */
+export async function speedUpOrder(userId: string, orderId: string) {
+  await db.query('update orders set speed = 30 where id = $1 and user_id = $2 and cancelled_at is null', [orderId, userId]);
+  return trackOrder(userId, orderId);
+}

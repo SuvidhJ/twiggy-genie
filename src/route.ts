@@ -1,4 +1,6 @@
 // What every API route shares: plain JSON errors, and nothing about our insides in them.
+import { Refusal } from './commerce/errors.ts';
+
 export type Handler = (request: Request) => Promise<Response>;
 
 /** Throw it anywhere below a route to answer with this status and message. */
@@ -19,6 +21,7 @@ export const route = (handler: Handler): Handler => async request => {
   try {
     return await handler(request);
   } catch (error) {
+    if (error instanceof Refusal) return Response.json(error.toResult(), { status: 409 });
     if (error instanceof Problem) return Response.json({ error: error.message, code: error.code }, { status: error.status });
     console.error(`${request.method} ${new URL(request.url).pathname} failed:`, error);
     return unavailable();
