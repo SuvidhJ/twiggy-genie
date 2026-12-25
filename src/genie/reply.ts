@@ -467,7 +467,8 @@ async function askModel(
           !missing.length &&
           guard.hasAdded &&
           !ADMITS_IT.test(said) &&
-          (guard.noSuchPlace || (!cartBefore?.items.length && (await isNotSold(turn)))),
+          (guard.noSuchPlace ||
+            (!cartBefore?.items.length && ((guard.hasSearched && !guard.hasFound) || (await isNotSold(turn))))),
       });
     }
     writer.write(chunk as any);
@@ -478,6 +479,8 @@ async function askModel(
 async function removeWhatItSaid(turn: Turn, said: string, before: { dish_id: string; name: string }[]) {
   const now: any[] = (await readCart(turn))?.items ?? [];
   const isThere = (dish: { dish_id: string }) => now.some(item => item.dish_id === dish.dish_id && !item.added_by);
+  if (!now.some(item => !before.some(({ dish_id }) => dish_id === item.dish_id)) && !/\bremoved\b/i.test(said))
+    return false;
   let hasRemoved = false;
   for (const { dish_id } of saidToBeRemoved(said, before).filter(isThere)) {
     if ((await turn.call('update_cart', { dish_id, quantity: 0 })).code) continue;
@@ -492,7 +495,8 @@ async function removeWhatItSaid(turn: Turn, said: string, before: { dish_id: str
 /** Asks the search itself about the user's own words. "Dal and naan" is two dishes, which no single dish matches. */
 async function isNotSold({ call, text }: Turn) {
   if (/\b(?:and|with|aur|plus)\b|[,&+]|और/i.test(text)) return false;
-  if (!readQuery(text, await menuVocabulary()).terms.length) return false; // "It's fine" names no food
+  const { terms, understood } = readQuery(text, await menuVocabulary());
+  if (!terms.length && !understood.cuisine) return false; // "It's fine" names no food
   return (await call('search_restaurants', { query: text })).total_matches === 0;
 }
 

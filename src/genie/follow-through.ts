@@ -31,21 +31,31 @@ export function meantToAdd(reply: string, message: string) {
   return SAYS_ADDED.test(reply) || !(LOOKING.test(message) || reply.includes('?') || IS_LIST.test(reply));
 }
 const SAYS_REMOVED = /\b(?:removed|replaced|swapped|taken out|took out|dropped)\b/i;
-/** Dishes that the reply says are gone: "I added the idli and removed the Masala Dosa". */
-export const saidToBeRemoved = <Item extends { name: string }>(reply: string, items: Item[]) =>
-  items.filter(({ name }) =>
-    reply
-      .toLowerCase()
-      .split(/[.!?\n]+/)
-      .some(sentence => {
-        const verb = SAYS_REMOVED.exec(sentence);
-        if (!verb || DENIES.test(sentence) || /\b(?:one|two|portions?)\b/.test(sentence)) return false;
-        return sentence
+const SAYS_SWAPPED =
+  /\b(?:swapped|switched|changed) (?:it |that |you |this )?(?:to|for|over)\b|\breplaced (?:it|that)\b/i;
+/**
+ * Dishes that the reply says are gone: "I added the idli and removed the Masala Dosa". "I swapped to idli" means the
+ * only dish there was.
+ */
+export function saidToBeRemoved<Item extends { name: string }>(reply: string, before: Item[]): Item[] {
+  const sentences = reply
+    .toLowerCase()
+    .split(/[.!?\n]+/)
+    .filter(sentence => !DENIES.test(sentence) && !/\b(?:one|two|portions?)\b/.test(sentence));
+  if (before.length === 1 && sentences.some(sentence => SAYS_SWAPPED.test(sentence))) return before;
+  return before.filter(({ name }) =>
+    sentences.some(sentence => {
+      const verb = SAYS_REMOVED.exec(sentence);
+      return (
+        verb &&
+        sentence
           .slice(verb.index)
           .replace(/\bwith\b.*/, '')
-          .includes(plainName(name));
-      }),
+          .includes(plainName(name))
+      );
+    }),
   );
+}
 export const refuses = (reply: string) => DENIES.test(reply);
 
 type Options = {

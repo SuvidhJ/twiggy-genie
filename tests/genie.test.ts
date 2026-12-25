@@ -142,6 +142,11 @@ suite('ordering', () => {
     assert.deepEqual(await cart(chat), [`1 x ${peanut.id}`]);
     assert.equal(reply.confirm!.total, peanut.price, 'the order shown is the new one');
 
+    const swapped = await newChat();
+    await swapped.say('dosa', [add('D0001'), preview], 'Here it is.');
+    await swapped.say('wrong dish, I need lemon rice', [add(peanut.id)], `I have swapped to ${peanut.name}.`);
+    assert.deepEqual(await cart(swapped), [`1 x ${peanut.id}`]);
+
     const kept = await newChat();
     await kept.say('two dosas', [add('D0001', 2), preview], 'Here they are.');
     await kept.say('hm', 'I have not removed the Mysore Masala Dosa.');
@@ -298,6 +303,10 @@ suite('ordering', () => {
     const chat = await newChat();
     const other = await chat.say('prawn curry please', [add('D0001'), preview], 'I chose this for you.');
     assert.match(other.text, /What you asked for is not available/);
+    const none = await newChat({ city: 'Mumbai' });
+    const search = { tool: 'search_restaurants', input: { cuisine: 'Desserts', max_price: 150 } };
+    const sweet = await none.say('a dessert under 150', [search], [add('D1677')], 'I added this.');
+    assert.match(sweet.text, /What you asked for is not available/, 'Mumbai has no desserts');
     const second = await newChat();
     const honest = await second.say('prawn curry', [add('D0001'), preview], 'There is no prawn curry. This is a dosa.');
     assert.doesNotMatch(honest.text, /What you asked for is not available/);
