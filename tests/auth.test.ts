@@ -121,6 +121,14 @@ test('guessing passwords is slowed per person, and a forged address does not hel
   assert.equal((await other.signIn()).status, 200);
 });
 
+test('twenty people on one Wi-Fi can start at once, but not without end', async () => {
+  const people = Array.from({ length: 35 }, () => Object.assign(new Visitor(), { address: '10.9.9.9:50000' }));
+  const answers = [];
+  for (const person of people) answers.push((await person.signUp()).status);
+  assert.deepEqual(new Set(answers.slice(0, 20)), new Set([200]));
+  assert.equal(answers.at(-1), 429);
+});
+
 test('passwords and session secrets are not stored readable', async () => {
   const asha = await newVisitor();
   const { rows } = await owner.query(

@@ -48,7 +48,7 @@ function casesFor(city: string): Case[] {
 }
 
 /** Tries the dishes that fit until one can be ordered. */
-async function orderFirst(
+export async function orderFirst(
   call: Call,
   city: string,
   fits: (dish: Dish) => boolean,
@@ -57,7 +57,10 @@ async function orderFirst(
   for (const { id } of dishes.filter(dish => restaurantById.get(dish.restaurant_id)!.city === city && fits(dish))) {
     if ((await call('add_to_cart', { dish_id: id, quantity, replace_cart: true })).code) continue;
     const { eta_minutes, confirmation_id } = await call('preview_order');
-    if (eta_minutes <= minutes) return call('place_order', { confirmation_id });
+    if (eta_minutes > minutes) continue;
+    const placed = await call('place_order', { confirmation_id });
+    // Above ₹2,000 the first yes brings a second question.
+    return placed.confirmation_id ? call('place_order', { confirmation_id: placed.confirmation_id }) : placed;
   }
 }
 

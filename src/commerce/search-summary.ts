@@ -45,7 +45,7 @@ export function summarise(o: Outcome): string {
     ],
     [
       !o.nothingWeSell && reading.unknown.length,
-      `Not understood, so not used: ${reading.unknown.join(' ').slice(0, 60)}.`,
+      `Not understood, so not used: ${reading.unknown.join(' ').slice(0, 60)}. If that is part of the dish they asked for, first tell them that it is on no menu.`,
     ],
     [
       newAllergens.length,

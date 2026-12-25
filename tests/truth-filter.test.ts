@@ -29,7 +29,8 @@ describe('the truth filter', () => {
     for (const text of [
       'I chose Dal Tadka for ₹280. It arrives in 30 minutes.',
       'Rs. 280 each, so ₹840 for three.\nWithin your ₹1,500.',
-      'It is ₹70 cheaper.',
+      'It is ₹280 cheaper.',
+      'Three portions would be ₹840.',
       'Your order is not placed yet.',
       'पनीर टिक्का ₹280 का है। और कुछ?',
       'No full stop at the end',
@@ -42,6 +43,12 @@ describe('the truth filter', () => {
     assert.equal(await left('Biryani is 199 rupees.'), '[price]');
     assert.equal(await left('Biryani is around ₹\u202f35.'), '[price]', 'with the thin space some models write');
     assert.equal(await left('Dal is ₹280 cheaper than the ₹999 thali.'), '[price]');
+  });
+
+  test('drops sums that are wrong', async () => {
+    assert.equal(await left('It is ₹70 cheaper.'), '[price]');
+    assert.equal(await left('Three portions would be ₹1,120.'), '[price]');
+    assert.equal(await left('That comes to ₹1,400.'), '[price]', 'five portions, which nobody spoke of');
   });
 
   test('an order may be claimed only when there is one', async () => {

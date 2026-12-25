@@ -7,9 +7,10 @@ export type Order = { items: Item[]; total: number; minutes: number; status: str
 export type Event =
   | { type: 'user' | 'genie'; text: string }
   | { type: 'cart'; items: Item[] }
-  | { type: 'preview' }
-  /** Every number in what a tool returned: the prices Genie may name. */
-  | { type: 'facts'; numbers: string[] }
+  /** What the user was shown to say yes to. */
+  | { type: 'preview'; total?: number }
+  /** Prices and portions in what a tool returned. Genie may name no others. */
+  | { type: 'facts'; prices: number[]; portions?: number[] }
   | { type: 'order'; order: Order };
 export type Reply = {
   text: string;
@@ -66,7 +67,15 @@ export class Person {
   }
 
   private noteFacts(output: unknown) {
-    this.events.push({ type: 'facts', numbers: [...new Set(JSON.stringify(output ?? '').match(/\d+/g))] });
+    const text = JSON.stringify(output ?? '');
+    const numbers = (pattern: RegExp) => [...new Set([...text.matchAll(pattern)].map(match => Number(match[1])))];
+    this.events.push({
+      type: 'facts',
+      prices: numbers(
+        /(?:"(?:price|total|line_total|budget|over_budget_by|price_change|saves|total_today)":|₹)-?(\d+)/g,
+      ),
+      portions: numbers(/"quantity":(\d+)/g),
+    });
   }
 
   cart = async () => itemsOf((await this.call('view_cart')).items);
@@ -111,13 +120,13 @@ export class Person {
           const { items, code } = part.output ?? {};
           this.noteFacts(part.output);
           if (items && name.endsWith('cart')) this.events.push({ type: 'cart', items: itemsOf(items) });
-          if (name === 'preview_order' && !code) this.events.push({ type: 'preview' });
+          if (name === 'preview_order' && !code) this.events.push({ type: 'preview', total: part.output.total });
           break;
         }
         case 'data-confirm':
           reply.confirm = part.data;
           // Our server may make the preview itself. The card on the page is what the user sees.
-          if (part.data?.step === 1 && this.events.at(-1)?.type !== 'preview') this.events.push({ type: 'preview' });
+          if (part.data?.step === 1) this.events.push({ type: 'preview', total: part.data.total });
           break;
         case 'data-ask':
           reply.ask = part.data;

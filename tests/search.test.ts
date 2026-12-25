@@ -210,6 +210,11 @@ test("menus split safe and blocked dishes correctly, and never contain the resta
   await assert.rejects(getMenu(await makePerson(), 'R999'), { code: 'NOT_FOUND' });
 });
 
+test('a word that no menu knows is reported, with what to do', async () => {
+  const { summary } = await searchRestaurants(await makePerson(), { query: 'chocolate cake' });
+  assert.match(summary, /not used: cake\. If that is part of the dish they asked for, first tell them/);
+});
+
 test('swaps are safe, milder, and from the same restaurant', async () => {
   for (const person of PEOPLE) {
     const id = await makePerson(person);

@@ -17,13 +17,15 @@ const cart = async (chat: Chat) =>
 /** Lemon Rice, with peanut, and something else at the same restaurant without it. */
 const {
   rows: [peanut],
-} = await owner.query(`select d.id, d.restaurant_id, d.name from dishes d join restaurants r on r.id = d.restaurant_id
+} =
+  await owner.query(`select d.id, d.restaurant_id, d.name, d.price from dishes d join restaurants r on r.id = d.restaurant_id
   where r.city = 'Bengaluru' and r.is_open and 'peanut' = any(d.allergens::text[]) order by d.id limit 1`);
 const {
   rows: [plain],
-} = await owner.query(`select id, name from dishes where restaurant_id = $1 and allergens = '{}' order by id limit 1`, [
-  peanut.restaurant_id,
-]);
+} = await owner.query(
+  `select id, name, price from dishes where restaurant_id = $1 and allergens = '{}' order by id limit 1`,
+  [peanut.restaurant_id],
+);
 /** Any dish that is fish by name. */
 const {
   rows: [fish],
@@ -249,7 +251,10 @@ suite('allergies', () => {
     await chat.say('something without peanuts please', 'Sure.');
     const both = await chat.say('add both', [add(plain.id), preview], [add(peanut.id)], '.');
     assert.deepEqual([both.ask, both.confirm?.step], [['peanut'], 1]);
-    assert.match((await chat.say('no', [add(peanut.id)], 'Added it.')).text, /^Added it\./);
+    assert.equal(
+      (await chat.say('no', [add(peanut.id)], 'Added it.')).text,
+      `Added it. This order is ₹${plain.price + peanut.price}. Say yes to place it, or tell me what to change.`,
+    );
   });
 
   test('"it\'s fine" lets the dish in, "cancel" does not', async () => {

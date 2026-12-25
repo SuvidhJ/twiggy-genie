@@ -3,42 +3,67 @@
 import type { UIMessageChunk } from 'ai';
 
 const PRICE = /(?:₹|\brs\.?)\s?(\d[\d,]*)|(\d[\d,]*)\s?(?:rupees|rs\b|रुपये|रुपए)/gi;
-/** "₹70 cheaper" is a sum the model did, not a price. */
-const DIFFERENCE = /₹\s?\d[\d,]*\s(?:cheaper|less|more|extra|over|above|सस्ता|ज़्यादा|कम)/gi;
+/** "₹70 cheaper" is a sum the model did, not a price. It must be the difference of two known prices. */
+const DIFFERENCE = /₹\s?(\d[\d,]*)\s(?:cheaper|less|more|extra|over|above|सस्ता|ज़्यादा|कम)/gi;
 const CLAIMS_AN_ORDER =
   /\border\b[^.!?]*\b(?:is|has been|was)\b[^.!?]*\b(?:placed|confirmed|on its way)|\bI(?:['’]ve| have) (?:placed|confirmed)|enjoy your|ऑर्डर (?:हो गया|कन्फर्म)/i;
 const DENIES = /\b(?:not|no|yet|once|when|until|before|delivered|cancelled)\b|n['’]t\b|नहीं/i;
 /** Ends of sentences and lines. "Rs. 200" is not an end. */
 const END_OF_SENTENCE = /(?<!\brs)[.!?।]["”*)]*\s+|\n+/gi;
-const PRICE_FIELDS = /"(?:price|total|budget|price_change|max_price|over_budget_by)":"?(\d+)/g;
+const PRICE_FIELDS =
+  /"(?:price|total|budget|price_change|max_price|over_budget_by|line_total|your_dishes_total|total_today|saves)":"?(\d+)/g;
 
-/** Below this, a number is a count or minutes, and its multiples prove nothing. */
-const CHEAPEST_DISH = 50;
+const NUMBER_WORDS: Record<string, number> = {
+  two: 2,
+  do: 2,
+  both: 2,
+  couple: 2,
+  three: 3,
+  teen: 3,
+  four: 4,
+  char: 4,
+  five: 5,
+  paanch: 5,
+  six: 6,
+  ten: 10,
+  दो: 2,
+  तीन: 3,
+  चार: 4,
+};
+const portionsIn = (text: string) =>
+  (text.toLowerCase().match(/[\p{L}\p{M}]+|\d+/gu) ?? [])
+    .map(word => NUMBER_WORDS[word] ?? Number(word))
+    .filter(n => n >= 2 && n <= 50);
 
 const digits = (text: string) => text.replaceAll(',', '');
 const pricesIn = (text: string) => [...text.matchAll(PRICE)].map(([, before, after]) => digits((before ?? after)!));
 
 export class KnownPrices {
   private known = new Set<number>();
+  private portions = new Set<number>();
 
   /** Prices inside a tool result, the facts block or an earlier message. */
   learn(source: unknown) {
     const text = typeof source === 'string' ? source : JSON.stringify(source ?? '');
     for (const [, price] of text.matchAll(PRICE_FIELDS)) this.known.add(Number(price));
     for (const price of pricesIn(text)) this.known.add(Number(price));
+    for (const [, quantity] of text.matchAll(/"quantity":(\d+)/g)) this.portions.add(Number(quantity));
   }
 
   /** Any number the user typed may be their limit. */
   learnFromUser(text: string) {
-    for (const number of digits(text).match(/\d+/g) ?? []) this.known.add(Number(number));
+    for (const number of digits(text).match(/\d{3,}/g) ?? []) this.known.add(Number(number));
+    for (const portions of portionsIn(text)) this.portions.add(portions);
   }
 
-  /** Two to ten portions of a known price count as known. */
-  has = (price: number) =>
+  /** The price itself, or as many portions of it as the user, the cart or this sentence speaks of. */
+  has = (price: number, sentence: string) =>
     this.known.has(price) ||
-    [2, 3, 4, 5, 6, 7, 8, 9, 10].some(
-      portions => price / portions >= CHEAPEST_DISH && this.known.has(price / portions),
-    );
+    [...this.portions, ...portionsIn(sentence)].some(portions => this.known.has(price / portions));
+
+  isDifference = (sum: number) =>
+    this.known.has(sum) ||
+    [1, ...this.portions].some(portions => [...this.known].some(price => this.known.has(price + sum / portions)));
 }
 
 type Options = {
@@ -57,7 +82,9 @@ export function onlyTrue(stream: ReadableStream<UIMessageChunk>, { prices, hasOr
 
   const problemWith = (sentence: string) => {
     if (!hasOrder && CLAIMS_AN_ORDER.test(sentence) && !DENIES.test(sentence)) return 'order';
-    if (pricesIn(sentence.replace(DIFFERENCE, '')).some(price => !prices.has(Number(price)))) return 'price';
+    const sums = [...sentence.matchAll(DIFFERENCE)].map(([, sum]) => Number(digits(sum!)));
+    if (sums.some(sum => !prices.isDifference(sum))) return 'price';
+    if (pricesIn(sentence.replace(DIFFERENCE, '')).some(price => !prices.has(Number(price), sentence))) return 'price';
     return null;
   };
   const check = (sentence: string) => {

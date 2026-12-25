@@ -17,7 +17,14 @@ const createAuth = () =>
     session: { modelName: 'sessions' },
     account: { modelName: 'accounts' },
     verification: { modelName: 'verifications' },
-    rateLimit: { enabled: process.env.RATE_LIMITS !== 'off', storage: 'database', modelName: 'rate_limits' },
+    rateLimit: {
+      enabled: process.env.RATE_LIMITS !== 'off',
+      storage: 'database',
+      modelName: 'rate_limits',
+      // "Try it now" makes an account too. The default, 3 in 10 seconds, would turn away people who share one Wi-Fi.
+      // Guessing passwords, at sign-in, keeps that default.
+      customRules: { '/sign-up/email': { window: 60, max: 30 } },
+    },
     advanced: { ipAddress: { ipAddressHeaders: [VISITOR] } },
   });
 let created: ReturnType<typeof createAuth> | undefined;
