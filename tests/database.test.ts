@@ -37,7 +37,7 @@ test('the diet rule matches the dataset for every diet and kind of dish', async 
     const rows = await db.query(`
       select kind || case when jain then ' jain' else '' end as name, fits_diet($1, kind, jain) as fits
       from unnest(array['veg', 'egg', 'nonveg']) kind, unnest(array[true, false]) jain`, [diet]);
-    assert.deepEqual(rows.filter(r => r.fits).map(r => r.name).sort(), kinds.sort(), diet);
+    assert.deepEqual(rows.filter(r => r.fits).map(r => r.name).toSorted(), kinds.toSorted(), diet);
   }
   assert.equal((await db.query("select fits_diet('unknown', 'veg', true) as fits"))[0]!.fits, false);
 });

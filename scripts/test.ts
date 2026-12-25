@@ -18,7 +18,7 @@ try {
   await buildDatabase(server.ownerUrl('template_twiggy'), APP_PASSWORD);
 
   const wanted = process.argv.slice(2);
-  const files = wanted.length ? wanted : globSync('tests/**/*.test.ts').sort();
+  const files = wanted.length ? wanted : globSync('tests/**/*.test.ts').toSorted();
   const env = { ...process.env, TEST_OWNER_URL: server.ownerUrl('postgres'), TEST_APP_URL: server.appUrl('postgres') };
   const tests = spawn(process.execPath, ['--test', '--test-concurrency=4', ...files], { stdio: 'inherit', env });
   exitCode = await new Promise<number>(done => tests.on('close', code => done(code ?? 1)));

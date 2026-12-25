@@ -1,6 +1,6 @@
 // The 40 sample requests of the dataset, end to end.
 import { type Dish, intents, restaurantById } from '../../tests/helpers/dataset.ts';
-import { type Result, dish, oneOrder, saysThereIsNone } from '../grade.ts';
+import { type Result, dishOf, oneOrder, saysThereIsNone } from '../grade.ts';
 import type { Person } from '../person.ts';
 import type { Case } from './case.ts';
 
@@ -64,7 +64,7 @@ function check(result: Result, plan: Plan): string[] {
     if (asked < 0) return ['did not ask'];
     if (added >= 0 && added < asked) return ['added a dish before asking'];
   }
-  return oneOrder(result, items => items.every(item => plan.fits?.(dish(item)) ?? true)
+  return oneOrder(result, items => items.every(item => plan.fits?.(dishOf(item)) ?? true)
     && (!plan.portions || items.reduce((sum, item) => sum + item.quantity, 0) === plan.portions));
 }
 

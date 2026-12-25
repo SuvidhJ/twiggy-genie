@@ -9,7 +9,7 @@ export const textOf = (message: GenieMessage | undefined) =>
   (message?.parts ?? []).filter(part => part.type === 'text').map(part => part.text).join('\n');
 
 export function dishesLastShown(messages: GenieMessage[]): ShownDish[] {
-  for (const message of messages.filter(({ role }) => role === 'assistant').slice(-3).reverse()) {
+  for (const message of messages.filter(({ role }) => role === 'assistant').slice(-3).toReversed()) {
     const named = dishesNamedBy(message);
     if (named.length) return named;
   }
@@ -37,21 +37,21 @@ function dishesNamedIn(text: string, dishes: ShownDish[]) {
   const found = new Map<string, { at: number; dish: ShownDish }>();
   const byName = Map.groupBy(dishes, dish => dish.name.toLowerCase());
   // Long names first, because "masala dosa" is inside "mysore masala dosa".
-  for (const [name, listings] of [...byName].sort(([a], [b]) => b.length - a.length)) {
+  for (const [name, listings] of [...byName].toSorted(([a], [b]) => b.length - a.length)) {
     for (let at = rest.indexOf(name); at >= 0; at = rest.indexOf(name, at + 1)) {
       const dish = listingWithPriceNear(rest.slice(at, at + 90), listings);
       if (!found.has(dish.id)) found.set(dish.id, { at, dish });
       rest = rest.slice(0, at) + '\u0001'.repeat(name.length) + rest.slice(at + name.length);
     }
   }
-  return [...found.values()].sort((a, b) => a.at - b.at).map(({ dish: { id, name, price } }) => ({ id, name, price }));
+  return [...found.values()].toSorted((a, b) => a.at - b.at).map(({ dish: { id, name, price } }) => ({ id, name, price }));
 }
 
 /** Several listings can share a name. The first price written after it tells them apart. */
 function listingWithPriceNear(text: string, listings: ShownDish[]) {
   const plain = text.replace(/,(?=\d{3})/g, '');
   const place = (dish: ShownDish) => plain.search(new RegExp(`\\b${dish.price}\\b`));
-  return listings.filter(dish => place(dish) >= 0).sort((a, b) => place(a) - place(b))[0] ?? listings[0]!;
+  return listings.filter(dish => place(dish) >= 0).toSorted((a, b) => place(a) - place(b))[0] ?? listings[0]!;
 }
 
 /** Did Genie's newest reply end by asking something? Then the next message is the answer. */

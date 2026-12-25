@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { owner } from './helpers/database.ts';
-import { dishById, dishes, etaMinutes, restaurantById } from './helpers/dataset.ts';
+import { dishById, etaMinutes } from './helpers/dataset.ts';
 import { makePerson } from './helpers/people.ts';
 
 const { addDish, avoidAllergen, setQuantity, viewCart } = await import('../src/commerce/cart.ts');
@@ -174,7 +174,7 @@ test('"my usual" is the set ordered most often, and says what cannot be ordered 
 
   const { usual } = await orderHistory(id, { restaurant: "Chaat Hub's" });
   assert.equal(usual!.times_ordered, 2);
-  assert.deepEqual(usual!.items.map(item => `${item.quantity} x ${item.dish_id}`).sort(), ['1 x D0010', '2 x D0001']);
+  assert.deepEqual(usual!.items.map(item => `${item.quantity} x ${item.dish_id}`).toSorted(), ['1 x D0010', '2 x D0001']);
   await avoidAllergen(id, 'peanut');
   const now = await orderHistory(id, {});
   assert.match(now.summary, /Cannot be ordered now: Lemon Rice/);

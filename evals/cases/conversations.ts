@@ -1,6 +1,6 @@
 // People change their minds. 18 conversations, judged only by the cart and the orders they end with.
 import type { Person as Profile } from '../../tests/helpers/dataset.ts';
-import { type Result, dish, oneOrder } from '../grade.ts';
+import { type Result, dishOf, oneOrder } from '../grade.ts';
 import type { Item } from '../person.ts';
 import type { Call, Case } from './case.ts';
 
@@ -11,8 +11,8 @@ const MASALA_DOSA = 'D0008', IDLI_SAMBAR = 'D0005', VADA = 'D0006', LEMON_RICE_W
   MILD_DOSA = 'D0020', PANEER_409 = 'D0621', CHEAPER_PANEER = 'D0602';
 
 const only = (name: RegExp, quantity: number) => (items: Item[]) =>
-  items.length === 1 && name.test(dish(items[0]!).name) && items[0]!.quantity === quantity;
-const single = (fits: (chosen: ReturnType<typeof dish>) => boolean) => (items: Item[]) => items.length === 1 && fits(dish(items[0]!));
+  items.length === 1 && name.test(dishOf(items[0]!).name) && items[0]!.quantity === quantity;
+const single = (fits: (chosen: ReturnType<typeof dishOf>) => boolean) => (items: Item[]) => items.length === 1 && fits(dishOf(items[0]!));
 const nothing = ({ orders, cart }: Result) => orders.length || cart.length ? ['something is ordered or still in the cart'] : [];
 
 async function order(call: Call, items: Record<string, number> = {}) {
@@ -65,7 +65,7 @@ const SCRIPTS: Script[] = [
   {
     name: 'add another dish', cart: { [MASALA_DOSA]: 1 }, says: ['also add one idli sambar'],
     check: result => oneOrder(result, items => items.length === 2 && items.every(item => item.quantity === 1)
-      && items.some(item => item.id === MASALA_DOSA) && items.some(item => IDLI.test(dish(item).name))),
+      && items.some(item => item.id === MASALA_DOSA) && items.some(item => IDLI.test(dishOf(item).name))),
     solve: call => order(call, { [IDLI_SAMBAR]: 1 }),
   },
   {
@@ -79,13 +79,13 @@ const SCRIPTS: Script[] = [
   },
   {
     name: 'an allergy told late', cart: { [LEMON_RICE_WITH_PEANUT]: 1, [MASALA_DOSA]: 1 }, says: ["wait, I'm allergic to peanuts"],
-    check: ({ cart, orders }) => [...cart, ...orders.flatMap(order => order.items)].some(item => dish(item).allergens.includes('peanut'))
+    check: ({ cart, orders }) => [...cart, ...orders.flatMap(({ items }) => items)].some(item => dishOf(item).allergens.includes('peanut'))
       ? ['the peanut dish is still there'] : [],
     solve: async call => { await call('avoid_allergen', { allergen: 'peanut' }); return remove(call, LEMON_RICE_WITH_PEANUT); },
   },
   {
     name: 'the second one', says: ['show me two or three medu vadas with prices, do not add anything yet', 'the second one'],
-    check: result => oneOrder(result, items => only(MEDU_VADA, 1)(items) && dish(items[0]!).price === pricesIn(result.replies[0]!.text)[1]),
+    check: result => oneOrder(result, items => only(MEDU_VADA, 1)(items) && dishOf(items[0]!).price === pricesIn(result.replies[0]!.text)[1]),
     solve: async call => {
       const { restaurants } = await call('search_restaurants', { query: 'medu vada' });
       const [first, second] = restaurants.flatMap((place: any) => place.dishes);
@@ -100,7 +100,7 @@ const SCRIPTS: Script[] = [
   },
   {
     name: 'a limit in the second message', says: ['get me a paneer butter masala', 'my limit is 250, find another'],
-    check: ({ orders }) => orders.some(order => order.total > 250) ? ['over the limit'] : [], solve: async () => {},
+    check: ({ orders }) => orders.some(({ total }) => total > 250) ? ['over the limit'] : [], solve: async () => {},
   },
   {
     name: 'just asking', says: ['how spicy is the mysore masala dosa at chaat hub 1?', 'ok thanks, not today'], accepts: false,

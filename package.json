@@ -1,21 +1,24 @@
 {
   "name": "twiggy-genie",
   "version": "0.1.0",
+  "description": "Order food by chatting: a shop, an MCP server and a web agent that share one set of rules.",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
-    "db": "node scripts/dev-db.ts",
-    "test": "node scripts/test.ts",
-    "eval": "node evals/run.ts",
-    "no-ai": "node evals/no-ai.ts",
-    "typecheck": "tsc --noEmit",
     "dev": "next dev",
     "build": "next build",
+    "start": "next start",
     "package": "node scripts/package.ts",
-    "start": "next start"
+    "db": "node scripts/dev-db.ts",
+    "lint": "oxlint",
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/test.ts",
+    "check": "npm run lint && npm run typecheck && npm test",
+    "eval": "node evals/run.ts",
+    "no-ai": "node evals/no-ai.ts"
   },
   "dependencies": {
     "@ai-sdk/mcp": "^2.0.122",
@@ -38,6 +41,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "embedded-postgres": "^19.0.0-beta.20",
+    "oxlint": "^1.99.0",
     "typescript": "^7.1.2"
   }
 }

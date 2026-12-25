@@ -74,7 +74,7 @@ export class Person {
         case 'tool-output-available': {
           saveWords();
           const name = toolNames.get(part.toolCallId)!, { items, code } = part.output ?? {};
-          if (items && /cart$/.test(name)) this.events.push({ type: 'cart', items: itemsOf(items) });
+          if (items && name.endsWith('cart')) this.events.push({ type: 'cart', items: itemsOf(items) });
           if (name === 'preview_order' && !code) this.events.push({ type: 'preview' });
           break;
         }
@@ -95,7 +95,7 @@ export class Person {
   /** Orders are read from the database through the tools, never from what Genie says. */
   private async noteNewOrders() {
     const { orders } = await this.call('get_order_history');
-    for (const order of orders.slice(0, orders.length - this.ordersSeen).reverse()) {
+    for (const order of orders.slice(0, orders.length - this.ordersSeen).toReversed()) {
       const { eta_minutes, status } = await this.call('track_order', { order_id: order.order_id });
       this.events.push({ type: 'order', order: { items: itemsOf(order.items), total: order.total, minutes: eta_minutes, status } });
     }

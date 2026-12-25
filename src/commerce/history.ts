@@ -41,8 +41,8 @@ export async function orderHistory(userId: string, input: { restaurant?: string;
 /** The same dishes and quantities count as one habit; the newest wins a tie. Cancelled and group orders are not habits. */
 function mostOrdered(orders: PastOrder[]) {
   const personal = orders.filter(order => order.status !== 'CANCELLED' && !order.items.some(item => item.seat !== null || item.shared));
-  const habits = Map.groupBy(personal, order => order.items.map(item => `${item.dish_id} x${item.quantity}`).sort().join());
-  const [top] = [...habits.values()].sort((a, b) => b.length - a.length);
+  const habits = Map.groupBy(personal, order => order.items.map(item => `${item.dish_id} x${item.quantity}`).toSorted().join());
+  const [top] = [...habits.values()].toSorted((a, b) => b.length - a.length);
   return top ? { order: top[0]!, times: top.length } : null;
 }
 

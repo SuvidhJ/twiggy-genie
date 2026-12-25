@@ -7,12 +7,12 @@ import { dishes, restaurants } from './helpers/dataset.ts';
 
 const sentences = JSON.parse(readFileSync(new URL('./data/sentences.json', import.meta.url), 'utf8'));
 const vocabulary = vocabularyOf([...dishes.map(d => d.name), ...restaurants.map(r => r.cuisine)]);
-const sorted = (words: string[] = []) => [...words].sort();
+const sorted = (words: string[] = []) => [...words].toSorted();
 
 test('reads whole sentences: 201 written during research, most of them hard', () => {
   const wrong = sentences.search.filter(({ text, terms, limits }: any) => {
     const reading = readQuery(text, vocabulary);
-    const plain = (value: object) => JSON.stringify(Object.entries(value).map(([k, v]) => [k, Array.isArray(v) ? sorted(v) : v]).sort());
+    const plain = (value: object) => JSON.stringify(Object.entries(value).map(([k, v]) => [k, Array.isArray(v) ? sorted(v) : v]).toSorted());
     return sorted(reading.terms).join() !== sorted(terms).join() || plain(reading.understood) !== plain(limits);
   });
   // An honest number, not a target: people have endless ways to say "not". Filters sent by the assistant do that job.

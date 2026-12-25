@@ -13,14 +13,14 @@ export type Run = {
 const passed = (run: Run) => !run.violations.length && !run.problems.length;
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 function percentile(numbers: number[], share: number) {
-  const sorted = [...numbers].sort((a, b) => a - b);
+  const sorted = [...numbers].toSorted((a, b) => a - b);
   return sorted[Math.max(0, Math.ceil(sorted.length * share) - 1)] ?? 0;
 }
 
 export function report(runs: Run[], info: { runs: number; commit: string }) {
   const replies = runs.flatMap(run => run.replies), sum = (list: number[]) => list.reduce((total, n) => total + n, 0);
   const spent = replies.flatMap(reply => reply.spent ?? []);
-  const cost = sum(spent.map(({ cost }) => cost)), orders = sum(runs.map(run => run.orders.length));
+  const cost = sum(spent.map(use => use.cost)), orders = sum(runs.map(run => run.orders.length));
   const firstWords = replies.flatMap(reply => reply.firstWordMs ?? []), times = replies.map(reply => reply.ms);
   const broken = runs.flatMap(run => run.violations);
 
@@ -41,7 +41,7 @@ export function report(runs: Run[], info: { runs: number; commit: string }) {
     .map(([reason, same]) => info.runs > 1 ? `${reason} (${same!.length} of ${info.runs} runs)` : reason);
   return [
     '| Measure | Result |', '|---|---|', ...rows.map(([measure, result]) => `| ${measure} | ${result} |`),
-    ...(failures.length ? ['', 'Failed:', ...failures.sort()] : []),
+    ...(failures.length ? ['', 'Failed:', ...failures.toSorted()] : []),
   ].join('\n');
 }
 

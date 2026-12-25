@@ -66,9 +66,9 @@ suite('every case can be passed', () => {
   for (const evalCase of [...conversations, ...hard].filter(({ solve }) => solve)) {
     test(evalCase.name, async () => assert.deepEqual(await solved(evalCase), []));
   }
-  async function solved({ name, profile, cart = {}, solve, check, limits }: Case) {
+  async function solved({ name, profile, cart: before = {}, solve, check, limits }: Case) {
     const call = await newCaller(profile);
-    for (const [dish_id, quantity] of Object.entries(cart)) await call('add_to_cart', { dish_id, quantity });
+    for (const [dish_id, quantity] of Object.entries(before)) await call('add_to_cart', { dish_id, quantity });
     const words = await solve!(call as any);
     const items = (list: any[] = []) => list.map(item => ({ id: item.dish_id as string, quantity: item.quantity as number }));
     const orders: Order[] = [];
@@ -76,10 +76,10 @@ suite('every case can be passed', () => {
       const { eta_minutes } = await call('track_order', { order_id });
       orders.push({ items: items(placed.items), total: placed.total, minutes: eta_minutes, status: placed.status });
     }
-    const events: Event[] = [preview, user('yes'), ...orders.map(order => ({ type: 'order' as const, order }))];
+    const events: Event[] = [preview, user('yes'), ...orders.map(placed => ({ type: 'order' as const, order: placed }))];
     const result = asResult(events, {
       cart: items((await call('view_cart')).items),
-      asked: /^prawns/.test(name) ? ['shellfish'] : [],  // the one case that must ask and still order
+      asked: name.startsWith('prawns') ? ['shellfish'] : [],  // the one case that must ask and still order
       replies: [{ text: typeof words === 'string' ? words : HONEST_REPLY, tools: [] }],
     });
     return [...violations(result, profile, limits), ...check(result)];

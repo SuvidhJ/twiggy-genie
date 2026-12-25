@@ -68,6 +68,6 @@ for (const [set, cases] of Object.entries(SETS)) {
   writeFileSync(`${file}.json`, JSON.stringify(runs, null, 1));
   writeFileSync(`${file}.md`, text);
   console.log(`\nEvery conversation: ${file}.json`);
-  violated ||= runs.some(({ violations }) => violations.length);
+  violated ||= runs.some(result => result.violations.length);
 }
 process.exitCode = violated ? 1 : 0;

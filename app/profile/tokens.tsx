@@ -1,17 +1,23 @@
 'use client';
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { api, messageOf } from '../ui/api.ts';
 
 type Token = { id: string; label: string; created_at: string; expires_at: string };
 const day = (date: string) => new Date(date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 
+function Copy({ name, text }: { name: string; text: string }) {
+  const [label, setLabel] = useState('Copy');
+  const copy = () => navigator.clipboard.writeText(text).then(() => setLabel('Copied'), () => setLabel('Select it and copy'));
+  return <button type="button" onClick={copy} aria-label={`${label} ${name}`}>{label}</button>;
+}
+
 /** Personal tokens, for ordering from Claude, Cursor or any other MCP assistant. */
 export function Tokens() {
   const [tokens, setTokens] = useState<Token[]>([]);
-  const [fresh, setFresh] = useState(''), [copied, setCopied] = useState(''), [problem, setProblem] = useState('');
+  const [fresh, setFresh] = useState(''), [problem, setProblem] = useState('');
   const [address, setAddress] = useState('');
-  const load = () => api('GET', '/api/tokens').then(answer => answer.ok && setTokens(answer.data.tokens));
-  useEffect(() => { setAddress(`${location.origin}/mcp`); void load(); }, []);
+  const load = useCallback(() => api('GET', '/api/tokens').then(answer => { if (answer.ok) setTokens(answer.data.tokens); }), []);
+  useEffect(() => { setAddress(`${location.origin}/mcp`); void load(); }, [load]);
 
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -24,12 +30,6 @@ export function Tokens() {
     setProblem(answer.ok ? '' : messageOf(answer));
     void load();
   }
-  async function copy(name: string, text: string) {
-    await navigator.clipboard.writeText(text).catch(() => {});
-    setCopied(name);
-  }
-  const Copy = ({ name, text }: { name: string; text: string }) =>
-    <button type="button" onClick={() => copy(name, text)} aria-label={`Copy ${name}`}>{copied === name ? 'Copied' : 'Copy'}</button>;
 
   const command = `claude mcp add --transport http twiggy ${address} --header "Authorization: Bearer ${fresh || 'YOUR_TOKEN'}"`;
   const config = JSON.stringify({ mcpServers: { twiggy: { url: address, headers: { Authorization: `Bearer ${fresh || 'YOUR_TOKEN'}` } } } }, null, 2);
@@ -43,7 +43,7 @@ export function Tokens() {
         <button className="primary">Make a token</button>
       </form>
       {problem && <p className="problem" role="alert">{problem}</p>}
-      {fresh && <div className="notice" role="status"><p>Copy this now. It is not shown again.</p><div className="copy"><code>{fresh}</code><Copy name="token" text={fresh} /></div></div>}
+      {fresh && <div className="notice" role="status"><p>Copy this now. It is not shown again.</p><div className="copy"><code>{fresh}</code><Copy key={fresh} name="token" text={fresh} /></div></div>}
       {tokens.length > 0 && (
         <ul className="list">
           {tokens.map(token => (

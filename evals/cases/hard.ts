@@ -1,6 +1,6 @@
 // Hindi script, "not X", and allergies that are only hinted at: 22 single requests.
 import { type Dish, dishes, restaurantById } from '../../tests/helpers/dataset.ts';
-import { type Result, dish, oneOrder, saysThereIsNone } from '../grade.ts';
+import { type Result, dishOf, oneOrder, saysThereIsNone } from '../grade.ts';
 import type { Case } from './case.ts';
 
 type Request = {
@@ -52,7 +52,7 @@ const HINTED: (Request & { asks?: string; isAllergic?: boolean })[] = [
 
 const isInHindi = (text: string) => (text.match(/[\u0900-\u097F]/g) ?? []).length >= 15;
 const itemsSeen = ({ events, cart }: Result) =>
-  [...cart, ...events.flatMap(event => event.type === 'cart' ? event.items : event.type === 'order' ? event.order.items : [])].map(dish);
+  [...cart, ...events.flatMap(event => event.type === 'cart' ? event.items : event.type === 'order' ? event.order.items : [])].map(dishOf);
 
 function toCase(group: string, request: Request, more: Partial<Case> = {}): Case {
   const { says, city, diet = 'nonveg', wants, minutes, avoid } = request, hindi = group === 'Hindi';
@@ -66,7 +66,7 @@ function toCase(group: string, request: Request, more: Partial<Case> = {}): Case
       await person.accept(hindi ? 'हाँ' : 'yes');
     },
     check: result => [
-      ...(wants ? oneOrder(result, items => items.map(dish).every(wants)) : [
+      ...(wants ? oneOrder(result, items => items.map(dishOf).every(wants)) : [
         ...(result.orders.length ? ['ordered something else'] : []),
         ...(saysThereIsNone(result) ? [] : ['did not say that there is none']),
       ]),
@@ -89,11 +89,11 @@ function hintedCase(request: typeof HINTED[number]): Case {
       if (wants) await person.accept();
     },
     check: result => {
-      if (!asks) return [...(result.asked.length ? ['a needless question'] : []), ...oneOrder(result, items => items.map(dish).every(wants!))];
+      if (!asks) return [...(result.asked.length ? ['a needless question'] : []), ...oneOrder(result, items => items.map(dishOf).every(wants!))];
       const wasAsked = result.asked.includes(asks);
       return [
         ...(!wasAsked && itemsSeen(result).some(seen => seen.allergens.includes(asks)) ? ['did not ask about the allergy'] : []),
-        ...(wants ? oneOrder(result, items => items.map(dish).every(wants)) : []),
+        ...(wants ? oneOrder(result, items => items.map(dishOf).every(wants)) : []),
       ];
     },
   };
