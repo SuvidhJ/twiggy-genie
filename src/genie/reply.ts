@@ -1,0 +1,271 @@
+// One reply from Genie, start to finish. The order of the steps is the design:
+//   1. the answer to an open allergy question   2. allergies in the new message
+//   3. a yes or no to a waiting preview         4. only then the model
+// Steps 1 to 3 are plain code, so they work the same whatever the model does, and even when it is down.
+import {
+  type UIMessageStreamWriter, convertToModelMessages, createUIMessageStream, generateId, isStepCount, streamText, toUIMessageStream,
+} from 'ai';
+import { shouldAsk } from './ask-hint.ts';
+import { readAllergies } from './allergy-reader.ts';
+import {
+  RENEW_BUSY_EVERY, allergyState, finishReply, setAllergyState, stayBusy, takeWaiting, waitingCard,
+} from './chat-store.ts';
+import { confirmOrder, confirmParts } from './confirm.ts';
+import { mayUseModel } from './daily-limit.ts';
+import { dishesLastShown, factsFor, genieJustAsked, userText } from './facts.ts';
+import { type Trouble, areYouAllergic, isHindi, limitReached, modelTrouble, nothingOrdered, nowAvoiding, statusLine } from './lines.ts';
+import { nudge } from './live.ts';
+import { connectAs } from './mcp-client.ts';
+import { type Models, models as configuredModels, troubleFrom } from './model.ts';
+import { PROMPT } from './prompt.ts';
+import { guardReply } from './reply-guard.ts';
+import { ToolGuard } from './tool-guard.ts';
+import type { CallTool, GenieMessage, Spent } from './types.ts';
+import { allergyAnswer, yesOrNo } from './yes-or-no.ts';
+
+const MOST_STEPS = 8;
+const TURNS_SENT = 12;
+const TIME = {
+  totalMs: 60_000,
+  firstChunkMs: Number(process.env.FIRST_CHUNK_MS ?? 20_000),
+  chunkMs: Number(process.env.CHUNK_MS ?? 15_000),
+};
+
+export type Request = {
+  userId: string;
+  chatId: string;
+  /** The whole chat, ending with the new message. */
+  history: GenieMessage[];
+  /** The caller's network address, for the daily limit. */
+  address: string;
+  models?: Models;
+};
+type Writer = UIMessageStreamWriter<GenieMessage>;
+type Turn = Request & { text: string; past: GenieMessage[]; hindi: boolean; writer: Writer; call: CallTool; isStopped: () => boolean };
+
+// ---------- Stop
+
+const running: Map<string, AbortController> = ((globalThis as any).twiggyReplies ??= new Map());
+/** Closing the page does not stop a reply; this does. */
+export const stopReply = (chatId: string) => running.get(chatId)?.abort();
+
+// ---------- The reply
+
+export function streamReply(request: Request) {
+  const { chatId, userId, history } = request;
+  const stop = new AbortController();
+  running.set(chatId, stop);
+  const heartbeat = setInterval(() => stayBusy(chatId), RENEW_BUSY_EVERY);
+  let connection: Awaited<ReturnType<typeof connectAs>> | undefined;
+
+  return createUIMessageStream<GenieMessage>({
+    generateId,
+    onError: error => { console.error('reply failed:', error); return 'failed'; },
+    onEnd: async ({ responseMessage }) => {
+      clearInterval(heartbeat);
+      if (running.get(chatId) === stop) running.delete(chatId);
+      try {
+        await finishReply(chatId, responseMessage.parts.length ? closeOpenCalls(responseMessage) : null);
+      } finally {
+        await connection?.close();
+      }
+    },
+    execute: async ({ writer }) => {
+      connection = await connectAs(userId);
+      const text = userText(history), past = history.slice(0, -1);
+      const turn: Turn = { ...request, text, past, hindi: wantsHindi(text, past), writer, call: connection.call, isStopped: () => stop.signal.aborted };
+      // Any message takes the old buttons away.
+      show(turn, 'data-confirm', null);
+      show(turn, 'data-ask', null);
+
+      const allergyNote = await handleAllergies(turn);
+      if (await handleWaitingPreview(turn, allergyNote !== '')) return;
+      if (!await mayUseModel(userId, request.address)) {
+        say(turn, limitReached(turn.hindi));
+        return showStatus(turn);
+      }
+      await askModel(turn, await connection.tools(), allergyNote, stop.signal);
+    },
+  });
+}
+
+/** A button or a short "ok" says nothing about language, so then the message before it decides. */
+const wantsHindi = (text: string, past: GenieMessage[]) =>
+  isHindi(text) || (/^[\x00-\x7f’₹]{1,14}$/.test(text) && isHindi(userText(past)));
+
+function say({ writer }: Turn, text: string) {
+  const id = generateId();
+  writer.write({ type: 'text-start', id });
+  writer.write({ type: 'text-delta', id, delta: text });
+  writer.write({ type: 'text-end', id });
+}
+/** Buttons go to the page only. After a reload they come from the database. */
+const show = ({ writer }: Turn, type: 'data-confirm' | 'data-ask', data: any) => writer.write({ type, data, transient: true });
+const readCart = ({ call }: Turn) => call('view_cart').then(cart => cart.code ? null : cart as any, () => null);
+const showStatus = async (turn: Turn) => turn.writer.write({ type: 'data-status', data: statusLine(await readCart(turn)) });
+
+// ---------- Steps 1 and 2: allergies
+
+/** Returns a note for the model, or '' when this message was not about allergies. */
+async function handleAllergies(turn: Turn): Promise<string> {
+  const { chatId, text, hindi } = turn;
+  let { named, asking } = await allergyState(chatId);
+
+  if (asking.length) {
+    const answer = allergyAnswer(text), others = named.filter(allergen => !asking.includes(allergen));
+    if (answer === 'yes') {
+      const inCart = await avoid(turn, asking);
+      await setAllergyState(chatId, others);
+      await takeWaiting(chatId);  // the preview may hold such a dish
+      say(turn, nowAvoiding(asking, inCart.map(dish => dish.name), hindi));
+      return `note: the user is allergic to ${asking.join(', ')}. This is saved and we already told them so; do not repeat it. `
+        + (inCart.length ? `Not allowed now, still in the cart: ${list(inCart)}. ` : '')
+        + 'Carry on with what they asked before, using dishes without it';
+    }
+    if (answer === 'no') {
+      await setAllergyState(chatId, others);
+      return `note: the user is not allergic to ${asking.join(', ')}; carry on with their request`;
+    }
+    await setAllergyState(chatId, named);  // they moved on; we ask again if such a dish comes up
+  }
+
+  const mentions = await readAllergies(text);
+  if (mentions.ask.length) await setAllergyState(chatId, [...named, ...mentions.ask]);
+  if (!mentions.avoid.length) return '';
+  const inCart = await avoid(turn, mentions.avoid);
+  return `note: the user just said they avoid ${mentions.avoid.join(', ')}; this is already saved`
+    + (inCart.length ? `. In the cart but not allowed now: ${list(inCart)}. Remove it, tell the user, and offer another dish` : '');
+}
+
+type Dish = { dish_id: string; name: string };
+const list = (dishes: Dish[]) => dishes.map(dish => `${dish.name} (${dish.dish_id})`).join(', ');
+
+/** Saves them and returns the dishes in the cart that now break the rule. */
+async function avoid(turn: Turn, allergens: string[]): Promise<Dish[]> {
+  const inCart = new Map<string, Dish>();
+  for (const allergen of allergens) {
+    const result = await turn.call('avoid_allergen', { allergen });
+    turn.writer.write({ type: 'data-step', data: { tool: 'avoid_allergen', outcome: allergen } });
+    for (const dish of result.cart_conflicts ?? []) inCart.set(dish.dish_id, dish);
+  }
+  return [...inCart.values()];
+}
+
+// ---------- Step 3: yes or no
+
+/** True when the message was a plain yes or no, so there is nothing left for the model. Anything else drops the preview. */
+async function handleWaitingPreview(turn: Turn, wasAboutAllergies: boolean): Promise<boolean> {
+  const waiting = await takeWaiting(turn.chatId);
+  if (!waiting || wasAboutAllergies) return false;
+  const answer = yesOrNo(turn.text);
+  if (answer === 'other') return false;
+
+  if (answer === 'no') {
+    say(turn, nothingOrdered(turn.hindi));
+    await showStatus(turn);
+    return true;
+  }
+  const outcome = await confirmOrder(turn.call, turn.chatId, waiting.id, waiting.step);
+  for (const part of confirmParts(outcome, turn.hindi)) {
+    if (part.type === 'text') say(turn, part.text);
+    else turn.writer.write(part as any);
+  }
+  show(turn, 'data-confirm', await waitingCard(turn.chatId));
+  nudge(turn.userId);
+  if (outcome.status !== 'PLACED') await showStatus(turn);
+  return true;
+}
+
+// ---------- Step 4: the model
+
+async function askModel(turn: Turn, tools: Parameters<ToolGuard['wrap']>[0], note: string, signal: AbortSignal) {
+  const { chatId, userId, call, writer, hindi } = turn;
+  const { main, backup } = turn.models ?? configuredModels();
+  const cartBefore = await readCart(turn);
+  const guard = new ToolGuard({
+    chatId, call, isStopped: turn.isStopped,
+    onPreview: async () => show(turn, 'data-confirm', await waitingCard(chatId)),
+    onCartChange: () => nudge(userId),
+  });
+
+  const result = streamText({
+    model: main,
+    tools: guard.wrap(tools),
+    instructions: `${PROMPT}\n\n${await contextFor(turn, cartBefore, note)}`,
+    messages: await convertToModelMessages(lastTurns(turn.history).map(closeOpenCalls)),
+    stopWhen: isStepCount(MOST_STEPS),
+    prepareStep: ({ steps }) => {
+      const failedCalls = steps.flatMap(step => step.content).filter(part => part.type === 'tool-error').length;
+      return guard.badCalls + failedCalls >= 2 ? { model: backup } : undefined;
+    },
+    maxRetries: 2, timeout: TIME, abortSignal: signal,
+    onError: ({ error }) => console.error('model:', String((error as any)?.message ?? error).slice(0, 300)),
+  });
+
+  const fromModel = toUIMessageStream({
+    stream: result.stream, sendReasoning: false, messageMetadata: countSpending(), onError: troubleFrom,
+  });
+  const explain = async (why: Trouble) => {
+    const cart = await readCart(turn);
+    return modelTrouble(why, cart, JSON.stringify(cart) !== JSON.stringify(cartBefore), hindi);
+  };
+  for await (const chunk of guardReply(fromModel, { explain, isStopped: turn.isStopped })) {
+    if (chunk.type === 'finish') await closingLines(turn);  // ours go in before the end mark
+    writer.write(chunk as any);
+  }
+}
+
+/** The question about an allergy, when a tool call was held back for it, and the true state of the cart. */
+async function closingLines(turn: Turn) {
+  const { asking } = await allergyState(turn.chatId);
+  if (asking.length) {
+    say(turn, areYouAllergic(asking, turn.hindi));
+    show(turn, 'data-ask', asking);
+  }
+  await showStatus(turn);
+}
+
+async function contextFor(turn: Turn, cart: any, note: string) {
+  const shown = dishesLastShown(turn.past);
+  const facts = await factsFor(turn.userId, cart, await turn.call('track_order'), shown);
+  if (note) return `${facts}\n${note}`;
+  const unclear = await shouldAsk(turn.text, {
+    inCart: cart?.items.length ?? 0, shown: shown.length, genieJustAsked: genieJustAsked(turn.past),
+  });
+  return unclear ? `${facts}\nhint: nothing in this message says what food is wanted; if they want food, ask one short question` : facts;
+}
+
+/** Cut at a user message, so that a tool call is never separated from its result. */
+function lastTurns(messages: GenieMessage[]) {
+  const starts = messages.flatMap((message, at) => message.role === 'user' ? [at] : []);
+  return starts.length > TURNS_SENT ? messages.slice(starts.at(-TURNS_SENT)) : messages;
+}
+
+/** A call without a result, left by Stop or a crash, would make every later message fail. */
+function closeOpenCalls(message: GenieMessage): GenieMessage {
+  const parts = message.parts.map(part => {
+    if (part.type !== 'dynamic-tool' || part.state.startsWith('output')) return part;
+    const { type, toolName, toolCallId } = part;
+    return {
+      type, toolName, toolCallId, input: part.input ?? {}, state: 'output-error' as const,
+      errorText: 'The user stopped this reply. This step may or may not have finished. Check with view_cart.',
+    };
+  });
+  return { ...message, parts };
+}
+
+/** Adds up what each step used, for the evals and the README. */
+function countSpending() {
+  const spent: Spent = { models: [], steps: 0, input_tokens: 0, cached_tokens: 0, output_tokens: 0, cost: 0 };
+  return ({ part }: { part: any }) => {
+    if (part.type !== 'finish-step') return undefined;
+    const { usage, response, providerMetadata } = part;
+    if (!spent.models.includes(response.modelId)) spent.models = [...spent.models, response.modelId];
+    spent.steps++;
+    spent.input_tokens += usage.inputTokens ?? 0;
+    spent.cached_tokens += usage.inputTokenDetails?.cacheReadTokens ?? 0;
+    spent.output_tokens += usage.outputTokens ?? 0;
+    spent.cost += Number(providerMetadata?.openrouter?.usage?.cost ?? 0);
+    return { ...spent };
+  };
+}

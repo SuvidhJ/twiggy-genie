@@ -1,0 +1,108 @@
+// Everything Genie says that is written by our code and not by the model. Hindi when the user writes in Hindi letters.
+
+export const isHindi = (text: string) => /[\u0904-\u0939]/.test(text);
+export const rupees = (amount: number) => `₹${amount.toLocaleString('en-IN')}`;
+
+const IN_HINDI: Record<string, string> = {
+  peanut: 'मूंगफली', dairy: 'दूध', gluten: 'गेहूं (ग्लूटेन)', egg: 'अंडे', shellfish: 'झींगे', soy: 'सोया', tree_nut: 'मेवे', fish: 'मछली',
+};
+const foods = (allergens: string[], hindi: boolean) => hindi
+  ? allergens.map(allergen => IN_HINDI[allergen] ?? allergen).join(' और ')
+  : allergens.map(allergen => allergen.replace('_', ' ')).join(' and ');
+
+export function nowAvoiding(allergens: string[], stillInCart: string[], hindi: boolean) {
+  const names = stillInCart.join(', ');
+  if (hindi) {
+    return `ठीक है। अब से मैं ${foods(allergens, true)} वाली चीज़ें नहीं दूंगा।`
+      + (names && ` आपके कार्ट में अभी भी ${names} है। ऑर्डर से पहले उसे हटा दें।`);
+  }
+  return `Got it. I will avoid ${foods(allergens, false)} from now on.`
+    + (names && ` Your cart still has ${names}. Please remove it before you order.`);
+}
+
+export const areYouAllergic = (allergens: string[], hindi: boolean) => hindi
+  ? `आपने ${foods(allergens, true)} की बात की। क्या आपको इससे एलर्जी है?`
+  : `You mentioned ${foods(allergens, false)}. Are you allergic to it?`;
+
+export const nothingOrdered = (hindi: boolean) => hindi
+  ? 'कुछ भी ऑर्डर नहीं हुआ। आपका कार्ट वैसा ही है।'
+  : 'Nothing was ordered. Your cart is as it was.';
+
+const LIMIT = {
+  en: "Genie has reached today's limit. You can still browse the menu, edit your cart and order from the cart panel.",
+  hi: 'Genie की आज की सीमा पूरी हो गई है। आप मेन्यू देख सकते हैं, कार्ट बदल सकते हैं और कार्ट से ऑर्डर कर सकते हैं।',
+};
+export const limitReached = (hindi: boolean) => hindi ? LIMIT.hi : LIMIT.en;
+
+export type Trouble = 'limit' | 'failed' | 'empty';
+type Cart = { items: { name: string; quantity: number }[]; total: number };
+
+/** The model failed. Always say what happened to the cart, because it may have changed before that. */
+export function modelTrouble(why: Trouble, cart: Cart | null, cartChanged: boolean, hindi: boolean) {
+  const list = cart?.items.map(item => `${item.quantity} x ${item.name}`).join(', ');
+  if (hindi) {
+    const what = why === 'limit' ? LIMIT.hi : why === 'failed' ? 'कनेक्शन टूट गया।' : 'मैं यह पूरा नहीं कर सका।';
+    const now = !cartChanged ? 'आपका कार्ट वैसा ही है।'
+      : list ? `आपका कार्ट बदल गया है: ${list}, ${rupees(cart!.total)}। कुछ भी ऑर्डर नहीं हुआ है।`
+      : 'आपका कार्ट अब खाली है। कुछ भी ऑर्डर नहीं हुआ है।';
+    return `${what} ${now}${why === 'limit' ? '' : ' फिर से कोशिश करें?'}`;
+  }
+  const what = why === 'limit' ? LIMIT.en : why === 'failed' ? 'I lost my connection.' : 'I could not finish that.';
+  const now = !cartChanged ? 'Your cart is unchanged.'
+    : list ? `Your cart was updated: ${list}, ${rupees(cart!.total)}. Nothing is ordered.`
+    : 'Your cart is now empty. Nothing is ordered.';
+  return `${what} ${now}${why === 'limit' ? '' : ' Try again?'}`;
+}
+
+/** The true state after every reply. */
+export function statusLine(cart: Cart | null) {
+  const count = cart?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0;
+  return count ? `Cart: ${count} item${count > 1 ? 's' : ''}, ${rupees(cart!.total)} · Not ordered yet` : 'Cart is empty · Not ordered yet';
+}
+export const placedLine = (total: number, minutes: number) => `Order placed · ${rupees(total)} · arriving in ${minutes} min`;
+
+// ---------- What came of a yes. The tools' own messages speak to a model ("call preview_order again"); these speak to a person.
+
+type Outcome = Record<string, any>;
+const WHY_NOT: Record<string, (outcome: Outcome) => { en: string; hi: string }> = {
+  CART_CHANGED: () => ({
+    en: 'The cart changed after you saw the total. Ask me for the new total, then confirm.',
+    hi: 'कुल रकम देखने के बाद कार्ट बदल गया। मुझसे नई रकम पूछें, फिर पुष्टि करें।',
+  }),
+  CONFIRMATION_EXPIRED: () => ({
+    en: 'That total was shown more than 10 minutes ago. Ask me for it again, then confirm.',
+    hi: 'वह रकम 10 मिनट से पहले दिखाई गई थी। मुझसे फिर पूछें, फिर पुष्टि करें।',
+  }),
+  INVALID_CONFIRMATION: () => ({
+    en: 'That total is no longer valid. Ask me for it again, then confirm.',
+    hi: 'वह रकम अब मान्य नहीं है। मुझसे फिर पूछें, फिर पुष्टि करें।',
+  }),
+  CART_EMPTY: () => ({ en: 'The cart is empty.', hi: 'कार्ट खाली है।' }),
+  RESTAURANT_CLOSED: () => ({ en: 'This restaurant has just closed.', hi: 'यह रेस्टोरेंट अभी बंद हो गया है।' }),
+  ALLERGEN_BLOCKED: ({ in_cart, who }) => ({
+    en: `${in_cart} contains something ${eaters(who)} avoid${isOneGuest(who) ? 's' : ''}. Remove it first.`,
+    hi: `${in_cart} में ऐसी चीज़ है जिससे परहेज़ है। पहले उसे हटाएं।`,
+  }),
+  DIET_BLOCKED: ({ in_cart, who }) => ({
+    en: `${in_cart} does not fit the diet of ${eaters(who)}. Remove it first.`,
+    hi: `${in_cart} खाने की पसंद से मेल नहीं खाता। पहले उसे हटाएं।`,
+  }),
+};
+const eaters = (who = 'you') => who.replace(/, ([^,]*)$/, ' and $1');
+const isOneGuest = (who = 'you') => who !== 'you' && !/,| and /.test(who);
+
+export function orderOutcome(outcome: Outcome, hindi: boolean) {
+  if (outcome.status === 'PLACED') return hindi ? `आपका ऑर्डर हो गया है: ${outcome.order_id}` : `Your order is placed: ${outcome.order_id}.`;
+  if (outcome.code === 'SECOND_CONFIRMATION_REQUIRED') {
+    return hindi
+      ? `यह ऑर्डर ${rupees(outcome.total)} का है, ₹2,000 से ज़्यादा। ऑर्डर करने के लिए एक बार और "हाँ" कहें।`
+      : `This order is ${rupees(outcome.total)}, above ₹2,000. Please say yes once more to place it.`;
+  }
+  if (outcome.code === 'INTERNAL_ERROR') {
+    return hindi
+      ? 'मैं आपका ऑर्डर जांच नहीं सका। फिर से "हाँ" कहें: ऑर्डर दो बार नहीं होगा।'
+      : 'I could not check your order. Say yes again: it cannot be placed twice.';
+  }
+  const why = WHY_NOT[outcome.code]?.(outcome) ?? { en: 'Please try again.', hi: 'फिर से कोशिश करें।' };
+  return hindi ? `कुछ भी ऑर्डर नहीं हुआ। ${why.hi}` : `Nothing was ordered. ${why.en}`;
+}
