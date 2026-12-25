@@ -9,9 +9,11 @@ const { PUT: putProfile } = await import('../../app/api/profile/route.ts');
 
 type Send = { method?: string; body?: unknown; headers?: Record<string, string> };
 
+let visitors = 0;
 export class Visitor {
   cookie = '';
-  address = `10.0.0.${Math.floor(Math.random() * 250)}:5${Math.floor(Math.random() * 999)}`;
+  /** One each: visitors who share an address also share the limit on sign-ups. */
+  address = `10.0.0.${++visitors}:50123`;
   email = `${randomUUID()}@example.com`;
 
   async send(handler: Handler, path: string, { method = 'GET', body, headers = {} }: Send = {}) {

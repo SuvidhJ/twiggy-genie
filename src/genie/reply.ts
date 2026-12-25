@@ -24,7 +24,7 @@ import {
   takeWaiting,
   waitingCard,
 } from './chat-store.ts';
-import { addWhatItSaid, saysItAdded } from './follow-through.ts';
+import { addWhatItSaid, meantToAdd, refuses } from './follow-through.ts';
 import { confirmOrder, confirmParts } from './confirm.ts';
 import { mayUseModel } from './daily-limit.ts';
 import { factsFor, isOnItsWay } from './facts.ts';
@@ -364,7 +364,7 @@ async function askModel(
   for await (const chunk of guardReply(fromModel, { explain, isStopped: turn.isStopped })) {
     if (chunk.type === 'text-delta') said += chunk.delta;
     if (chunk.type === 'finish') {
-      if (guard.hasFound && !guard.hasTriedToAdd && !hasFailed && !turn.isStopped() && saysItAdded(said)) {
+      if (guard.hasFound && !guard.hasTriedToAdd && !hasFailed && !turn.isStopped() && meantToAdd(said, turn.text)) {
         const messages = [...request.messages, ...(await result.responseMessages)];
         for await (const extra of addWhatItSaid({ ...request, model: backup, messages, signal, messageMetadata }))
           writer.write(extra as any);
@@ -372,6 +372,11 @@ async function askModel(
       // Our lines go in before the end mark.
       const isUnchanged =
         wasWithdrawn && KEEPS_THE_ORDER.test(turn.text) && !guard.hasActed && cartBefore?.items.length > 0;
+      // It refused a dish because of an allergy the user never confirmed: "prawns trigger my asthma. Prawn curry for my
+      // friend". That is for the user to answer.
+      const { ask } = guard.hasTriedToAdd || !refuses(said) ? { ask: [] } : await readAllergies(turn.text);
+      const { named, asking } = await allergyState(chatId);
+      if (ask.length && !asking.length) await setAllergyState(chatId, named, ask);
       if (guard.noSuchPlace && !guard.hasAdded && !ADMITS_IT.test(said)) say(turn, placeNotFound(hindi));
       await closingLines(turn, {
         needsPreview: !hasFailed && (guard.needsPreview || isUnchanged),

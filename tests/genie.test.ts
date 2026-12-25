@@ -101,6 +101,11 @@ suite('ordering', () => {
     assert.equal(chat.backup.prompts[0].toolChoice.toolName, 'add_to_cart');
     assert.equal(reply.confirm!.step, 1);
 
+    const naming = await newChat();
+    naming.backup.script.push([add('D0001')]);
+    await naming.say('something spicy', [search], 'Masala Dosa from Dosa Co, ₹343, about 20 minutes.');
+    assert.deepEqual(await cart(naming), ['1 x D0001'], 'a choice named without a question is added too');
+
     const looking = await newChat();
     await looking.say('show me dosas', [search], 'There are two. Nothing is added yet.');
     assert.equal(looking.backup.prompts.length, 0);
@@ -269,6 +274,13 @@ suite('allergies', () => {
     const avoid = { tool: 'avoid_allergen', input: { allergen: 'peanut' } };
     const asked = await chat.say('peanuts and I are enemies', [avoid], [add(peanut.id)], '.');
     assert.deepEqual([asked.tools, asked.ask], [['NOT_RUN', 'ASK_FIRST'], ['peanut']]);
+    assert.deepEqual((await chat.say("It's fine", [add(peanut.id)], 'Added.')).tools, ['ok']);
+  });
+
+  test('a dish refused over an unconfirmed allergy brings the question', async () => {
+    const chat = await newChat();
+    const reply = await chat.say('peanuts and I are enemies. Lemon rice for my friend', "I can't add that.");
+    assert.deepEqual(reply.ask, ['peanut']);
     assert.deepEqual((await chat.say("It's fine", [add(peanut.id)], 'Added.')).tools, ['ok']);
   });
 
