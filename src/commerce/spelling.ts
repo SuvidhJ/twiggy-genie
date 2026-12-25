@@ -7,7 +7,10 @@ export type Vocabulary = ReadonlySet<string>;
 export const vocabularyOf = (names: string[]): Vocabulary =>
   new Set(names.flatMap(name => name.toLowerCase().match(/[a-z]+/g) ?? []));
 
-/** A rough sound: ee is i, oo is u, w is v, y is i, kh and ck are k, double letters count once, a final s is dropped. */
+/**
+ * A rough sound: ee is i, oo is u, w is v, y is i, kh and ck are k, double letters count once, a final s is
+ * dropped.
+ */
 export const soundOf = (word: string) =>
   word
     .replace(/ee|ea/g, 'i')
@@ -60,12 +63,17 @@ export function menuWordFor(word: string, vocabulary: Vocabulary): string | unde
 
 /** "panipuri" is two menu words written as one; "ras malai" is one written as two. */
 export function joinAndSplit(text: string, vocabulary: Vocabulary) {
-  const candidates = guessable(vocabulary);
-  const sounding = (word: string) => candidates.find(candidate => soundOf(candidate) === soundOf(word));
+  const bySound = new Map<string, string>();
+  for (const candidate of guessable(vocabulary)) {
+    const sound = soundOf(candidate);
+    if (!bySound.has(sound)) bySound.set(sound, candidate);
+  }
+  const sounding = (word: string) => bySound.get(soundOf(word));
 
   const join = (pair: string, first: string, second: string) => {
     if (sounding(first) || sounding(second)) return pair;
-    return candidates.find(c => c.length > 5 && soundOf(c) === soundOf(first + second)) ?? pair;
+    const joined = sounding(first + second);
+    return joined && joined.length > 5 ? joined : pair;
   };
   const split = (word: string) => {
     if (vocabulary.has(word) || sounding(word)) return word;
@@ -80,5 +88,5 @@ export function joinAndSplit(text: string, vocabulary: Vocabulary) {
     .replace(/\b([a-z]{3,}) ([a-z]{3,})\b/g, join)
     .replace(/\bgol gapp?[ae]s?\b/g, 'pani puri')
     .replace(/\bpao(?= bhaj)|(?<=(?:vada|wada) )pao\b/g, 'pav')
-    .replace(/\b[a-z]{7,}\b/g, split);
+    .replace(/\b[a-z]{7,30}\b/g, split);
 }

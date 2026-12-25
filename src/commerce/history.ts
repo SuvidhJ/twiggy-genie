@@ -55,7 +55,10 @@ export async function orderHistory(userId: string, input: { restaurant?: string;
   };
 }
 
-/** The same dishes and quantities count as one habit; the newest wins a tie. Cancelled and group orders are not habits. */
+/**
+ * The same dishes and quantities count as one habit; the newest wins a tie. Cancelled and group orders are not
+ * habits.
+ */
 function mostOrdered(orders: PastOrder[]) {
   const personal = orders.filter(
     order => order.status !== 'CANCELLED' && !order.items.some(item => item.seat !== null || item.shared),

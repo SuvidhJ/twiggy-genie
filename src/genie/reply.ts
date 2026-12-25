@@ -224,7 +224,10 @@ async function avoid(turn: Turn, allergens: string[]): Promise<Dish[]> {
 
 // ---------- Step 3: yes or no
 
-/** True when the message was a plain yes or no, so there is nothing left for the model. Anything else drops the preview. */
+/**
+ * True when the message was a plain yes or no, so there is nothing left for the model. Anything else drops the
+ * preview.
+ */
 async function handleWaitingPreview(turn: Turn, wasAboutAllergies: boolean): Promise<boolean> {
   const waiting = await takeWaiting(turn.chatId);
   if (!waiting || wasAboutAllergies) return false;

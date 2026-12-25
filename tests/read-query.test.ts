@@ -59,3 +59,10 @@ test('reads the example from the brief', () => {
     },
   );
 });
+
+test('a very long word costs no more than any other', () => {
+  const start = performance.now();
+  assert.deepEqual(readQuery('a'.repeat(1000), vocabulary).terms, []);
+  const took = performance.now() - start;
+  assert.ok(took < 200, `${Math.round(took)} ms`);
+});

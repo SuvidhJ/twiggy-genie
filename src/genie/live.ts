@@ -1,4 +1,5 @@
-// The cart and orders, pushed to every open tab of a user. nudge() makes their tabs look now instead of at the next tick.
+// The cart and orders, pushed to every open tab of a user. nudge() makes their tabs look now instead of at the next
+// tick.
 import { db } from '../db.ts';
 
 const LOOK_EVERY = 2000;

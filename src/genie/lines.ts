@@ -87,7 +87,8 @@ export function statusLine(cart: Cart | null, order: { status?: string }) {
 export const placedLine = (total: number, minutes: number) =>
   `Order placed · ${rupees(total)} · arriving in ${minutes} min`;
 
-// ---------- What came of a yes. The tools' own messages speak to a model ("call preview_order again"); these speak to a person.
+// ---------- What came of a yes. The tools' own messages speak to a model ("call preview_order again"); these speak
+// to a person.
 
 type Outcome = Record<string, any>;
 const WHY_NOT: Record<string, (outcome: Outcome) => { en: string; hi: string }> = {

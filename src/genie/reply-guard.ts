@@ -1,4 +1,5 @@
-// Models fail in many ways, and several leave a blank reply without any error. This makes sure the user always reads something true.
+// Models fail in many ways, and several leave a blank reply without any error. This makes sure the user always
+// reads something true.
 import type { UIMessageChunk } from 'ai';
 import type { Trouble } from './lines.ts';
 

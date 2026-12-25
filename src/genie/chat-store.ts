@@ -25,13 +25,19 @@ export async function startReply(
   return chat ? chat.messages : null;
 }
 
-/** Called while a reply runs. If the app dies, the calls stop and the chat frees itself. One that arrives after the end changes nothing. */
+/**
+ * Called while a reply runs. If the app dies, the calls stop and the chat frees itself. One that arrives after the
+ * end changes nothing.
+ */
 export const stayBusy = (chatId: string) =>
   db
     .query(`update chats set busy_until = now() + ${BUSY_FOR} where id = $1 and busy_until is not null`, [chatId])
     .catch(() => {});
 
-/** Matches a chat that already shows this order. A tap and a typed "yes" can arrive together, and the order is told once. */
+/**
+ * Matches a chat that already shows this order. A tap and a typed "yes" can arrive together, and the order is told
+ * once.
+ */
 const showing = (orderId?: string) =>
   orderId ? JSON.stringify([{ parts: [{ type: 'data-order', data: { order_id: orderId } }] }]) : null;
 

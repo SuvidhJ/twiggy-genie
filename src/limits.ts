@@ -23,5 +23,8 @@ export const tooMany = (seconds: number) =>
     { status: 429, headers: { 'retry-after': String(seconds) } },
   );
 
-/** The caller's address. Azure writes `client-ip` itself; `x-forwarded-for` could be forged. The port changes per connection. */
+/**
+ * The caller's address. Azure writes `client-ip` itself; `x-forwarded-for` could be forged. The port changes per
+ * connection.
+ */
 export const visitorOf = (request: Request) => (request.headers.get('client-ip') ?? 'local').replace(/:\d+$/, '');

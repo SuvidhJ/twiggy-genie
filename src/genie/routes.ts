@@ -28,7 +28,10 @@ export async function handleReadChat(request: Request) {
   return Response.json({ chat: await loadChat(userId, id ? asChatId(id) : undefined) });
 }
 
-/** POST /api/chat {id, text}. Only the new message is sent: the rest comes from our database, so nobody can rewrite it. */
+/**
+ * POST /api/chat {id, text}. Only the new message is sent: the rest comes from our database, so nobody can rewrite
+ * it.
+ */
 export async function handleSendMessage(request: Request, models?: Models) {
   const userId = await userOf(request, { orToken: true });
   const body = await readJson(request);
@@ -55,7 +58,10 @@ export async function handleStop(request: Request) {
   return Response.json({ stopped: true });
 }
 
-/** POST /api/order/confirm {id, confirmation_id}. The page may send it again when no answer came: one id orders at most once. */
+/**
+ * POST /api/order/confirm {id, confirmation_id}. The page may send it again when no answer came: one id orders at
+ * most once.
+ */
 export async function handleConfirm(request: Request) {
   const userId = await userOf(request, { orToken: true });
   const body = await readJson(request);

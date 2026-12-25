@@ -1,5 +1,6 @@
 // Describes a tool's inputs once: what we publish, and how we read what actually arrives.
-// We publish a strict schema and read forgivingly ("dishId", "2", "yes"), because every assistant is a little different.
+// We publish a strict schema and read forgivingly ("dishId", "2", "yes"), because every assistant is a little
+// different.
 import type { StandardSchemaWithJSON } from '@modelcontextprotocol/server';
 
 export type Field<T, Required extends boolean = boolean> = {
@@ -16,7 +17,10 @@ type Args<F extends Fields> = { [K in keyof F as F[K]['required'] extends true ?
   [K in keyof F as F[K]['required'] extends true ? never : K]?: ValueOf<F[K]>;
 };
 
-/** What a tool receives. Problems are reported here so that our own refusal answers them, not the library's plain text. */
+/**
+ * What a tool receives. Problems are reported here so that our own refusal answers them, not the library's plain
+ * text.
+ */
 export type Reading<F extends Fields> = { args: Args<F>; unreadable: string[]; unknown: string[] };
 
 // ---------- The kinds of field

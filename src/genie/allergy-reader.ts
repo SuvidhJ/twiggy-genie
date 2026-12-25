@@ -1,4 +1,5 @@
-// Finds allergens in the user's own words before the model sees them, so that safety never depends on the model noticing.
+// Finds allergens in the user's own words before the model sees them, so that safety never depends on the model
+// noticing.
 // "avoid": said as an allergy. "ask": only named ("no egg please"), so we ask before such a dish goes in the cart.
 import { allergensIn } from '../commerce/allergens.ts';
 import { readQuery } from '../commerce/read-query.ts';
@@ -59,7 +60,10 @@ export async function readAllergies(message: string): Promise<Mentions> {
   };
 }
 
-/** "Prawns make me ill": the allergen and the sign share a sentence. "Paneer dosa. I have an allergy": look everywhere. */
+/**
+ * "Prawns make me ill": the allergen and the sign share a sentence. "Paneer dosa. I have an allergy": look
+ * everywhere.
+ */
 function medicalMentions(text: string) {
   const sentences = text.split(/[.!?;\n।]+|\bbut\b|\blekin\b|लेकिन/).filter(sentence => MEDICAL.test(sentence));
   const near = new Set(sentences.flatMap(sentence => [...allergensNamedIn(sentence)]));

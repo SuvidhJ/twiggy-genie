@@ -1,4 +1,5 @@
-// Next.js runs this once when the server starts. A missing setting should stop it here, with its name, and not at the first sign-up.
+// Next.js runs this once when the server starts. A missing setting should stop it here, with its name, and not at
+// the first sign-up.
 export function register() {
   const missing = ['DATABASE_URL', 'APP_URL', 'BETTER_AUTH_SECRET'].filter(name => !process.env[name]);
   if (missing.length) throw new Error(`Missing settings: ${missing.join(', ')}. See .env.example.`);

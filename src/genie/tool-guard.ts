@@ -8,7 +8,10 @@ import type { CallTool } from './types.ts';
 
 /** The model never gets these. Our server places the order after a yes, and the facts block holds the profile. */
 const HIDDEN = new Set(['place_order', 'get_profile']);
-/** Models send calls together. These must run one at a time, in order, or a preview would miss the dish added beside it. */
+/**
+ * Models send calls together. These must run one at a time, in order, or a preview would miss the dish added
+ * beside it.
+ */
 const IN_ORDER = new Set(['add_to_cart', 'update_cart', 'preview_order', 'cancel_order', 'avoid_allergen']);
 /** Broken arguments arrive as {} without a word. For these tools {} is never right. */
 const NEEDS_INPUT = new Set([
@@ -107,7 +110,10 @@ export class ToolGuard {
     this.previewedInBatch = false;
   }
 
-  /** An unreadable call reaches us last, even when the model sent it first. A preview made before it is incomplete: drop it. */
+  /**
+   * An unreadable call reaches us last, even when the model sent it first. A preview made before it is incomplete:
+   * drop it.
+   */
   private async markRefused(name: string) {
     this.refusedInBatch = name;
     if (!this.previewedInBatch) return;

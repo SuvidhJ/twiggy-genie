@@ -1,4 +1,5 @@
-// Group orders. The cart stays the host's: friends come in by a link, without an account, and may change only what they added.
+// Group orders. The cart stays the host's: friends come in by a link, without an account, and may change only what
+// they added.
 // Each dish is checked against the person who eats it, and a dish to share against everyone.
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { type Queryable, db, transaction } from '../db.ts';
@@ -32,7 +33,10 @@ const no = (code: keyof typeof MESSAGES) => new Problem(code === 'GROUP_ENDED' ?
 
 // ---------- The host
 
-/** The code in the link is worked out from the row, so the host can see the link again although we store only its hash. */
+/**
+ * The code in the link is worked out from the row, so the host can see the link again although we store only its
+ * hash.
+ */
 const codeFor = (link: { cart_id: string; expires_at: Date }) =>
   createHmac('sha256', process.env.BETTER_AUTH_SECRET!)
     .update(`group|${link.cart_id}|${link.expires_at.getTime()}`)

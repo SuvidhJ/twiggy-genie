@@ -30,7 +30,10 @@ export type Live = {
   orders: LiveOrder[];
 };
 
-/** The cart and orders as the server pushes them, also when Claude or another tab changes them. Null until the first arrives. */
+/**
+ * The cart and orders as the server pushes them, also when Claude or another tab changes them. Null until the
+ * first arrives.
+ */
 export function useLive() {
   const [live, setLive] = useState<Live | null>(null);
   useEffect(() => {

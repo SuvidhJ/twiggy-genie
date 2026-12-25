@@ -26,7 +26,10 @@ export async function addDish(userId: string, input: { dish_id: string; quantity
   return viewCart(userId);
 }
 
-/** Sets the exact quantity of a dish already in the cart. 0 removes it, even when it has become unsafe or its restaurant closed. */
+/**
+ * Sets the exact quantity of a dish already in the cart. 0 removes it, even when it has become unsafe or its
+ * restaurant closed.
+ */
 export async function setQuantity(userId: string, input: { dish_id: string; quantity: number }) {
   const { quantity } = input;
   if (!Number.isInteger(quantity) || quantity < 0 || quantity > MOST_PORTIONS) throw new Refusal('INVALID_QUANTITY');

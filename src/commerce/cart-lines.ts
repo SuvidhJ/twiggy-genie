@@ -47,7 +47,10 @@ const CART_LINES = `
 
 export const readLines = (userId: string, on: Queryable = db) => on.query(CART_LINES, [userId]) as Promise<CartLine[]>;
 
-/** Takes the cart's lock. Everything that changes a cart or orders it does this first, so they run one after another. */
+/**
+ * Takes the cart's lock. Everything that changes a cart or orders it does this first, so they run one after
+ * another.
+ */
 export async function lockCart(tx: Queryable, userId: string) {
   const [cart] = await tx.query('select id, restaurant_id from carts where user_id = $1 for update', [userId]);
   return cart as { id: string; restaurant_id: string | null };

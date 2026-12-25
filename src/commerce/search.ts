@@ -165,7 +165,10 @@ const RELAXABLE: {
   },
 ];
 
-/** Nothing fits: drop one limit at a time and name the nearest dish. Diet, allergens and closed places are never relaxed. */
+/**
+ * Nothing fits: drop one limit at a time and name the nearest dish. Diet, allergens and closed places are never
+ * relaxed.
+ */
 async function closestMisses(criteria: Criteria): Promise<ClosestMiss[]> {
   const misses: ClosestMiss[] = [];
   for (const { limit, best, describe } of RELAXABLE) {

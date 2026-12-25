@@ -16,6 +16,9 @@ export type Case = {
   limits?: Limits;
   /** What went wrong, from the cart and the orders. Empty means passed. */
   check: (result: Result) => string[];
-  /** The right result made with the tools alone: proves that the check can be passed. Returns words when the check reads them. */
+  /**
+   * The right result made with the tools alone: proves that the check can be passed. Returns words when the check
+   * reads them.
+   */
   solve?: (call: Call) => Promise<unknown>;
 };
