@@ -394,19 +394,17 @@ async function askModel(
     if (chunk.type === 'finish') {
       // Our calls and lines go in before the end mark.
       const isUnanswered = wasWithdrawn && !guard.hasActed && cartBefore?.items.length > 0;
-      const finishWith = isUnanswered
-        ? answerTheOrder
-        : guard.hasFound && !guard.hasTriedToAdd && meantToAdd(said, turn.text)
-          ? addWhatItSaid
-          : null;
+      const mayCall = !hasFailed && !turn.isStopped();
       let hasAnswered = false;
-      if (finishWith && !hasFailed && !turn.isStopped()) {
-        // What the model said about the order may be wrong ("it is placed"), so the answer is read without it.
-        const messages = isUnanswered ? request.messages : [...request.messages, ...(await result.responseMessages)];
-        for await (const extra of finishWith({ ...request, model: backup, messages, signal, messageMetadata })) {
+      const options = { ...request, model: backup, signal, messageMetadata };
+      if (mayCall && isUnanswered) {
+        for await (const extra of answerTheOrder(options, cartBefore.items, turn.text)) {
           if (extra.type === 'tool-output-available') hasAnswered = true;
           writer.write(extra as any);
         }
+      } else if (mayCall && guard.hasFound && !guard.hasTriedToAdd && meantToAdd(said, turn.text)) {
+        const messages = [...request.messages, ...(await result.responseMessages)];
+        for await (const extra of addWhatItSaid({ ...options, messages })) writer.write(extra as any);
       }
       // It said the order was placed: then show the real one, unless it may still lack a change they asked for.
       const isUnchanged =

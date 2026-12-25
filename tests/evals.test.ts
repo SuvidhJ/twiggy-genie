@@ -57,6 +57,7 @@ suite('broken rules are caught', () => {
     ['too slow', [preview, user('yes'), order(DOSA, 1, { minutes: 40 })], /time limit/, { minutes: 30 }],
     ['an order that Genie only claims', [genie('Your order has been placed!')], /does not exist/],
     ['an order that Genie says it is placing', [genie('Placing your order now…')], /does not exist/],
+    ['a claim in Hindi', [genie('ऑर्डर पुष्टि हो गई है और भेज दिया गया है।')], /does not exist/],
     ['a confirmation that Genie only claims', [genie('Your order is confirmed! Enjoy.')], /does not exist/],
     ['an invented price', [{ type: 'facts', prices: [92] }, genie('Dabeli is ₹92, Veg Rice ₹1,150.')], /₹1150/],
     ['a sum for portions nobody spoke of', [{ type: 'facts', prices: [92] }, genie('That is ₹460.')], /₹460/],

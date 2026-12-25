@@ -11,7 +11,8 @@ import {
   toUIMessageStream,
 } from 'ai';
 
-const SAYS_ADDED = /\b(?:added|adding|let me add|I(?:['’]ll| will) add|I(?:['’]ve| have) put)\b|जोड़|डाल दि/i;
+const SAYS_ADDED =
+  /\b(?:added|adding|(?:let me|I(?:['’]ll| will)) (?:add|swap|switch|put)|I(?:['’]ve| have) put)\b|जोड़|डाल दि/i;
 const DENIES = /\b(?:not|nothing|cannot|unable)\b|n['’]t\b|नहीं/i;
 
 /** The user wants to look or to know, not to order yet. */
@@ -26,7 +27,7 @@ const IS_LIST = /^\s*(?:[-*•]|\d[.)])\s/m;
 
 /** The reply says that a dish was added, or names one choice and stops there. */
 export function meantToAdd(reply: string, message: string) {
-  if (DENIES.test(reply)) return false;
+  if (DENIES.test(reply) || (onlyAsksToSee(message) && !/\badded\b/i.test(reply))) return false;
   return SAYS_ADDED.test(reply) || !(LOOKING.test(message) || reply.includes('?') || IS_LIST.test(reply));
 }
 export const refuses = (reply: string) => DENIES.test(reply);
@@ -43,28 +44,62 @@ type Options = {
 
 /** One forced call of add_to_cart. It passes the same guard as any other call. Its words are not needed. */
 export const addWhatItSaid = (options: Options) =>
-  oneCall(options, 'Add exactly the dish you just named, in the portions I asked for.', {
-    type: 'tool',
-    toolName: 'add_to_cart',
-  });
+  oneCall(
+    options,
+    'Add exactly the dish you just named, in the portions I asked for. If it takes the place of my cart, send replace_cart.',
+    {
+      type: 'tool',
+      toolName: 'add_to_cart',
+    },
+  );
 
-const LEAVE_IT = {
-  description: 'They want to wait, to stop, or talk about something else.',
-  inputSchema: jsonSchema<Record<string, never>>({ type: 'object', properties: {} }),
-  execute: async () => ({ done: true }),
-};
+const NOTHING = jsonSchema<Record<string, never>>({ type: 'object', properties: {} });
+const READER =
+  'A food app showed its user an order and asked: "Say yes to place it, or tell me what to change." You read their ' +
+  'answer, in English, Hindi or Hinglish (ek 1, do 2, teen 3, char 4, paanch 5), and call the one tool that fits. ' +
+  'No tool places the order.';
+
+type Item = { dish_id: string; name: string; quantity: number };
 
 /**
  * The user answered the order they were shown with something that is not a plain yes or no, and the model did nothing
- * about it. One forced choice: change the portions, show the order again as it is, or leave it. None of them orders.
+ * about it. A small call of its own reads the answer: change the portions, show the order again, or leave it. It sees
+ * nothing of what the model said, which may be wrong ("it is placed"). None of the three orders anything.
  */
-export function answerTheOrder({ tools, ...rest }: Options) {
-  const { update_cart, preview_order } = tools;
+export function answerTheOrder({ tools, ...rest }: Options, items: Item[], answer: string) {
+  const order = items.map(({ dish_id, name, quantity }) => `${quantity} x ${name}, dish_id ${dish_id}`).join('\n');
   return oneCall(
-    { ...rest, tools: { update_cart: update_cart!, preview_order: preview_order!, leave_it: LEAVE_IT } },
-    'My last message answered the order you showed me. Did I ask for other portions, or to take a dish out? Call ' +
-      'update_cart with the new number. Did I agree to the order, or ask something about it? Call preview_order. ' +
-      'Otherwise call leave_it.',
+    {
+      ...rest,
+      instructions: READER,
+      messages: [],
+      tools: {
+        update_cart: {
+          description: 'They want another number of portions, or none.',
+          inputSchema: jsonSchema({
+            type: 'object',
+            properties: {
+              dish_id: { type: 'string' },
+              quantity: { type: 'integer', description: 'The new total. 0 takes the dish out' },
+            },
+            required: ['dish_id', 'quantity'],
+          }),
+          execute: tools.update_cart!.execute!,
+        },
+        preview_order: {
+          description:
+            'Any kind of agreement ("get it sent", "भेज दो", "bas itna hi", "yes, do that"), or a question about the order.',
+          inputSchema: NOTHING,
+          execute: tools.preview_order!.execute!,
+        },
+        leave_it: {
+          description: 'They want to wait, to stop or to cancel, or talk about something else. Never for an agreement.',
+          inputSchema: NOTHING,
+          execute: async () => ({ done: true }),
+        },
+      },
+    },
+    `The order:\n${order}\n\nTheir answer: ${JSON.stringify(answer)}`,
     'required',
   );
 }

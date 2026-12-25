@@ -59,6 +59,9 @@ describe('the truth filter', () => {
       'I have sent it to the kitchen.',
       'Your order is being placed.',
       'Order placed!',
+      'ऑर्डर पुष्टि हो गई है और आपके पते पर भेज दिया गया है। जल्द ही पहुँच जाएगा!',
+      'आपका ऑर्डर हो गया है।',
+      'Aapka order ho gaya hai.',
       'Your Rasmalai is now placed. It will arrive in 38 minutes. Enjoy!',
     ])
       assert.equal(await left(claim), '[order]', claim);
@@ -67,6 +70,9 @@ describe('the truth filter', () => {
       "I'll place it once you say yes.",
       'I can place it when you say yes.',
       'The order comes to ₹280.',
+      'यह ऑर्डर ₹280 का है।',
+      'अभी ऑर्डर नहीं हुआ है।',
+      'ऑर्डर करने के लिए "हाँ" कहें।',
       'I will send you two choices.',
     ])
       assert.equal(await left(honest), honest);

@@ -11,7 +11,8 @@ const CLAIMS_AN_ORDER = new RegExp(
     '\\border\\b[^.!?]*\\b(?:is|has been|was|will be)\\b[^.!?]*\\b(?:placed|confirmed|sent)\\b',
     "\\bI(?:['’]ve| have|['’]ll| will) (?:now )?(?:(?:placed?|confirm(?:ed)?)\\b|(?:sent|send|submit(?:ted)?) (?:it|the|your) ?(?:over|order|to the)?\\b)",
     '\\b(?:placing|confirming|sending|submitting|processing)\\b[^.!?]*\\b(?:order|it)\\b',
-    '\\border (?:placed|confirmed|sent)|enjoy your|ऑर्डर (?:हो गया|कन्फर्म|कर रह|भेज)',
+    '\\border (?:placed|confirmed|sent)|enjoy your|\\border (?:place |confirm )?ho (?:gaya|chuka)',
+    'ऑर्डर[^।.!?]*(?:हो गया|हो गई|हो चुक|कन्फर्म|कर दिया|कर रह|भेज|दे दिया)|भेज दिया गया|रास्ते में है',
   ].join('|'),
   'i',
 );
