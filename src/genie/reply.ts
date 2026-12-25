@@ -24,6 +24,7 @@ import {
   takeWaiting,
   waitingCard,
 } from './chat-store.ts';
+import { addWhatItSaid, saysItAdded } from './follow-through.ts';
 import { confirmOrder, confirmParts } from './confirm.ts';
 import { mayUseModel } from './daily-limit.ts';
 import { factsFor, isOnItsWay } from './facts.ts';
@@ -314,11 +315,15 @@ async function askModel(
     onCartChange: () => nudge(userId),
   });
 
-  const result = streamText({
-    model: main,
+  const request = {
     tools: guard.wrap(tools),
     instructions: `${PROMPT}\n\n${context}`,
     messages: await convertToModelMessages(lastTurns(turn.history).map(closeOpenCalls)),
+  };
+  const messageMetadata = countSpending();
+  const result = streamText({
+    ...request,
+    model: main,
     stopWhen: isStepCount(MOST_STEPS),
     prepareStep: ({ steps }) => {
       const failedCalls = steps.flatMap(step => step.content).filter(part => part.type === 'tool-error').length;
@@ -343,7 +348,7 @@ async function askModel(
       stream: result.stream,
       sendStart: false,
       sendReasoning: false,
-      messageMetadata: countSpending(),
+      messageMetadata,
       onError: troubleFrom,
     }),
     { prices, hasOrder: isOnItsWay(order), instead: why => insteadOfUntrue(why, hindi) },
@@ -358,6 +363,11 @@ async function askModel(
   for await (const chunk of guardReply(fromModel, { explain, isStopped: turn.isStopped })) {
     if (chunk.type === 'text-delta') said += chunk.delta;
     if (chunk.type === 'finish') {
+      if (guard.hasFound && !guard.hasTriedToAdd && !hasFailed && !turn.isStopped() && saysItAdded(said)) {
+        const messages = [...request.messages, ...(await result.responseMessages)];
+        for await (const extra of addWhatItSaid({ ...request, model: backup, messages, signal, messageMetadata }))
+          writer.write(extra as any);
+      }
       // Our lines go in before the end mark.
       const isUnchanged =
         wasWithdrawn && KEEPS_THE_ORDER.test(turn.text) && !guard.hasActed && cartBefore?.items.length > 0;

@@ -82,6 +82,20 @@ suite('ordering', () => {
     assert.match(reply.text, /The restaurant you named is not available/);
   });
 
+  test('"I added it" without adding it is made true', async () => {
+    const chat = await newChat();
+    chat.backup.script.push([add('D0001', 2)]);
+    const search = { tool: 'search_restaurants', input: { query: 'masala dosa' } };
+    const reply = await chat.say('masala dosa for two', [search], 'I added the Masala Dosa.');
+    assert.deepEqual(await cart(chat), ['2 x D0001']);
+    assert.equal(chat.backup.prompts[0].toolChoice.toolName, 'add_to_cart');
+    assert.equal(reply.confirm!.step, 1);
+
+    const looking = await newChat();
+    await looking.say('show me dosas', [search], 'There are two. Nothing is added yet.');
+    assert.equal(looking.backup.prompts.length, 0);
+  });
+
   test('"do kar do" makes it two, without the model', async () => {
     const chat = await newChat();
     await chat.say('dosa', [add('D0001'), preview], 'Here it is.');

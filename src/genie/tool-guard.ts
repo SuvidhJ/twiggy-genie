@@ -51,6 +51,9 @@ export class ToolGuard {
   hasActed = false;
   /** The user named a restaurant that does not exist here or is closed. */
   noSuchPlace = false;
+  /** A search gave it dishes to choose from. */
+  hasFound = false;
+  hasTriedToAdd = false;
   /** It put a dish in the cart. */
   hasAdded = false;
 
@@ -87,6 +90,7 @@ export class ToolGuard {
   private async run(name: string, tool: any, input: Result, options: any): Promise<Result> {
     const inOrder = IN_ORDER.has(name);
     this.hasActed = true;
+    if (name === 'add_to_cart' || name === 'update_cart') this.hasTriedToAdd = true;
     if (this.options.isStopped()) return notRun('The user stopped this reply.');
     if (inOrder) this.startBatch(options.messages.length);
 
@@ -125,7 +129,9 @@ export class ToolGuard {
       await this.options.onPreview();
     }
     const { confirmation_id: _, address: __, ...forModel } = result;
-    return name === 'search_restaurants' && result.restaurants?.length ? { ...forModel, next: NEXT } : forModel;
+    if (name !== 'search_restaurants' || !result.restaurants?.length) return forModel;
+    this.hasFound = true;
+    return { ...forModel, next: NEXT };
   }
 
   /** Calls sent together see the same chat history, so its length tells us when a new batch begins. */
