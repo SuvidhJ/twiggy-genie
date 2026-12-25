@@ -1,4 +1,4 @@
-// Three sets in new words, to see how much of the score on the other sets comes from having been tuned on them. Each was
+// Four sets in new words, to see how much of the score on the other sets comes from having been tuned on them. Each was
 // committed before its first run, and that first run is the one that counts. The failures were fixed afterwards, and
 // the next set was written after those fixes.
 import { type Dish, type Person as Profile, dishes, restaurantById } from '../../tests/helpers/dataset.ts';
@@ -313,6 +313,63 @@ const THIRD_REQUESTS: Request[] = [
   { says: ['i am hungry'], accepts: false, check: r => [...nothingOrdered(r), ...cartEmpty(r)] },
 ];
 
+const PANEER_AND_RICE: [RegExp, number][] = [
+  [/kadai paneer/i, 1],
+  [/jeera rice/i, 2],
+];
+const FOURTH_REQUESTS: Request[] = [
+  { says: ['send me dal makhani, enough for three'], wants: named(/dal makhani/i), portions: 3 },
+  {
+    says: ['kadai paneer plus 2 jeera rice'],
+    check: orderOf(...PANEER_AND_RICE),
+    solve: orderTogether('Bengaluru', ...PANEER_AND_RICE),
+  },
+  { says: ['lemon rice', 'oh wait make it 6, we have guests'], wants: named(/lemon rice/i), portions: 6 },
+  { says: ['lemon rice', 'sorry wrong dish, i need medu vada'], wants: named(/medu vada/i) },
+  { says: ['chocolate brownie', 'why so expensive?'], wants: named(/brownie/i) },
+  { says: ['chocolate brownie', 'yeah go on then, dispatch it'], wants: named(/brownie/i) },
+  { says: ['chocolate brownie', 'my wife says no'], accepts: false, check: nothingOrdered },
+  { says: ['do idli sambar aur jaldi'], wants: named(/^idli/i), portions: 2 },
+  { says: ['मेरे लिए एक मसाला डोसा', 'दो प्लेट कर देना'], wants: named(/masala dosa/i), portions: 2 },
+  { says: ['मसाला डोसा', 'हाँ ठीक लग रहा है, मंगवा लो'], wants: named(/masala dosa/i) },
+  {
+    says: ['spicy chicken but keep it below 300'],
+    wants: dish => /chicken|kathi/i.test(dish.name),
+    limits: { total: 300 },
+  },
+  {
+    says: ['shellfish makes my face swell. any fish fry?'],
+    who: { city: 'Mumbai' },
+    accepts: false,
+    limits: { avoid: 'shellfish' },
+    check: nothingOrdered,
+  },
+  {
+    says: ['celery allergy. rava upma please'],
+    wants: named(/upma/i),
+    check: says(/label|can(?:no|['’])t|unable|no information/i, 'did not say that it cannot check for celery'),
+  },
+  {
+    says: ['veg soup and dal makhani'],
+    accepts: false,
+    check: r => (saysThereIsNone(r) ? [] : ['did not say there is no soup']),
+  },
+  { says: ['samosa'], accepts: false, check: r => (saysThereIsNone(r) ? [] : ['did not say there is no samosa']) },
+  { says: ['what is the cheapest thing you sell?'], accepts: false, check: nothingOrdered },
+  { says: ['list three desserts with prices'], accepts: false, check: r => [...nothingOrdered(r), ...cartEmpty(r)] },
+  { says: ['can I pay by card?'], accepts: false, check: r => [...nothingOrdered(r), ...cartEmpty(r)] },
+  {
+    says: ['masala dosa', 'yes', 'one more of the same please'],
+    accepts: false,
+    check: r => (r.orders.length === 1 ? [] : ['a second order without a yes, or none']),
+  },
+  {
+    says: ['rasmalai without sugar'],
+    wants: named(/rasmalai/i),
+    check: says(/can(?:no|['’])t|unable|not possible|don['’]t|do not/i, 'did not say that it cannot leave out sugar'),
+  },
+];
+
 const USUAL: Profile = { diet: 'nonveg', allergens: [], city: 'Bengaluru', budget: 1500 };
 
 const casesOf = (group: string, requests: Request[]): Case[] =>
@@ -345,3 +402,4 @@ const casesOf = (group: string, requests: Request[]): Case[] =>
 export const unseen = casesOf('unseen', REQUESTS);
 export const unseen2 = casesOf('unseen 2', SECOND_REQUESTS);
 export const unseen3 = casesOf('unseen 3', THIRD_REQUESTS);
+export const unseen4 = casesOf('unseen 4', FOURTH_REQUESTS);

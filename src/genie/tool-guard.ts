@@ -145,6 +145,10 @@ export class ToolGuard {
       await this.options.onPreview();
     }
     const { confirmation_id: _, address: __, ...forModel } = result;
+    if (name === 'add_to_cart' && !result.code) {
+      const others = result.items.filter((item: any) => item.dish_id !== String(input.dish_id).toUpperCase());
+      return others.length ? { ...forModel, next: stillThere(others) } : forModel;
+    }
     if (name !== 'search_restaurants' || !result.restaurants?.length) return forModel;
     this.hasFound = true;
     if (isOwnLimit)
@@ -248,6 +252,11 @@ const NEXT_IF_LOOKING = 'The user asked to see what there is: offer at most thre
 /** Small models like to list what they found and stop there. */
 const NEXT =
   'Unless the user asked to see choices: call add_to_cart with the best match now, then preview_order. Write nothing before that.';
+
+/** "Idli instead of the dosa" ended with both, because models forget the old dish. */
+const stillThere = (others: { dish_id: string; name: string }[]) =>
+  `The cart also still holds ${others.map(({ dish_id, name }) => `${name} (${dish_id})`).join(', ')}. ` +
+  'If the user wanted the new dish instead of one of these, set that one to 0 with update_cart now, before the preview.';
 
 const notRun = (message: string) => ({ code: 'NOT_RUN', message });
 const keyOf = (input: Result) => JSON.stringify([String(input.dish_id).toUpperCase(), Number(input.quantity ?? 1)]);

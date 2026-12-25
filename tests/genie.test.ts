@@ -111,6 +111,15 @@ suite('ordering', () => {
     }
   });
 
+  test('after an add, the model is told what else is in the cart', async () => {
+    const chat = await newChat();
+    const result = () => JSON.stringify(chat.main.prompts.at(-1).prompt.at(-1).content[0].output);
+    await chat.say('dosa', [add('D0001')], 'Here it is.');
+    assert.doesNotMatch(result(), /still holds/);
+    await chat.say('something else instead of the dosa', [add(peanut.id)], 'Added.');
+    assert.match(result(), /still holds Mysore Masala Dosa \(D0001\)/);
+  });
+
   test('"I removed it" without removing it is made true', async () => {
     const chat = await newChat();
     await chat.say('dosa', [add('D0001'), preview], 'Here it is.');
