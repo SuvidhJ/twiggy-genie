@@ -74,6 +74,12 @@ create table profiles (
   lng double precision not null,
   budget integer check (budget > 0)
 );
+-- What every rule needs to know about a person, with everything they avoid in one list.
+create view shoppers as
+  select user_id, diet, city, address, lat, lng, budget, allergens, unverified_allergens,
+    allergens::text[] || chat_allergens::text[]
+      || case when 'fish' = any(unverified_allergens) then array['fish'] else '{}' end as avoid
+  from profiles;
 create table mcp_tokens (
   token_hash text primary key,                          -- the token itself is never stored
   user_id text not null references users on delete cascade,
@@ -129,6 +135,14 @@ $$;
 create function has_allergen(dish_allergens text[], dish_name text, avoid text[]) returns boolean
 language sql immutable as $$
   select dish_allergens && avoid or ('fish' = any(avoid) and dish_name ilike '%fish%')
+$$;
+
+-- Why this person may not have this dish: 'allergen', 'diet', or null when it is fine.
+create function dish_problem(dish dishes, diet text, avoid text[]) returns text
+language sql stable as $$
+  select case
+    when has_allergen(dish.allergens, dish.name, avoid) then 'allergen'
+    when not fits_diet(diet, dish.veg_type, dish.jain_friendly) then 'diet' end
 $$;
 
 -- Minutes on the road: distance over the earth, 1.3 for real streets, 25 km/h.
@@ -244,7 +258,7 @@ create table chat_usage (                               -- messages a day, per u
 revoke create on schema public from public;
 grant usage on schema public to genie_app;
 grant select (id, name, city, cuisine, lat, lng, rating, open_hours, is_open, price_band) on restaurants to genie_app;
-grant select on dishes to genie_app;
+grant select on dishes, shoppers to genie_app;
 grant select, insert, update, delete on
   users, sessions, accounts, verifications, rate_limits, profiles, mcp_tokens,
   carts, cart_items, group_links, guests, chats to genie_app;

@@ -15,8 +15,8 @@ await server.query(`create database ${name} template template_twiggy`);
 process.env.DATABASE_URL = on(TEST_APP_URL);
 
 /** The owner's connection, for looking at things the app itself may not see. */
-export const owner = new pg.Client({ connectionString: on(TEST_OWNER_URL) });
-await owner.connect();
+export const owner = new pg.Pool({ connectionString: on(TEST_OWNER_URL), max: 3 });
+owner.on('error', () => {});
 
 after(async () => {
   const { pool } = await import('../../src/db.ts');
