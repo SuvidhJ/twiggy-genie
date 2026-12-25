@@ -1,5 +1,5 @@
 // The model costs money, so its messages are counted per day. Ordering without the model is never limited.
-// The last guard is the spending limit on the OpenRouter key itself.
+// The last guard is the host's own limit of tokens for each minute.
 import { db } from '../db.ts';
 
 const MOST = {

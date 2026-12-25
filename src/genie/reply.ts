@@ -20,28 +20,33 @@ import {
   finishReply,
   setAllergyState,
   stayBusy,
+  setWaiting,
   takeWaiting,
   waitingCard,
 } from './chat-store.ts';
 import { confirmOrder, confirmParts } from './confirm.ts';
 import { mayUseModel } from './daily-limit.ts';
-import { factsFor } from './facts.ts';
+import { factsFor, isOnItsWay } from './facts.ts';
 import {
   type Trouble,
   areYouAllergic,
+  askForYes,
+  insteadOfUntrue,
   isHindi,
   limitReached,
   modelTrouble,
+  notWhatWasAsked,
   nothingOrdered,
   nowAvoiding,
   statusLine,
 } from './lines.ts';
 import { nudge } from './live.ts';
 import { connectAs } from './mcp-client.ts';
-import { type Models, models as configuredModels, troubleFrom } from './model.ts';
+import { type Models, costOf, models as configuredModels, troubleFrom } from './model.ts';
 import { PROMPT } from './prompt.ts';
 import { guardReply } from './reply-guard.ts';
 import { dishesLastShown, genieJustAsked, userText } from './shown-dishes.ts';
+import { KnownPrices, onlyTrue } from './truth-filter.ts';
 import { ToolGuard } from './tool-guard.ts';
 import type { CallTool, GenieMessage, Spent } from './types.ts';
 import { allergyAnswer, yesOrNo } from './yes-or-no.ts';
@@ -122,12 +127,15 @@ export function streamReply(request: Request) {
       show(turn, 'data-ask', null);
 
       const allergyNote = await handleAllergies(turn);
-      if (await handleWaitingPreview(turn, allergyNote !== '')) return;
+      const preview = await handleWaitingPreview(turn, allergyNote !== '');
+      if (preview === 'answered') return;
       if (!(await mayUseModel(userId, request.address))) {
         say(turn, limitReached(turn.hindi));
         return showStatus(turn);
       }
-      await askModel(turn, await connection.tools(), allergyNote, stop.signal);
+      const wasWithdrawn = preview === 'withdrawn';
+      const note = allergyNote || (wasWithdrawn ? notAYes(text) : '');
+      await askModel(turn, await connection.tools(), { note, wasWithdrawn }, stop.signal);
     },
   });
 }
@@ -224,20 +232,32 @@ async function avoid(turn: Turn, allergens: string[]): Promise<Dish[]> {
 
 // ---------- Step 3: yes or no
 
-/**
- * True when the message was a plain yes or no, so there is nothing left for the model. Anything else drops the
- * preview.
- */
-async function handleWaitingPreview(turn: Turn, wasAboutAllergies: boolean): Promise<boolean> {
+const HINDI_NUMBERS: Record<string, number> = { ek: 1, do: 2, teen: 3, char: 4, chaar: 4, paanch: 5 };
+function notAYes(text: string) {
+  // "do kar do" is "make it two". Models read the first "do" as English.
+  const portions = HINDI_NUMBERS[text.toLowerCase().match(/\b(ek|do|teen|chaa?r|paanch) ka?r/)?.[1] ?? ''];
+  return (
+    'note: the user was just shown the order, and this message answers it. It is not a plain yes, so nothing was ordered. ' +
+    (portions
+      ? `They ask for ${portions} of it: call update_cart with quantity ${portions}`
+      : 'Change the cart as they ask, or answer their question')
+  );
+}
+
+/** After a plain yes or no there is nothing left for the model. Anything else drops the preview. */
+async function handleWaitingPreview(
+  turn: Turn,
+  wasAboutAllergies: boolean,
+): Promise<'none' | 'answered' | 'withdrawn'> {
   const waiting = await takeWaiting(turn.chatId);
-  if (!waiting || wasAboutAllergies) return false;
+  if (!waiting || wasAboutAllergies) return 'none';
   const answer = yesOrNo(turn.text);
-  if (answer === 'other') return false;
+  if (answer === 'other') return 'withdrawn';
 
   if (answer === 'no') {
     say(turn, nothingOrdered(turn.hindi));
     await showStatus(turn);
-    return true;
+    return 'answered';
   }
   const outcome = await confirmOrder(turn.call, turn.chatId, waiting.id, waiting.step);
   for (const part of confirmParts(outcome, turn.hindi)) {
@@ -247,17 +267,27 @@ async function handleWaitingPreview(turn: Turn, wasAboutAllergies: boolean): Pro
   show(turn, 'data-confirm', await waitingCard(turn.chatId));
   nudge(turn.userId);
   if (outcome.status !== 'PLACED') await showStatus(turn);
-  return true;
+  return 'answered';
 }
 
 // ---------- Step 4: the model
 
-async function askModel(turn: Turn, tools: Parameters<ToolGuard['wrap']>[0], note: string, signal: AbortSignal) {
+/** The reply already says that something is missing. */
+const ADMITS_IT = /\b(?:no|not|none|unavailable|instead|closest)\b|n['’]t\b/i;
+
+async function askModel(
+  turn: Turn,
+  tools: Parameters<ToolGuard['wrap']>[0],
+  { note, wasWithdrawn }: { note: string; wasWithdrawn: boolean },
+  signal: AbortSignal,
+) {
   const { chatId, userId, call, writer, hindi } = turn;
   const { main, backup } = turn.models ?? configuredModels();
-  const cartBefore = await readCart(turn);
+  const [cartBefore, order] = await Promise.all([readCart(turn), turn.call('track_order')]);
+  const context = await contextFor(turn, cartBefore, order, note);
   const guard = new ToolGuard({
     chatId,
+    text: turn.text,
     call,
     isStopped: turn.isStopped,
     onPreview: async () => show(turn, 'data-confirm', await waitingCard(chatId)),
@@ -267,49 +297,92 @@ async function askModel(turn: Turn, tools: Parameters<ToolGuard['wrap']>[0], not
   const result = streamText({
     model: main,
     tools: guard.wrap(tools),
-    instructions: `${PROMPT}\n\n${await contextFor(turn, cartBefore, note)}`,
+    instructions: `${PROMPT}\n\n${context}`,
     messages: await convertToModelMessages(lastTurns(turn.history).map(closeOpenCalls)),
     stopWhen: isStepCount(MOST_STEPS),
     prepareStep: ({ steps }) => {
       const failedCalls = steps.flatMap(step => step.content).filter(part => part.type === 'tool-error').length;
       return guard.badCalls + failedCalls >= 2 ? { model: backup } : undefined;
     },
+    temperature: 0,
+    maxOutputTokens: 2000, // our limit per minute is charged for the longest possible answer
     maxRetries: 2,
     timeout: TIME,
     abortSignal: signal,
     onError: ({ error }) => console.error('model:', String((error as any)?.message ?? error).slice(0, 300)),
   });
 
-  const fromModel = toUIMessageStream({
-    stream: result.stream,
-    sendStart: false,
-    sendReasoning: false,
-    messageMetadata: countSpending(),
-    onError: troubleFrom,
-  });
+  const prices = new KnownPrices();
+  prices.learn(context);
+  for (const message of turn.history) {
+    if (message.role === 'user') prices.learnFromUser(userText([message]));
+    else prices.learn(message.parts);
+  }
+  const fromModel = onlyTrue(
+    toUIMessageStream({
+      stream: result.stream,
+      sendStart: false,
+      sendReasoning: false,
+      messageMetadata: countSpending(),
+      onError: troubleFrom,
+    }),
+    { prices, hasOrder: isOnItsWay(order), instead: why => insteadOfUntrue(why, hindi) },
+  );
+  let hasFailed = false;
   const explain = async (why: Trouble) => {
+    hasFailed = true;
     const cart = await readCart(turn);
     return modelTrouble(why, cart, JSON.stringify(cart) !== JSON.stringify(cartBefore), hindi);
   };
+  let said = '';
   for await (const chunk of guardReply(fromModel, { explain, isStopped: turn.isStopped })) {
-    if (chunk.type === 'finish') await closingLines(turn); // ours go in before the end mark
+    if (chunk.type === 'text-delta') said += chunk.delta;
+    if (chunk.type === 'finish') {
+      // Our lines go in before the end mark. A question about the order leaves the order waiting. After a failed
+      // change ("yes, but make it two") it must not come back, or the next yes would order the wrong thing.
+      const isUnchanged = wasWithdrawn && /\?\s*$/.test(turn.text) && !guard.hasActed && cartBefore?.items.length > 0;
+      await closingLines(turn, {
+        needsPreview: !hasFailed && (guard.needsPreview || isUnchanged),
+        notFound: ADMITS_IT.test(said) ? null : guard.notFound,
+      });
+    }
     writer.write(chunk as any);
   }
 }
 
-/** The question about an allergy, when a tool call was held back for it, and the true state of the cart. */
-async function closingLines(turn: Turn) {
+/**
+ * What must not depend on the model: the question about an allergy, when a tool call was held back for it, or else
+ * the order to say yes to; and the true state of the cart.
+ */
+async function closingLines(turn: Turn, reply: { needsPreview: boolean; notFound: string | null }) {
   const { asking } = await allergyState(turn.chatId);
   if (asking.length) {
     say(turn, areYouAllergic(asking, turn.hindi));
     show(turn, 'data-ask', asking);
+  } else {
+    if (reply.needsPreview && !turn.isStopped()) await previewForModel(turn);
+    const card = await waitingCard(turn.chatId);
+    if (card) {
+      const first = reply.notFound && !turn.hindi ? notWhatWasAsked(reply.notFound) : '';
+      say(turn, first + askForYes(card.total, turn.hindi));
+    }
   }
   await showStatus(turn);
 }
 
-async function contextFor(turn: Turn, cart: any, note: string) {
+/** The model changed the cart and stopped there. */
+async function previewForModel(turn: Turn) {
+  const preview = await turn.call('preview_order');
+  if (!preview.confirmation_id) return;
+  await setWaiting(turn.chatId, preview.confirmation_id);
+  turn.writer.write({ type: 'data-step', data: { tool: 'preview_order', outcome: 'ready' } });
+  show(turn, 'data-confirm', await waitingCard(turn.chatId));
+}
+
+async function contextFor(turn: Turn, cart: any, order: Record<string, any>, note: string) {
   const shown = dishesLastShown(turn.past);
-  const facts = await factsFor(turn.userId, cart, await turn.call('track_order'), shown);
+  const language = turn.hindi ? 'Hindi, in Devanagari' : 'English, or Hinglish if the user writes Hinglish';
+  const facts = `${await factsFor(turn.userId, cart, order, shown)}\nreply in: ${language}`;
   if (note) return `${facts}\n${note}`;
   const unclear = await shouldAsk(turn.text, {
     inCart: cart?.items.length ?? 0,
@@ -349,13 +422,13 @@ function countSpending() {
   const spent: Spent = { models: [], steps: 0, input_tokens: 0, cached_tokens: 0, output_tokens: 0, cost: 0 };
   return ({ part }: { part: any }) => {
     if (part.type !== 'finish-step') return undefined;
-    const { usage, response, providerMetadata } = part;
+    const { usage, response } = part;
     if (!spent.models.includes(response.modelId)) spent.models = [...spent.models, response.modelId];
     spent.steps++;
     spent.input_tokens += usage.inputTokens ?? 0;
     spent.cached_tokens += usage.inputTokenDetails?.cacheReadTokens ?? 0;
     spent.output_tokens += usage.outputTokens ?? 0;
-    spent.cost += Number(providerMetadata?.openrouter?.usage?.cost ?? 0);
+    spent.cost += costOf(response.modelId, usage);
     return { ...spent };
   };
 }

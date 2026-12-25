@@ -23,7 +23,19 @@ export async function addDish(userId: string, input: { dish_id: string; quantity
     const line = await ownLine(tx, cart.id, dish.id);
     await writeLine(tx, cart.id, dish, (line?.quantity ?? 0) + quantity, line?.shared ?? false);
   });
-  return viewCart(userId);
+  return withTwinNote(await viewCart(userId), dish.id);
+}
+
+/** "A cheaper one, please" is easily done by half: the new dish is in, and the old one still there. */
+function withTwinNote(cart: Awaited<ReturnType<typeof viewCart>>, newId: string) {
+  const kind = (name = '') => name.split(' (')[0];
+  const added = cart.items.find(item => item.dish_id === newId);
+  const twin = cart.items.find(
+    item => item.dish_id !== newId && !item.added_by && kind(item.name) === kind(added?.name),
+  );
+  if (!twin) return cart;
+  const note = `The cart now has two kinds of ${kind(twin.name)}. If the new one replaces the old one, set ${twin.dish_id} to quantity 0.`;
+  return { ...cart, note };
 }
 
 /**

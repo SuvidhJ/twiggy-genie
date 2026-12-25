@@ -37,6 +37,7 @@ const cart = {
     .array(z.looseObject({ instead_of: z.string(), dish_id: z.string(), price: z.number() }))
     .optional(),
   warnings: z.array(z.string()).describe('Tell the user each of these'),
+  note: z.string().optional().describe('A hint for the assistant'),
 };
 const usual = z.looseObject({
   restaurant: z.looseObject({ id: z.string(), name: z.string() }),
@@ -53,6 +54,7 @@ const RESULTS = {
     total_matches: z.number(),
     restaurants: z.array(place),
     similar: z.array(place).describe('Different dishes; offer only as alternatives'),
+    instead: z.array(place).optional().describe('When nothing matches: other food that fits the user'),
     hidden: z.record(z.string(), z.number()),
     ignored_filters: z.array(z.string()),
   },

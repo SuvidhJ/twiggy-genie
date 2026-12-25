@@ -13,6 +13,7 @@ type Outcome = {
   matching: FoundDish[];
   similar: FoundDish[];
   closest: ClosestMiss[];
+  instead: FoundDish[];
   avoid: string[];
   nothingWeSell: boolean;
   understoodSomething: boolean;
@@ -60,6 +61,8 @@ export function summarise(o: Outcome): string {
       !o.nothingWeSell && !hasMatches && o.similar.length,
       'Dishes under similar are different dishes. Offer them only as alternatives.',
     ],
+    [o.instead.length, 'Dishes under instead are other food that fits this user. Offer only these.'],
+    [!hasMatches, 'First tell the user that what they asked for is not available.'],
     ...o.closest.map(miss => [true, miss.note] as [unknown, string]),
   ];
   return sentences

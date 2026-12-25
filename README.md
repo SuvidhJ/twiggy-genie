@@ -126,11 +126,11 @@ npm install
 npm run check                 # lint, types and tests; the tests start their own database, about 20 seconds
 
 npm run db                    # a development database; leave it running
-cp .env.example .env.local    # then set BETTER_AUTH_SECRET, and OPENROUTER_API_KEY for Genie's words
+cp .env.example .env.local    # then set BETTER_AUTH_SECRET, AI_URL and AI_KEY for Genie's words
 npm run dev                   # http://localhost:3000
 ```
 
-Without a model key, run `npm run no-ai` and start the app with `OPENROUTER_BASE_URL=http://127.0.0.1:8811`.
+Without a model key, run `npm run no-ai` and start the app with `AI_URL=http://127.0.0.1:8811`.
 
 ## Known limits
 

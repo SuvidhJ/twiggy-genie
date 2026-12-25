@@ -8,6 +8,8 @@ export type Event =
   | { type: 'user' | 'genie'; text: string }
   | { type: 'cart'; items: Item[] }
   | { type: 'preview' }
+  /** Every number in what a tool returned: the prices Genie may name. */
+  | { type: 'facts'; numbers: string[] }
   | { type: 'order'; order: Order };
 export type Reply = {
   text: string;
@@ -58,7 +60,13 @@ export class Person {
       method: 'tools/call',
       params: { name, arguments: args },
     });
-    return ((await response.json()) as any).result.structuredContent;
+    const { structuredContent } = ((await response.json()) as any).result;
+    this.noteFacts(structuredContent);
+    return structuredContent;
+  }
+
+  private noteFacts(output: unknown) {
+    this.events.push({ type: 'facts', numbers: [...new Set(JSON.stringify(output ?? '').match(/\d+/g))] });
   }
 
   cart = async () => itemsOf((await this.call('view_cart')).items);
@@ -101,12 +109,15 @@ export class Person {
           saveWords();
           const name = toolNames.get(part.toolCallId)!;
           const { items, code } = part.output ?? {};
+          this.noteFacts(part.output);
           if (items && name.endsWith('cart')) this.events.push({ type: 'cart', items: itemsOf(items) });
           if (name === 'preview_order' && !code) this.events.push({ type: 'preview' });
           break;
         }
         case 'data-confirm':
           reply.confirm = part.data;
+          // Our server may make the preview itself. The card on the page is what the user sees.
+          if (part.data?.step === 1 && this.events.at(-1)?.type !== 'preview') this.events.push({ type: 'preview' });
           break;
         case 'data-ask':
           reply.ask = part.data;

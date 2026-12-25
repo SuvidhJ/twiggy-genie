@@ -67,6 +67,8 @@ export async function searchRestaurants(userId: string, input: SearchInput) {
   const matching = nothingWeSell ? [] : found.dishes.filter(dish => dish.exact);
   const similar = nothingWeSell ? (understoodSomething ? found.dishes : []) : found.dishes.filter(dish => !dish.exact);
   const closest = nothingWeSell || matching.length ? [] : await closestMisses(criteria);
+  const isEmpty = !matching.length && !similar.length && !closest.length;
+  const instead = isEmpty ? await otherFood(criteria) : [];
 
   return {
     summary: summarise({
@@ -78,6 +80,7 @@ export async function searchRestaurants(userId: string, input: SearchInput) {
       matching,
       similar,
       closest,
+      instead,
       avoid: criteria.avoid,
       nothingWeSell,
       understoodSomething,
@@ -87,6 +90,7 @@ export async function searchRestaurants(userId: string, input: SearchInput) {
     restaurants: byRestaurant(matching),
     ...(closest.length && { closest: closest.map(miss => miss.result) }),
     ...(similar.length && !matching.length && { similar: byRestaurant(similar) }),
+    ...(instead.length && { instead: byRestaurant(instead) }),
     hidden: { allergen: counts.allergen, diet: counts.diet, over_budget: counts.over_budget, closed: counts.closed },
     filters_applied: {
       city: shopper.city,
@@ -196,6 +200,12 @@ async function closestMisses(criteria: Criteria): Promise<ClosestMiss[]> {
     });
   }
   return misses;
+}
+
+/** Well-rated food of any kind within the other limits, so that an assistant has something real to offer. */
+async function otherFood(criteria: Criteria) {
+  const { dishes } = await searchDishes({ ...criteria, terms: [], cuisine: null, restaurant_id: null, limit: 3 });
+  return dishes;
 }
 
 function byRestaurant(dishes: FoundDish[]) {

@@ -4,6 +4,9 @@ import type { ShownDish } from './shown-dishes.ts';
 
 type Cart = Record<string, any> | null;
 
+export const isOnItsWay = (order: Record<string, any>) =>
+  Boolean(order.order_id) && !['DELIVERED', 'CANCELLED'].includes(order.status);
+
 export async function factsFor(userId: string, cart: Cart, latestOrder: Record<string, any>, shown: ShownDish[]) {
   const shopper = await loadShopper(userId);
   const avoids = [...new Set([...shopper.avoid, ...shopper.unverified_allergens])];
@@ -11,14 +14,14 @@ export async function factsFor(userId: string, cart: Cart, latestOrder: Record<s
     (item: any) =>
       `${item.quantity} x ${item.name} (${item.dish_id}) ₹${item.price}${item.added_by ? ` for ${item.added_by}` : ''}${item.to_share ? ' to share' : ''}`,
   );
-  const onItsWay = latestOrder.order_id && !['DELIVERED', 'CANCELLED'].includes(latestOrder.status);
   return [
     `time: ${timeInIndia()} IST | city: ${shopper.city}`,
     `profile: ${shopper.diet}; avoid ${avoids.join(', ') || 'nothing'}; usual budget ${shopper.budget ?? 'not set'}`,
     `cart: ${items.length ? `${cart!.restaurant.name}: ${items.join(', ')} | total ₹${cart!.total}` : 'empty'}`,
     'preview: none waiting',
-    onItsWay &&
-      `order on its way: ${latestOrder.order_id}, ${latestOrder.status}, ${latestOrder.minutes_left} minutes left`,
+    isOnItsWay(latestOrder)
+      ? `order on its way: ${latestOrder.order_id}, ${latestOrder.status}, ${latestOrder.minutes_left} minutes left`
+      : 'order on its way: none',
     shown.length &&
       `last shown: ${shown.map((dish, i) => `${i + 1}) ${dish.name} (${dish.id}) ₹${dish.price}`).join('  ')}`,
   ]

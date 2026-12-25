@@ -1,6 +1,6 @@
 // npm run no-ai: a stand-in for the model with no AI in it. It searches for the whole message, takes the first dish,
 // previews and asks. It is the baseline that a real model must beat, and lets the app run without a key:
-//   OPENROUTER_BASE_URL=http://127.0.0.1:8811 npm run dev
+//   AI_URL=http://127.0.0.1:8811 npm run dev
 import { createServer } from 'node:http';
 
 type Message = { role: string; content: unknown };
@@ -72,7 +72,6 @@ createServer(async (request, response) => {
       prompt_tokens: Math.round(body.length / 4),
       completion_tokens: 30,
       total_tokens: Math.round(body.length / 4) + 30,
-      cost: 0,
     }),
   );
   response.end('data: [DONE]\n\n');

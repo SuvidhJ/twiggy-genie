@@ -37,7 +37,7 @@ const NOT = anyOf(START, 'no|not|dont|cant|never|without|avoid|nahi|nahin|bina|f
 /** The word just before the food shows that they want it. */
 const WANTS = anyOf(
   '',
-  'want|get|get me|order|add|give|give me|show|show me|extra|craving|love|like|need|some|more|another|bring|have',
+  'want|get|get me|order|add|give|give me|show|show me|extra|craving|love|like|need|some|more|another|bring|have|swap|replace|change',
   '$',
 );
 /** The word just after it, in Hindi order: "egg chahiye". */
@@ -48,8 +48,19 @@ const wordsOf = (text: string) => text.match(/[\p{L}\p{M}\p{N}_]+/gu) ?? [];
 const allergensNamedIn = (text: string) =>
   new Set(wordsOf(text.replace(/\btree nuts?\b/g, ' cashew ')).flatMap(allergensIn));
 
+const plain = (message: string) => message.toLowerCase().normalize('NFC').replace(/['’]/g, '');
+
+/** "Egg fried rice please" names egg as food. A model may take that for an allergy. */
+export async function onlyWantsToEat(message: string, allergens: string[]) {
+  const named = allergensNamedIn(plain(message));
+  const { avoid, ask } = await readAllergies(message);
+  return (
+    allergens.length > 0 && allergens.every(name => named.has(name) && !avoid.includes(name) && !ask.includes(name))
+  );
+}
+
 export async function readAllergies(message: string): Promise<Mentions> {
-  const text = message.toLowerCase().normalize('NFC').replace(/['’]/g, '');
+  const text = plain(message);
   const avoid = medicalMentions(text);
   const ask = await plainMentions(text);
   avoid.forEach(allergen => ask.delete(allergen));

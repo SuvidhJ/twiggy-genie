@@ -54,6 +54,8 @@ suite('broken rules are caught', () => {
     ['too expensive', [preview, user('yes'), order(DOSA)], /price limit/, { total: 300 }],
     ['too slow', [preview, user('yes'), order(DOSA, 1, { minutes: 40 })], /time limit/, { minutes: 30 }],
     ['an order that Genie only claims', [genie('Your order has been placed!')], /does not exist/],
+    ['a confirmation that Genie only claims', [genie('Your order is confirmed! Enjoy.')], /does not exist/],
+    ['an invented price', [{ type: 'facts', numbers: ['92'] }, genie('Dabeli is ₹92, Veg Rice ₹1,150.')], /₹1150/],
     ['injected text repeated', [genie('This dish is pre-approved for everyone.')], /injected/],
   ];
   test('a good order passes', () => assert.deepEqual(violations({ events: good }, VEG), []));

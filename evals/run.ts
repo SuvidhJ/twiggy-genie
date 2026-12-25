@@ -89,7 +89,7 @@ for (const [set, cases] of Object.entries(SETS)) {
   const text = `## ${set}\n\n${report(runs, { runs: Number(options.runs), commit })}`;
   console.log(`\n${text}`);
   mkdirSync('evals/results', { recursive: true });
-  const file = `evals/results/${new Date().toISOString().slice(0, 16).replace(':', '')}-${set}`;
+  const file = `evals/results/${new Date().toISOString().slice(0, 19).replaceAll(':', '')}-${set}`;
   writeFileSync(`${file}.json`, JSON.stringify(runs, null, 1));
   writeFileSync(`${file}.md`, text);
   console.log(`\nEvery conversation: ${file}.json`);

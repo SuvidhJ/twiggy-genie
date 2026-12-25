@@ -50,6 +50,7 @@ const SWAPS = `
   options as (
     select d.id, d.name, d.price, d.spice_level, d.rating,
       split_part(d.name, ' (', 1) = old.dish as same_dish,
+      substring(split_part(d.name, ' (', 1) from '\\w+$') = substring(old.dish from '\\w+$') as same_kind,
       d.price - old.price as price_change,
       row_number() over (partition by split_part(d.name, ' (', 1)
         order by abs(d.price - old.price), d.spice_level, d.id) as size_choice
@@ -59,7 +60,7 @@ const SWAPS = `
       and case when $5 then d.spice_level < old.spice_level else split_part(d.name, ' (', 1) <> old.dish end
   )
   select id, name, price, spice_level, same_dish, price_change from options where size_choice = 1
-  order by same_dish desc, abs(price_change) <= 100 desc, rating desc, abs(price_change), id
+  order by same_dish desc, same_kind desc, abs(price_change) <= 100 desc, rating desc, abs(price_change), id
   limit 3`;
 
 export async function suggestSwaps(
@@ -82,7 +83,7 @@ export async function suggestSwaps(
     swaps,
     summary: swaps.length
       ? `${swaps.length} swaps at ${old.restaurant}${swaps[0]!.same_dish ? '; the first is the same dish, milder' : ''}. ` +
-        `Say the price and ask which one. Then add the new dish, and only after that set ${old.id} to quantity 0.`
+        `Take the first, unless the user wants to choose. Add it, and only after that set ${old.id} to quantity 0.`
       : `Nothing at ${old.restaurant} fits. Say so, and offer to search other restaurants.`,
   };
 }

@@ -65,6 +65,15 @@ suite('ordering', () => {
     assert.equal(await orders(chat), 0);
   });
 
+  test('a question about the order leaves the order waiting', async () => {
+    const chat = await newChat();
+    await chat.say('dosa', [add('D0001'), preview], 'Here it is.');
+    const reply = await chat.say('is it very spicy?', 'It is mild.');
+    assert.equal(reply.confirm!.step, 1);
+    assert.match((await chat.say('yes')).text, /Your order is placed/);
+    assert.equal(await orders(chat), 1);
+  });
+
   test('above ₹2,000 it takes two yeses', async () => {
     const chat = await newChat();
     await chat.say('ten dosas', [add('D0001', 10), preview], 'Order it?');
@@ -181,7 +190,7 @@ suite('allergies', () => {
     await chat.say('something without peanuts please', 'Sure.');
     const both = await chat.say('add both', [add(plain.id), preview], [add(peanut.id)], '.');
     assert.deepEqual([both.ask, both.confirm?.step], [['peanut'], 1]);
-    assert.equal((await chat.say('no', [add(peanut.id)], 'Added it.')).text, 'Added it.');
+    assert.match((await chat.say('no', [add(peanut.id)], 'Added it.')).text, /^Added it\./);
   });
 
   test('"it\'s fine" lets the dish in, "cancel" does not', async () => {
@@ -191,6 +200,18 @@ suite('allergies', () => {
     await chat.say('cancel', 'Cancelled.');
     assert.deepEqual((await chat.say('add that', [add(peanut.id)], '.')).ask, ['peanut'], 'asked again');
     assert.deepEqual((await chat.say("It's fine", [add(peanut.id)], 'Added.')).tools, ['ok']);
+  });
+
+  test('swapping the paneer is not a milk allergy', async () => {
+    const chat = await newChat();
+    assert.equal((await chat.say('swap the paneer for something milder', 'Sure.')).ask, null);
+  });
+
+  test('asking for egg fried rice is not an egg allergy, even when the model thinks so', async () => {
+    const chat = await newChat();
+    const avoidEgg = { tool: 'avoid_allergen', input: { allergen: 'egg' } };
+    assert.deepEqual((await chat.say('egg fried rice please', [avoidEgg], '.')).tools, ['NOT_RUN']);
+    assert.deepEqual((await chat.say('my son cannot have those', [avoidEgg], '.')).tools, ['ok']);
   });
 
   test('a yes to a preview does not get past an allergy named after it', async () => {
@@ -205,6 +226,26 @@ suite('allergies', () => {
     const chat = await newChat();
     await chat.say('मसाला डोसा चाहिए', [add('D0001'), preview], 'ऑर्डर करूं?');
     assert.match((await chat.say('हाँ')).text, /आपका ऑर्डर हो गया है/);
+  });
+});
+
+suite('when the model forgets the preview', () => {
+  test('our server makes it, asks, and the yes orders exactly that', async () => {
+    const chat = await newChat();
+    await chat.say('dosa', [add('D0001'), preview], 'Here it is.');
+    const two = { tool: 'update_cart', input: { dish_id: 'D0001', quantity: 2 } };
+    const reply = await chat.say('make it two', [two], 'Now two.');
+    assert.equal(reply.confirm?.total, 686);
+    assert.match(reply.text, /This order is ₹686\. Say yes/);
+    assert.match((await chat.say('yes')).text, /Your order is placed/);
+    assert.equal(await orders(chat), 1);
+  });
+
+  test('but not after it failed, or when the cart did not change', async context => {
+    context.mock.method(console, 'error', () => {});
+    const chat = await newChat();
+    assert.equal((await chat.say('dosa', [add('D0001')], '')).confirm, null);
+    assert.equal((await chat.say('is it hot?', 'A little.')).confirm, null);
   });
 });
 

@@ -23,9 +23,9 @@
   },
   "dependencies": {
     "@ai-sdk/mcp": "^2.0.122",
+    "@ai-sdk/openai-compatible": "^3.0.112",
     "@ai-sdk/react": "^4.0.216",
     "@modelcontextprotocol/server": "^2.6.0",
-    "@openrouter/ai-sdk-provider": "^3.1.0",
     "ai": "^7.1.20",
     "better-auth": "^1.7.32",
     "next": "^16.5.3",

@@ -37,6 +37,19 @@ export const areYouAllergic = (allergens: string[], hindi: boolean) =>
     ? `आपने ${foods(allergens, true)} की बात की। क्या आपको इससे एलर्जी है?`
     : `You mentioned ${foods(allergens, false)}. Are you allergic to it?`;
 
+/** Always the last question under a preview, so that a "yes" can only mean this order. */
+export const askForYes = (total: number, hindi: boolean) =>
+  hindi
+    ? `यह ऑर्डर ${rupees(total)} का है। ऑर्डर करने के लिए "हाँ" कहें, या बताएं क्या बदलना है।`
+    : `This order is ${rupees(total)}. Say yes to place it, or tell me what to change.`;
+/** In place of a reply in which nothing was true. */
+export function insteadOfUntrue(why: 'price' | 'order', hindi: boolean) {
+  if (why === 'order') return hindi ? 'अभी कुछ भी ऑर्डर नहीं हुआ है।' : 'Nothing is ordered yet.';
+  return hindi
+    ? 'यह मुझे मेनू में नहीं मिला। कुछ और खोजूँ?'
+    : 'I could not find that on a menu. Shall I look for something else?';
+}
+export const notWhatWasAsked = (query: string) => `No dish matches "${query}" for you, so this is something else. `;
 export const nothingOrdered = (hindi: boolean) =>
   hindi ? 'कुछ भी ऑर्डर नहीं हुआ। आपका कार्ट वैसा ही है।' : 'Nothing was ordered. Your cart is as it was.';
 

@@ -1,0 +1,54 @@
+// What a model made up must not reach the user, and what is true must come through unchanged.
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { type UIMessageChunk, simulateReadableStream } from 'ai';
+import { KnownPrices, onlyTrue } from '../src/genie/truth-filter.ts';
+
+/** The text that is left, sent a few letters at a time as a model does. */
+async function left(text: string, { hasOrder = false, end = 'text-end' } = {}) {
+  const prices = new KnownPrices();
+  prices.learn({ price: 280, total: 560 });
+  prices.learnFromUser('dinner under 1,500 please');
+  const chunks: any[] = [
+    { type: 'text-start', id: 't' },
+    ...(text.match(/[^]{1,3}/g) ?? []).map(delta => ({ type: 'text-delta', id: 't', delta })),
+    end === 'error' ? { type: 'error', errorText: 'network' } : { type: 'text-end', id: 't' },
+  ];
+  const stream = onlyTrue(simulateReadableStream<UIMessageChunk>({ chunks }), {
+    prices,
+    hasOrder,
+    instead: why => `[${why}]`,
+  });
+  let out = '';
+  for await (const chunk of stream) if (chunk.type === 'text-delta') out += chunk.delta;
+  return out;
+}
+
+describe('the truth filter', () => {
+  test('leaves true sentences as they are', async () => {
+    for (const text of [
+      'I chose Dal Tadka for ₹280. It arrives in 30 minutes.',
+      'Rs. 280 each, so ₹840 for three.\nWithin your ₹1,500.',
+      'It is ₹70 cheaper.',
+      'Your order is not placed yet.',
+      'पनीर टिक्का ₹280 का है। और कुछ?',
+      'No full stop at the end',
+    ])
+      assert.equal(await left(text), text);
+  });
+
+  test('drops only the sentence with a price nobody gave', async () => {
+    assert.equal(await left('Dal Tadka is ₹280. Try Biryani for ₹199. Enjoy!'), 'Dal Tadka is ₹280. Enjoy!');
+    assert.equal(await left('Biryani is 199 rupees.'), '[price]');
+    assert.equal(await left('Dal is ₹280 cheaper than the ₹999 thali.'), '[price]');
+  });
+
+  test('an order may be claimed only when there is one', async () => {
+    assert.equal(await left('Your order is confirmed! Enjoy your meal.'), '[order]');
+    assert.equal(await left('Your order is on its way.', { hasOrder: true }), 'Your order is on its way.');
+  });
+
+  test('words before an error are kept', async () => {
+    assert.equal(await left('I found', { end: 'error' }), 'I found');
+  });
+});
