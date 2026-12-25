@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Creates everything on Azure once: database, web app, settings. Run `az login` first, then:
-#   NAME=twiggy-genie-abc OPENROUTER_API_KEY=... bash scripts/azure.sh
+#   NAME=twiggy-genie-abc AI_URL=https://... AI_KEY=... bash scripts/azure.sh
 # Later versions are deployed by .github/workflows/ci.yml, or by hand:
 #   az webapp deploy -g twiggy -n $NAME --src-path app.zip --type zip
 set -euo pipefail
 : "${NAME:?Choose a name that is unique in all of Azure}"
+: "${AI_URL:?The address of the model API, ending in /v1}" "${AI_KEY:?Its key}"
 GROUP=${GROUP:-twiggy} REGION=${REGION:-centralindia} DATABASE=$NAME-db
 OWNER_PASSWORD=$(openssl rand -hex 16) APP_PASSWORD=$(openssl rand -hex 16)
 export MSYS_NO_PATHCONV=1   # Git Bash on Windows would rewrite arguments that start with a slash
@@ -12,7 +13,7 @@ export MSYS_NO_PATHCONV=1   # Git Bash on Windows would rewrite arguments that s
 echo "1/4 Database (about five minutes)"
 az group create -n "$GROUP" -l "$REGION" -o none
 az postgres flexible-server create -g "$GROUP" -n "$DATABASE" -l "$REGION" --version 18 \
-  --tier Burstable --sku-name Standard_B1ms --storage-size 32 \
+  --tier Burstable --sku-name Standard_B1ms --storage-size 32 --storage-auto-grow Disabled \
   --admin-user owner_login --admin-password "$OWNER_PASSWORD" --public-access None --yes -o none
 az postgres flexible-server db create -g "$GROUP" -s "$DATABASE" -n twiggy -o none
 # 0.0.0.0 means "from inside Azure". The password and TLS protect it.
@@ -37,7 +38,7 @@ az webapp log config -g "$GROUP" -n "$NAME" --docker-container-logging filesyste
 echo "4/4 Settings"
 SITE=https://$(az webapp show -g "$GROUP" -n "$NAME" --query defaultHostName -o tsv)
 az webapp config appsettings set -g "$GROUP" -n "$NAME" -o none --settings \
-  APP_URL="$SITE" BETTER_AUTH_SECRET="$(openssl rand -hex 32)" OPENROUTER_API_KEY="${OPENROUTER_API_KEY:-}" \
+  APP_URL="$SITE" BETTER_AUTH_SECRET="$(openssl rand -hex 32)" AI_URL="$AI_URL" AI_KEY="$AI_KEY" \
   DATABASE_URL="postgres://genie_app:$APP_PASSWORD@$SERVER" \
   NODE_OPTIONS=--max-old-space-size=512 WEBSITES_CONTAINER_STOP_TIME_LIMIT=30
 echo "Ready for the first version: $SITE"

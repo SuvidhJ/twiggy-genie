@@ -94,6 +94,8 @@ suite('ordering', () => {
     const looking = await newChat();
     await looking.say('show me dosas', [search], 'There are two. Nothing is added yet.');
     assert.equal(looking.backup.prompts.length, 0);
+    const early = await looking.say('show me dosas, do not add anything yet', [add('D0001')], 'Here they are.');
+    assert.deepEqual([early.tools, await cart(looking)], [['NOT_RUN'], []]);
   });
 
   test('"do kar do" makes it two, without the model', async () => {

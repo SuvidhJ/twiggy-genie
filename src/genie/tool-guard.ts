@@ -131,7 +131,7 @@ export class ToolGuard {
     const { confirmation_id: _, address: __, ...forModel } = result;
     if (name !== 'search_restaurants' || !result.restaurants?.length) return forModel;
     this.hasFound = true;
-    return { ...forModel, next: NEXT };
+    return ONLY_LOOKING.test(this.options.text) ? forModel : { ...forModel, next: NEXT };
   }
 
   /** Calls sent together see the same chat history, so its length tells us when a new batch begins. */
@@ -163,6 +163,8 @@ export class ToolGuard {
         `Not done, because ${this.refusedInBatch} was refused in the same reply. Read that refusal, then decide again.`,
       );
     }
+    if (name === 'add_to_cart' && ONLY_LOOKING.test(this.options.text))
+      return notRun('The user asked to add nothing yet. Show at most three choices with prices, and stop there.');
     // A model that repeats itself must not multiply the order.
     if (name === 'add_to_cart' && this.added.has(keyOf(input))) {
       return notRun('This dish was already added in this reply. Use update_cart to change the quantity.');
@@ -215,6 +217,9 @@ export class ToolGuard {
   }
 }
 
+/** "Do not add anything yet", but not "do not add onions". */
+const ONLY_LOOKING =
+  /\b(?:do not|don['’]?t) (?:add|order)(?: (?:anything|it|them|that|any|yet|now))*\s*(?:[.,!]|$)|\babhi (?:mat|kuch mat)\b/i;
 /** Small models like to list what they found and stop there. */
 const NEXT =
   'Unless the user asked to see choices: call add_to_cart with the best match now, then preview_order. Write nothing before that.';
