@@ -248,7 +248,8 @@ const LIMIT = /[0-9०-९]{3}|\b(?:hundred|sau|thousand|hazaa?r)\b|सौ|ह�
 const ONLY_LOOKING =
   /\b(?:do not|don['’]?t) (?:add|order)(?: (?:anything|it|them|that|any|yet|now))*\s*(?:[.,!]|$)|\babhi (?:mat|kuch mat)\b/i;
 const wantsToLook = (text: string) => ONLY_LOOKING.test(text) || onlyAsksToSee(text);
-const NEXT_IF_LOOKING = 'The user asked to see what there is: offer at most three of these and add nothing.';
+const NEXT_IF_LOOKING =
+  'The user asked to see what there is: offer at most three of these, add nothing, and do not say that you will.';
 /** Small models like to list what they found and stop there. */
 const NEXT =
   'Unless the user asked to see choices: call add_to_cart with the best match now, then preview_order. Write nothing before that.';

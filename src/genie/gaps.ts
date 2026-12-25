@@ -84,3 +84,9 @@ export async function namesOtherDishes(reply: string, inOrder: string[]) {
     inOrder.some(name => !text.includes(plainName(name))) && (await allDishNames()).some(name => text.includes(name))
   );
 }
+
+/** "Your cart now has two, total ₹544", and the order is ₹272. */
+export const namesAnotherTotal = (reply: string, total: number) =>
+  [...reply.matchAll(/\btotal\w*\b[^₹.\d]{0,20}₹\s?(\d[\d,]*)/gi)].some(
+    ([, amount]) => Number(amount!.replaceAll(',', '')) !== total,
+  );

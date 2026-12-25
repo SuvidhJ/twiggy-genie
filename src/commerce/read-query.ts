@@ -1,5 +1,6 @@
 // Reads loose search text, such as "nothing spicy under 300, no peanuts", into dish words and filters.
 // It is a safety net: assistants should use the filter fields. What it finds can only narrow a search.
+import type { Sort } from './dish-search.ts';
 import { menuWordFor, joinAndSplit, type Vocabulary } from './spelling.ts';
 import { ALLERGEN_WORDS, CITY_NAMES, COMMON_MENU_WORDS, FROM_HINDI, TALK } from './words.ts';
 
@@ -62,6 +63,13 @@ export function readQuery(text: string, vocabulary: Vocabulary): Reading {
     },
     unknown: found.unknown,
   };
+}
+
+/** "The cheapest dosa", "sabse sasta", "jaldi". */
+export function sortIn(text: string): Sort | null {
+  if (/\b(?:cheap\w*|lowest price|least expensive|price|sast[aei])\b|सस्त/i.test(text)) return 'cheapest';
+  if (/\b(?:fast\w*|quick\w*|soonest|earliest|eta|jaldi)\b|जल्दी/i.test(text)) return 'fastest';
+  return null;
 }
 
 /** Lower case, Hindi digits and words turned into English ones, "1,500" into "1500". */

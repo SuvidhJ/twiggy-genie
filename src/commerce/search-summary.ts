@@ -1,5 +1,5 @@
 // Says in plain words what a search found, what it hid, and what the assistant should do about it.
-import type { Counts, FoundDish } from './dish-search.ts';
+import type { Counts, FoundDish, Sort } from './dish-search.ts';
 import type { Reading } from './read-query.ts';
 import type { ClosestMiss } from './search.ts';
 import type { Shopper } from './shopper.ts';
@@ -17,6 +17,7 @@ type Outcome = {
   diet: string;
   instead: FoundDish[];
   avoid: string[];
+  sort: Sort | null;
   nothingWeSell: boolean;
   understoodSomething: boolean;
   cityInText?: string;
@@ -34,6 +35,7 @@ export function summarise(o: Outcome): string {
       `Only ${shopper.city} was searched, the user's city. ${o.cityInText} cannot be delivered to this address.`,
     ],
     [true, headline(o, asked)],
+    [o.sort && o.matching.length, `They are sorted with the ${o.sort} first.`],
     [
       counts.allergen,
       `${counts.allergen} are hidden because they contain an allergen this user avoids (${o.avoid.join(', ')}).`,

@@ -59,6 +59,7 @@ export const TOOLS: Record<ToolName, Tool> = {
         'Dish or cuisine words the user does not want, for example paneer. For an allergy use avoid_allergen',
         ['excluded', 'exclude_words', 'not'],
       ),
+      sort: text('cheapest or fastest. Without it the best rated come first', ['sort_by', 'sortBy', 'order_by']),
       limit: number('Most dishes to return, up to 20'),
     },
     run: async (user, { args, unknown }) => {

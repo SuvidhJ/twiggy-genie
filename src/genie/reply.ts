@@ -28,7 +28,15 @@ import {
   waitingCard,
 } from './chat-store.ts';
 import { addWhatItSaid, meantToAdd, refuses, saidToBeRemoved } from './follow-through.ts';
-import { allergyWithoutLabel, cannotLeaveOut, foodsNotSold, namesOtherDishes, saysItCannot, saysNoTo } from './gaps.ts';
+import {
+  allergyWithoutLabel,
+  cannotLeaveOut,
+  foodsNotSold,
+  namesAnotherTotal,
+  namesOtherDishes,
+  saysItCannot,
+  saysNoTo,
+} from './gaps.ts';
 import { confirmOrder, confirmParts } from './confirm.ts';
 import { mayUseModel } from './daily-limit.ts';
 import { factsFor, isOnItsWay } from './facts.ts';
@@ -513,6 +521,7 @@ async function closingLines(turn: Turn, reply: Closing) {
     if (card) {
       const isMisnamed =
         reply.nameDishes ||
+        namesAnotherTotal(reply.said ?? '', card.total) ||
         (await namesOtherDishes(
           reply.said ?? '',
           card.items.map(({ name }) => name),
@@ -533,11 +542,23 @@ async function previewForModel(turn: Turn) {
   show(turn, 'data-confirm', await waitingCard(turn.chatId));
 }
 
+/** "Do idli" is "two idlis". Models read this "do" as English. */
+async function hindiPortions(text: string) {
+  const vocabulary = await menuVocabulary();
+  const counts = [...text.matchAll(/\b(ek|do|teen|chaa?r|paanch)(?: plates?)? (\p{L}+)/giu)].filter(
+    ([, , word]) => readQuery(word!, vocabulary).terms.length,
+  );
+  if (!counts.length) return '';
+  const said = counts.map(([words, number]) => `"${words}" means ${HINDI_NUMBERS[number!.toLowerCase()]} portions`);
+  return `note: ${said.join('; ')}`;
+}
+
 async function contextFor(turn: Turn, cart: any, order: Record<string, any>, note: string) {
   const shown = dishesLastShown(turn.past);
   const language = turn.hindi ? 'Hindi, in Devanagari' : 'English, or Hinglish if the user writes Hinglish';
   const facts = `${await factsFor(turn.userId, cart, order, shown)}\nreply in: ${language}`;
-  if (note) return `${facts}\n${note}`;
+  const portions = await hindiPortions(turn.text);
+  if (note || portions) return [facts, portions, note].filter(Boolean).join('\n');
   const unclear = await shouldAsk(turn.text, {
     inCart: cart?.items.length ?? 0,
     shown: shown.length,

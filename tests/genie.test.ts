@@ -111,6 +111,20 @@ suite('ordering', () => {
     }
   });
 
+  test('"do idli" is told to the model as two portions', async () => {
+    const chat = await newChat();
+    await chat.say('do idli sambar aur jaldi', 'Which one?');
+    assert.match(chat.main.prompts.at(-1).prompt[0].content, /"do idli" means 2 portions/);
+    await chat.say('do you have idli?', 'Yes.');
+    assert.doesNotMatch(chat.main.prompts.at(-1).prompt[0].content, /means 2 portions/);
+  });
+
+  test('a wrong total in the words brings the right order, by name', async () => {
+    const chat = await newChat();
+    const reply = await chat.say('dosa', [add('D0001'), preview], '2 x Mysore Masala Dosa, total ₹686.');
+    assert.match(reply.text, /This order is 1 × Mysore Masala Dosa[^,]*, ₹343/);
+  });
+
   test('after an add, the model is told what else is in the cart', async () => {
     const chat = await newChat();
     const result = () => JSON.stringify(chat.main.prompts.at(-1).prompt.at(-1).content[0].output);

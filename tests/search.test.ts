@@ -210,6 +210,24 @@ test("menus split safe and blocked dishes correctly, and never contain the resta
   await assert.rejects(getMenu(await makePerson(), 'R999'), { code: 'NOT_FOUND' });
 });
 
+test('the cheapest and the fastest come first when asked for', async () => {
+  const id = await makePerson({ diet: 'nonveg', allergens: [], city: 'Bengaluru', budget: 2000 });
+  const first = async (input: object) => {
+    const { restaurants: found, summary, total_matches } = await searchRestaurants(id, { limit: 1, ...input });
+    return { dish: found[0]?.dishes[0], summary, total_matches };
+  };
+  const dosas = dishes.filter(d => /dosa/i.test(d.name) && place(d.id).city === 'Bengaluru' && place(d.id).is_open);
+  const cheapest = Math.min(...dosas.map(dish => dish.price));
+  for (const input of [{ query: 'cheapest dosa' }, { query: 'sabse sasta dosa' }, { query: 'dosa', sort: 'price' }])
+    assert.equal((await first(input)).dish!.price, cheapest, JSON.stringify(input));
+
+  const { dish, summary } = await first({ sort: 'fastest' });
+  assert.match(summary, /fastest first/);
+  const faster = await first({ max_eta_minutes: dish!.eta_minutes - 1 });
+  assert.equal(faster.total_matches, 0, 'nothing is faster');
+  assert.doesNotMatch((await first({ query: 'dosa' })).summary, /sorted/);
+});
+
 test('a word that no menu knows is reported, with what to do', async () => {
   const { summary } = await searchRestaurants(await makePerson(), { query: 'chocolate cake' });
   assert.match(summary, /not used: cake\. If that is part of the dish they asked for, first tell them/);

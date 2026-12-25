@@ -20,8 +20,11 @@ export type Criteria = {
   restaurant_id: string | null;
   /** The user's usual budget. Dearer dishes are shown only when nothing else matches. */
   budget: number | null;
+  /** null: the best rated first. */
+  sort: Sort | null;
   limit: number;
 };
+export type Sort = 'cheapest' | 'fastest';
 
 export type FoundDish = {
   id: string;
@@ -45,7 +48,7 @@ const SEARCH = `
 with wanted as (
   select * from jsonb_to_record($1) as w(city text, diet text, avoid text[], lat float8, lng float8,
     terms text[], exclude text[], max_price int, min_spice int, max_spice int, max_eta_minutes int, min_rating numeric,
-    veg_only boolean, cuisine text, restaurant_id text, budget int, "limit" int)
+    veg_only boolean, cuisine text, restaurant_id text, budget int, sort text, "limit" int)
 ),
 candidates as (
   select d.id, d.name, d.price, d.spice_level, d.veg_type, d.allergens, d.rating,
@@ -83,7 +86,8 @@ counts as (
 ),
 shown as (
   select j.*, row_number() over (
-    order by j.missing, j.over_budget, case when j.over_budget then j.price end, j.rating desc, j.eta, j.id) as position
+    order by j.missing, j.over_budget, case when j.over_budget then j.price end,
+      case w.sort when 'cheapest' then j.price when 'fastest' then j.eta end, j.rating desc, j.eta, j.id) as position
   from judged j cross join wanted w cross join counts n
   where j.fits
     and (j.missing = 0 or j.missing < cardinality(w.terms))

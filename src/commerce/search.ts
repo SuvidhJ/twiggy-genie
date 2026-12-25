@@ -4,13 +4,13 @@ import { tidyWord } from './allergens.ts';
 import { type Counts, type Criteria, type FoundDish, searchDishes } from './dish-search.ts';
 import { Refusal } from './errors.ts';
 import { findPlace } from './find-place.ts';
-import { type Limits, readQuery, type Understood } from './read-query.ts';
+import { type Limits, readQuery, sortIn, type Understood } from './read-query.ts';
 import { type Shopper, loadShopper } from './shopper.ts';
 import { type Vocabulary, vocabularyOf } from './spelling.ts';
 import { summarise } from './search-summary.ts';
 import { CUISINES } from './words.ts';
 
-export type SearchInput = Limits & { query?: string; exclude?: string[]; limit?: number };
+export type SearchInput = Limits & { query?: string; exclude?: string[]; sort?: string; limit?: number };
 
 let vocabulary: Promise<Vocabulary> | undefined;
 /** The catalogue does not change while the app runs, so its words are read once. */
@@ -57,6 +57,7 @@ export async function searchRestaurants(userId: string, input: SearchInput) {
     veg_only: limits.veg_only ?? false,
     cuisine: limits.cuisine ?? null,
     restaurant_id: place?.id ?? null,
+    sort: sortIn(input.sort ?? '') ?? sortIn(text),
     limit: Math.floor(input.limit ?? 10),
   };
 
@@ -83,6 +84,7 @@ export async function searchRestaurants(userId: string, input: SearchInput) {
       instead,
       avoid: criteria.avoid,
       diet: criteria.diet,
+      sort: criteria.sort,
       nothingWeSell,
       understoodSomething,
       cityInText,
@@ -100,6 +102,7 @@ export async function searchRestaurants(userId: string, input: SearchInput) {
       avoid: criteria.avoid,
       ...withoutQuery(input),
       ...limits,
+      ...(criteria.sort && { sort: criteria.sort }),
     },
     ...(understoodSomething && { understood_from_text: { ...understood, ...(place && { restaurant: place.name }) } }),
   };
@@ -112,7 +115,7 @@ function readCuisine(sent = '') {
 }
 
 const NO_MATCHES: Counts = { matches: 0, over_budget: 0, allergen: 0, diet: 0, closed: 0 };
-const withoutQuery = ({ query: _, cuisine: __, ...rest }: SearchInput) => rest;
+const withoutQuery = ({ query: _, cuisine: __, sort: ___, ...rest }: SearchInput) => rest;
 
 /** Joins the filters sent with the ones read from the text. For price and time the lower limit wins. */
 function tighten(sent: Limits, read: Understood): Limits {
