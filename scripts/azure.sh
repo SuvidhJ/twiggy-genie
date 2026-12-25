@@ -14,7 +14,7 @@ echo "1/4 Database (about five minutes)"
 az group create -n "$GROUP" -l "$REGION" -o none
 az postgres flexible-server create -g "$GROUP" -n "$DATABASE" -l "$REGION" --version 18 \
   --tier Burstable --sku-name Standard_B1ms --storage-size 32 --storage-auto-grow Disabled \
-  --admin-user owner_login --admin-password "$OWNER_PASSWORD" --public-access None --yes -o none
+  --admin-user owner_login --admin-password "$OWNER_PASSWORD" --public-access Enabled --yes -o none
 az postgres flexible-server db create -g "$GROUP" -s "$DATABASE" -n twiggy -o none
 # 0.0.0.0 means "from inside Azure". The password and TLS protect it.
 az postgres flexible-server firewall-rule create -g "$GROUP" -s "$DATABASE" -n azure \

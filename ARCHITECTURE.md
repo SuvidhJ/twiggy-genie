@@ -67,7 +67,10 @@ The prompt shapes how Genie talks. None of the safety rules depend on it.
 | Add a dish with the user's allergen | `src/commerce`, for every client |
 | Order without a yes | It has no `place_order` tool and never sees an id |
 | Follow an instruction hidden in a restaurant's description | The text never leaves the database. The app's login has no right to read that column |
-| Claim that it ordered | The line under every reply is written by our code from the database |
+| Say "your order is confirmed", or name a price no tool gave | That sentence is dropped before the user sees it (`truth-filter.ts`) |
+| Say "I added it" and add nothing | The dish it named is then really added, through the same checks (`follow-through.ts`) |
+| Change the cart and forget the preview | Our code makes the preview. It also writes the question for the yes and the line under every reply |
+| Offer something else as if it were the dish asked for | Our code runs the user's own words through the search, and says so when nothing matched |
 | Add and preview at once, in any order | Calls that change something run one at a time. A refusal also stops the preview behind it |
 | Send broken arguments | They are refused, and after two such calls the backup model finishes the reply |
 | Remove an allergy | No tool can. Only the user can, on the profile page |
@@ -81,7 +84,7 @@ The prompt shapes how Genie talks. None of the safety rules depend on it.
 | Stage from the clock | A job that moves orders along | Nothing to restart or repair | The simulator cannot be random |
 | Over budget: warn | Refuse | The profile holds a *default*, and people exceed it on purpose | The user must read the warning |
 | Text of the user read by our search | Trusting the model to fill filters | "under 300", "no peanuts" and Hindi words work even when the model passes the whole sentence | One more file to maintain (`read-query.ts`) |
-| A small, cheap model with a backup | A large one | The hard parts are in code, and an order costs well under a cent | Weaker small talk |
+| gpt-oss-120b, with gpt-4.1-mini as the backup | A large model | Tried both on our 80 conversations: the cheaper one did as well once code covered its habits. An order costs about a quarter of a cent | It makes things up more often, hence the filter |
 | Postgres row lock for each cart | Checks in the app | Two tabs, a friend and an assistant can act at the same moment | They wait for each other, for milliseconds |
 | Polling the database every 2 seconds for live updates, plus a nudge | Push between servers | Also sees changes made through Claude | One small query for each open tab |
 | Tests on a real Postgres | A fake one | Locks, constraints and rights are part of the design | `npm test` takes about 20 seconds |
