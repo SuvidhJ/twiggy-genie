@@ -9,6 +9,8 @@
   "scripts": {
     "db": "node scripts/dev-db.ts",
     "test": "node scripts/test.ts",
+    "eval": "node evals/run.ts",
+    "no-ai": "node evals/no-ai.ts",
     "typecheck": "tsc --noEmit",
     "dev": "next dev",
     "build": "next build",
