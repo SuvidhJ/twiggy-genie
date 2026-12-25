@@ -59,6 +59,10 @@ suite('ordering', () => {
   });
 
   test('the Confirm button, tapped five times together with a typed yes', async () => {
+    // Several rounds: the faults this once found needed an unlucky order of events.
+    for (let round = 0; round < 8; round++) await tapAndType();
+  });
+  async function tapAndType() {
     const chat = await newChat();
     const { confirm } = await chat.say('dosa', [add('D0001'), preview], 'Order it?');
     const taps = await Promise.all([...Array(5)].map(() => chat.confirm(confirm!.confirmation_id)).concat(chat.say('yes', 'Hm?') as any));
@@ -66,7 +70,8 @@ suite('ordering', () => {
     assert.equal(await orders(chat), 1);
     const { messages } = await chat.load();
     assert.equal(messages.flatMap((message: any) => message.parts).filter((part: any) => part.type === 'data-order').length, 1);
-  });
+    assert.doesNotMatch(JSON.stringify(messages.at(-1)), /Cart is empty · Not ordered yet/);
+  }
 
   test('the buttons are still there after a reload', async () => {
     const chat = await newChat();

@@ -54,10 +54,16 @@ export function modelTrouble(why: Trouble, cart: Cart | null, cartChanged: boole
   return `${what} ${now}${why === 'limit' ? '' : ' Try again?'}`;
 }
 
-/** The true state after every reply. */
-export function statusLine(cart: Cart | null) {
+const ON_ITS_WAY: Record<string, string> = {
+  PLACED: 'placed', ACCEPTED: 'accepted', PREPARING: 'being cooked', OUT_FOR_DELIVERY: 'on the way',
+};
+
+/** The true state after every reply. `order` is the newest one. */
+export function statusLine(cart: Cart | null, order: { status?: string }) {
   const count = cart?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0;
-  return count ? `Cart: ${count} item${count > 1 ? 's' : ''}, ${rupees(cart!.total)} · Not ordered yet` : 'Cart is empty · Not ordered yet';
+  if (count) return `Cart: ${count} item${count > 1 ? 's' : ''}, ${rupees(cart!.total)} · Not ordered yet`;
+  const progress = ON_ITS_WAY[order.status ?? ''];
+  return `Cart is empty · ${progress ? `Your last order is ${progress}` : 'Not ordered yet'}`;
 }
 export const placedLine = (total: number, minutes: number) => `Order placed · ${rupees(total)} · arriving in ${minutes} min`;
 

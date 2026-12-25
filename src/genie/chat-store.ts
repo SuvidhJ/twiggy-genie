@@ -24,15 +24,24 @@ export async function startReply(chatId: string, userId: string, message: GenieM
 export const stayBusy = (chatId: string) =>
   db.query(`update chats set busy_until = now() + ${BUSY_FOR} where id = $1`, [chatId]).catch(() => {});
 
-export const finishReply = (chatId: string, reply: GenieMessage | null) => db.query(`
-  update chats set messages = messages || $2::jsonb, busy_until = null, updated_at = now() where id = $1`,
-[chatId, JSON.stringify(reply ? [reply] : [])]);
+/** Matches a chat that already shows this order. A tap and a typed "yes" can arrive together, and the order is told once. */
+const showing = (orderId?: string) => orderId ? JSON.stringify([{ parts: [{ type: 'data-order', data: { order_id: orderId } }] }]) : null;
 
-/** Adds the outcome of a tapped Confirm. An order already told in this chat, by a typed "yes" or an earlier tap, is not told twice. */
+/** Saves the reply and frees the chat. */
+export function finishReply(chatId: string, reply: GenieMessage | null) {
+  const order = reply?.parts.find(part => part.type === 'data-order');
+  const withoutOrder = { ...reply, parts: reply?.parts.filter(part => part !== order) };
+  return db.query(`
+    update chats set messages = messages || case when messages @> $4::jsonb then $3::jsonb else $2::jsonb end,
+      busy_until = null, updated_at = now() where id = $1`,
+  [chatId, JSON.stringify(reply ? [reply] : []), JSON.stringify(reply ? [withoutOrder] : []), showing(order?.data.order_id)]);
+}
+
+/** Adds the outcome of a tapped Confirm. */
 export const addOutcome = (chatId: string, userId: string, message: GenieMessage, orderId?: string) => db.query(`
   update chats set messages = messages || $3::jsonb, updated_at = now()
-  where id = $1 and user_id = $2 and not ($4::jsonb is not null and messages @> $4::jsonb)`,
-[chatId, userId, JSON.stringify([message]), orderId ? JSON.stringify([{ parts: [{ type: 'data-order', data: { order_id: orderId } }] }]) : null]);
+  where id = $1 and user_id = $2 and not coalesce(messages @> $4::jsonb, false)`,
+[chatId, userId, JSON.stringify([message]), showing(orderId)]);
 
 // ---------- Loading
 

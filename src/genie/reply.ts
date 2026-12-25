@@ -104,7 +104,10 @@ function say({ writer }: Turn, text: string) {
 /** Buttons go to the page only. After a reload they come from the database. */
 const show = ({ writer }: Turn, type: 'data-confirm' | 'data-ask', data: any) => writer.write({ type, data, transient: true });
 const readCart = ({ call }: Turn) => call('view_cart').then(cart => cart.code ? null : cart as any, () => null);
-const showStatus = async (turn: Turn) => turn.writer.write({ type: 'data-status', data: statusLine(await readCart(turn)) });
+async function showStatus(turn: Turn) {
+  const [cart, order] = await Promise.all([readCart(turn), turn.call('track_order').catch(() => ({}))]);
+  turn.writer.write({ type: 'data-status', data: statusLine(cart, order) });
+}
 
 // ---------- Steps 1 and 2: allergies
 
