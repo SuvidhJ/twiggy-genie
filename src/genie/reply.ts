@@ -309,6 +309,7 @@ async function askModel(
   const guard = new ToolGuard({
     chatId,
     text: turn.text,
+    allText: turn.history.flatMap(message => (message.role === 'user' ? [userText([message])] : [])).join('\n'),
     call,
     isStopped: turn.isStopped,
     onPreview: async () => show(turn, 'data-confirm', await waitingCard(chatId)),

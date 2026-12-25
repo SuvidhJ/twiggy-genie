@@ -16,7 +16,7 @@ export async function factsFor(userId: string, cart: Cart, latestOrder: Record<s
   );
   return [
     `time: ${timeInIndia()} IST | city: ${shopper.city}`,
-    `profile: ${shopper.diet}; avoid ${avoids.join(', ') || 'nothing'}; usual budget ${shopper.budget ?? 'not set'}`,
+    `profile: ${shopper.diet}; avoid ${avoids.join(', ') || 'nothing'}; usual budget ${shopper.budget ? `${shopper.budget} (a hint, not a limit)` : 'not set'}`,
     `cart: ${items.length ? `${cart!.restaurant.name}: ${items.join(', ')} | total ₹${cart!.total}` : 'empty'}`,
     'preview: none waiting',
     isOnItsWay(latestOrder)

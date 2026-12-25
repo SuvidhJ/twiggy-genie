@@ -34,6 +34,8 @@ type Options = {
   chatId: string;
   /** The user's message that this reply answers. */
   text: string;
+  /** Everything the user has written in this chat. */
+  allText: string;
   call: CallTool;
   /** The user pressed Stop. */
   isStopped: () => boolean;
@@ -102,6 +104,9 @@ export class ToolGuard {
         message: 'Nothing was done: the inputs were empty or unreadable. Send them again as JSON.',
       };
     }
+    const isOwnLimit =
+      name === 'search_restaurants' && input.max_price !== undefined && !LIMIT.test(this.options.allText);
+    if (isOwnLimit) input = { ...input, max_price: undefined };
     if (name === 'suggest_swaps') input = { ...input, exclude: this.unwantedIn(input.exclude) };
     const stop =
       this.reasonNotToRun(name, input) ??
@@ -131,6 +136,8 @@ export class ToolGuard {
     const { confirmation_id: _, address: __, ...forModel } = result;
     if (name !== 'search_restaurants' || !result.restaurants?.length) return forModel;
     this.hasFound = true;
+    if (isOwnLimit)
+      forModel.summary += ' max_price was not used: the user named no limit, and their usual budget is only a hint.';
     return ONLY_LOOKING.test(this.options.text) ? forModel : { ...forModel, next: NEXT };
   }
 
@@ -217,6 +224,11 @@ export class ToolGuard {
   }
 }
 
+/**
+ * A price the user could have meant. Without one, a price limit is the model's own idea, mostly from the usual budget,
+ * and hides dishes the user may well want: going over that budget brings a warning, not a refusal.
+ */
+const LIMIT = /[0-9०-९]{3}|\b(?:hundred|sau|thousand|hazaa?r)\b|सौ|हज़ार|हजार/i;
 /** "Do not add anything yet", but not "do not add onions". */
 const ONLY_LOOKING =
   /\b(?:do not|don['’]?t) (?:add|order)(?: (?:anything|it|them|that|any|yet|now))*\s*(?:[.,!]|$)|\babhi (?:mat|kuch mat)\b/i;

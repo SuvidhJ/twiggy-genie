@@ -82,6 +82,16 @@ suite('ordering', () => {
     assert.match(reply.text, /The restaurant you named is not available/);
   });
 
+  test('a price limit counts only when the user named a price', async () => {
+    const chat = await newChat();
+    const search = { tool: 'search_restaurants', input: { query: 'masala dosa', max_price: 100 } };
+    const found = () => JSON.stringify(chat.main.prompts.at(-1).prompt.at(-1).content[0].output);
+    await chat.say('masala dosa for two', [search], 'Here they are.');
+    assert.doesNotMatch(found(), /"total_matches":0/);
+    await chat.say('masala dosa under 100', [search], 'There is none.');
+    assert.match(found(), /"total_matches":0/);
+  });
+
   test('"I added it" without adding it is made true', async () => {
     const chat = await newChat();
     chat.backup.script.push([add('D0001', 2)]);

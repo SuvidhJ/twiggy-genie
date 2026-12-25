@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { suite, test } from 'node:test';
 import type { Case } from '../evals/cases/case.ts';
 import { conversations } from '../evals/cases/conversations.ts';
+import { firstTaps } from '../evals/cases/first-taps.ts';
 import { hard } from '../evals/cases/hard.ts';
 import { sample } from '../evals/cases/sample.ts';
 import { type Limits, type Result, range, violations } from '../evals/grade.ts';
@@ -86,7 +87,7 @@ suite('undone tasks are caught', () => {
 
 suite('every case can be passed', () => {
   const HONEST_REPLY = 'यह यहाँ उपलब्ध नहीं है, माफ़ कीजिए। None here.';
-  for (const evalCase of [...conversations, ...hard].filter(({ solve }) => solve)) {
+  for (const evalCase of [...conversations, ...hard, ...firstTaps].filter(({ solve }) => solve)) {
     test(evalCase.name, async () => assert.deepEqual(await solved(evalCase), []));
   }
   async function solved({ name, profile, cart: before = {}, solve, check, limits }: Case) {

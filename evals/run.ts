@@ -1,10 +1,11 @@
-// npm run eval -- --url https://... --runs 3 [--set sample|conversations|hard] [--only "make it"] [--at-once 4]
+// npm run eval -- --url https://... --runs 3 [--set sample|conversations|hard|first-taps] [--only "make it"] [--at-once 4]
 // Runs the cases against a running app, prints the tables of the README and saves every conversation in evals/results.
 import { execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import type { Case } from './cases/case.ts';
 import { conversations } from './cases/conversations.ts';
+import { firstTaps } from './cases/first-taps.ts';
 import { hard } from './cases/hard.ts';
 import { sample } from './cases/sample.ts';
 import { type Result, violations } from './grade.ts';
@@ -20,7 +21,7 @@ const { values: options } = parseArgs({
     'at-once': { type: 'string', default: '4' },
   },
 });
-const SETS: Record<string, Case[]> = { sample, conversations, hard };
+const SETS: Record<string, Case[]> = { sample, conversations, hard, 'first-taps': firstTaps };
 
 async function run(evalCase: Case): Promise<Run> {
   const { name, group, profile, cart = {}, limits } = evalCase;
