@@ -44,3 +44,24 @@ export async function transaction<T>(work: (tx: Queryable) => Promise<T>): Promi
     client.release(broken);
   }
 }
+
+// ---------- When Postgres restarts or the network drops
+
+const LOST = new Set(['57P01', '57P02', '57P03', '08000', '08003', '08006', 'ECONNRESET', 'ECONNREFUSED', 'EPIPE', 'ETIMEDOUT']);
+
+function isConnectionLost(error: any): boolean {
+  if (!error) return false;
+  return LOST.has(error.code) || /connection terminated|timeout exceeded when trying to connect/i.test(error.message ?? '')
+    || isConnectionLost(error.cause);
+}
+
+/** Only for work that is safe to do twice. */
+export async function retryOnce<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    if (!isConnectionLost(error)) throw error;
+    await new Promise(resolve => setTimeout(resolve, 200));
+    return work();
+  }
+}

@@ -13,7 +13,7 @@ const MEANS: Record<string, string[]> = {
 };
 const LOOKUP = new Map(Object.entries(MEANS));
 
-export const tidyWord = (text: string) => text.trim().toLowerCase().replace(/[\s_-]+/g, ' ');
+export const tidyWord = (text: string) => text.toLowerCase().replace(/[\s_\0-]+/g, ' ').trim();
 
 /** "Peanuts" is peanut, "nuts" is peanut and tree_nut. Undefined when our labels do not cover it. */
 export function allergensMeantBy(text: string): string[] | undefined {

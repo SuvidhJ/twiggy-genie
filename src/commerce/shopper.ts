@@ -23,3 +23,17 @@ export async function loadShopper(userId: string, on: Queryable = db): Promise<S
   if (!shopper) throw new Refusal('PROFILE_MISSING');
   return shopper as Shopper;
 }
+
+/** What an assistant may know about the user. The address and map position are left out: no tool needs them. */
+export async function getProfile(userId: string) {
+  const { diet, allergens, avoid, unverified_allergens, city, budget } = await loadShopper(userId);
+  const labelled = avoid.filter(allergen => allergen !== 'fish');
+  const fromChat = labelled.filter(allergen => !allergens.includes(allergen));
+  return {
+    diet,
+    allergens: [...new Set(labelled)].sort(),
+    ...(fromChat.length && { of_which_named_in_chat: [...new Set(fromChat)].sort() }),
+    ...(unverified_allergens.length && { cannot_check: unverified_allergens }),
+    city, budget,
+  };
+}
