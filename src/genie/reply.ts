@@ -14,6 +14,7 @@ import {
 import { ALLERGENS } from '../commerce/allergens.ts';
 import { readQuery } from '../commerce/read-query.ts';
 import { menuVocabulary } from '../commerce/search.ts';
+import { type Answer, readAnswer } from './answer-reader.ts';
 import { shouldAsk } from './ask-hint.ts';
 import { readAllergies } from './allergy-reader.ts';
 import {
@@ -26,7 +27,7 @@ import {
   takeWaiting,
   waitingCard,
 } from './chat-store.ts';
-import { addWhatItSaid, answerTheOrder, meantToAdd, refuses } from './follow-through.ts';
+import { addWhatItSaid, meantToAdd, refuses } from './follow-through.ts';
 import { allergyWithoutLabel, cannotLeaveOut, foodsNotSold, namesOtherDishes, saysItCannot, saysNoTo } from './gaps.ts';
 import { confirmOrder, confirmParts } from './confirm.ts';
 import { mayUseModel } from './daily-limit.ts';
@@ -47,6 +48,7 @@ import {
   nothingOrdered,
   nowAvoiding,
   nowPortions,
+  onlyAfterYes,
   statusLine,
 } from './lines.ts';
 import { nudge } from './live.ts';
@@ -85,6 +87,8 @@ type Turn = Request & {
   writer: Writer;
   call: CallTool;
   isStopped: () => boolean;
+  /** Adds up what every model call of this reply costs. */
+  messageMetadata: ReturnType<typeof countSpending>;
 };
 
 // ---------- Stop
@@ -130,6 +134,7 @@ export function streamReply(request: Request) {
         writer,
         call: connection.call,
         isStopped: () => stop.signal.aborted,
+        messageMetadata: countSpending(),
       };
       // Any message takes the old buttons away.
       show(turn, 'data-confirm', null);
@@ -144,8 +149,15 @@ export function streamReply(request: Request) {
       }
       const wasWithdrawn = preview === 'withdrawn';
       if (wasWithdrawn && (await setPortions(turn))) return closingLines(turn, { needsPreview: true });
+      const answer = wasWithdrawn ? await answerToOrder(turn, stop.signal) : null;
+      if (answer === 'done') return;
       const note = allergyNote || (wasWithdrawn ? NOT_A_YES : '');
-      await askModel(turn, await connection.tools(), { note, wasWithdrawn }, stop.signal);
+      await askModel(
+        turn,
+        await connection.tools(),
+        { note, wasWithdrawn, asks: answer?.kind === 'asks' },
+        stop.signal,
+      );
     },
   });
 }
@@ -268,18 +280,39 @@ const MAKE_IT =
   /^\W*(ek|do|teen|chaa?r|paanch)(?: plates?| portions?)? ka?r(?: do| dena| dijiye| dijiyega| de)?(?: please| bhai| ji| na)*\W*$/i;
 const MAKE_IT_HINDI = /^\s*(एक|दो|तीन|चार|पांच|पाँच)(?: प्लेट)? कर (?:दो|दीजिए|दीजिये|देना)[\s।.!]*$/;
 
+/** What the small reader can settle without the model: other portions, and agreement that is not a plain yes. */
+async function answerToOrder(turn: Turn, signal: AbortSignal): Promise<Answer | 'done' | null> {
+  const items = ((await readCart(turn))?.items ?? []).filter((item: any) => !item.added_by);
+  if (!items.length) return null;
+  const { backup } = turn.models ?? configuredModels();
+  const answer = await readAnswer(turn.text, items, {
+    model: backup,
+    signal,
+    messageMetadata: turn.messageMetadata,
+    write: chunk => turn.writer.write(chunk as any),
+  });
+  if (answer?.kind === 'agrees') say(turn, onlyAfterYes(turn.hindi));
+  else if (answer?.kind !== 'portions' || !(await changePortions(turn, answer.item, answer.quantity))) return answer;
+  await closingLines(turn, { needsPreview: true });
+  return 'done';
+}
+
+async function changePortions(turn: Turn, { dish_id, name }: { dish_id: string; name: string }, quantity: number) {
+  const cart = await turn.call('update_cart', { dish_id, quantity });
+  if (cart.code) return false;
+  turn.writer.write({ type: 'data-step', data: { tool: 'update_cart', outcome: 'done' } });
+  say(turn, nowPortions(quantity, name));
+  nudge(turn.userId);
+  return true;
+}
+
 /** "Do kar do" is "make it two". Models read the first "do" as English, so with one dish in the cart we do it. */
 async function setPortions(turn: Turn): Promise<boolean> {
   const number = (MAKE_IT.exec(turn.text) ?? MAKE_IT_HINDI.exec(turn.text))?.[1]?.toLowerCase() ?? '';
   const quantity = HINDI_NUMBERS[number];
   const items = (await readCart(turn))?.items ?? [];
   if (!quantity || items.length !== 1 || items[0].added_by) return false;
-  const cart = await turn.call('update_cart', { dish_id: items[0].dish_id, quantity });
-  if (cart.code) return false;
-  turn.writer.write({ type: 'data-step', data: { tool: 'update_cart', outcome: 'done' } });
-  say(turn, nowPortions(quantity, items[0].name));
-  nudge(turn.userId);
-  return true;
+  return changePortions(turn, items[0], quantity);
 }
 
 /** After a plain yes or no there is nothing left for the model. Anything else drops the preview. */
@@ -321,10 +354,10 @@ const ADMITS_IT = /\b(?:no|not|none|unavailable|instead|closest)\b|n['’]t\b/i;
 async function askModel(
   turn: Turn,
   tools: Parameters<ToolGuard['wrap']>[0],
-  { note, wasWithdrawn }: { note: string; wasWithdrawn: boolean },
+  { note, wasWithdrawn, asks }: { note: string; wasWithdrawn: boolean; asks: boolean },
   signal: AbortSignal,
 ) {
-  const { chatId, userId, call, writer, hindi } = turn;
+  const { chatId, userId, call, writer, hindi, messageMetadata } = turn;
   const { main, backup } = turn.models ?? configuredModels();
   const [cartBefore, order] = await Promise.all([readCart(turn), turn.call('track_order')]);
   const context = await contextFor(turn, cartBefore, order, note);
@@ -332,6 +365,7 @@ async function askModel(
     chatId,
     text: turn.text,
     allText: turn.history.flatMap(message => (message.role === 'user' ? [userText([message])] : [])).join('\n'),
+    priceInCart: Math.max(0, ...(cartBefore?.items ?? []).map((item: any) => item.price)),
     call,
     isStopped: turn.isStopped,
     onPreview: async () => show(turn, 'data-confirm', await waitingCard(chatId)),
@@ -343,7 +377,6 @@ async function askModel(
     instructions: `${PROMPT}\n\n${context}`,
     messages: await convertToModelMessages(lastTurns(turn.history).map(closeOpenCalls)),
   };
-  const messageMetadata = countSpending();
   const result = streamText({
     ...request,
     model: main,
@@ -393,24 +426,14 @@ async function askModel(
     if (chunk.type === 'text-delta') said += chunk.delta;
     if (chunk.type === 'finish') {
       // Our calls and lines go in before the end mark.
-      const isUnanswered = wasWithdrawn && !guard.hasActed && cartBefore?.items.length > 0;
-      const mayCall = !hasFailed && !turn.isStopped();
-      let hasAnswered = false;
-      const options = { ...request, model: backup, signal, messageMetadata };
-      if (mayCall && isUnanswered) {
-        for await (const extra of answerTheOrder(options, cartBefore.items, turn.text)) {
-          if (extra.type === 'tool-output-available') hasAnswered = true;
-          writer.write(extra as any);
-        }
-      } else if (mayCall && guard.hasFound && !guard.hasTriedToAdd && meantToAdd(said, turn.text)) {
+      if (guard.hasFound && !guard.hasTriedToAdd && !hasFailed && !turn.isStopped() && meantToAdd(said, turn.text)) {
         const messages = [...request.messages, ...(await result.responseMessages)];
-        for await (const extra of addWhatItSaid({ ...options, messages })) writer.write(extra as any);
+        for await (const extra of addWhatItSaid({ ...request, model: backup, messages, signal, messageMetadata }))
+          writer.write(extra as any);
       }
-      // It said the order was placed: then show the real one, unless it may still lack a change they asked for.
-      const isUnchanged =
-        cartBefore?.items.length > 0 &&
-        !guard.hasActed &&
-        (isUnanswered ? IS_QUESTION.test(turn.text) || (hasAnswered && hasClaimedAnOrder) : hasClaimedAnOrder);
+      // A question leaves the order waiting. When the model says that it is placed, the real order is shown.
+      const isStillWanted = wasWithdrawn ? asks || IS_QUESTION.test(turn.text) : hasClaimedAnOrder;
+      const isUnchanged = isStillWanted && !guard.hasActed && cartBefore?.items.length > 0;
       // It refused a dish because of an allergy the user never confirmed: "prawns trigger my asthma. Prawn curry for my
       // friend". That is for the user to answer.
       const { ask } = guard.hasTriedToAdd || !refuses(said) ? { ask: [] } : await readAllergies(turn.text);

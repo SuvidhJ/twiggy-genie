@@ -14,7 +14,18 @@ const isFoodWeLack = (word: string) => NOT_SOLD.has(word) || NOT_SOLD.has(word.r
 export async function foodsNotSold(text: string, searched: Iterable<string>): Promise<string[]> {
   const { unknown } = readQuery(text, await menuVocabulary());
   const inSearch = new Set(searched);
-  return [...new Set(unknown.filter(word => isFoodWeLack(word) || inSearch.has(word)))].slice(0, 3);
+  const missing = new Set(unknown.filter(word => isFoodWeLack(word) || inSearch.has(word)));
+  // Words side by side are one food: "garlic naan".
+  const phrases = [...text.toLowerCase().matchAll(/[\p{L}\p{M}]+(?: [\p{L}\p{M}]+)*/gu)].flatMap(([part]) =>
+    part
+      .split(' ')
+      .map(word => (missing.has(word) ? word : ','))
+      .join(' ')
+      .split(',')
+      .map(phrase => phrase.trim())
+      .filter(Boolean),
+  );
+  return [...new Set(phrases.length ? phrases : missing)].slice(0, 3);
 }
 
 const NAMED_ALLERGY = [
@@ -47,7 +58,9 @@ const CANNOT = /\b(?:cannot|unable|not (?:able|possible|list|label)|no (?:label|
 const inOneSentence = (reply: string, word: string, words: RegExp) =>
   reply.split(/[.!?।\n]+/).some(sentence => words.test(sentence) && sentence.toLowerCase().includes(word));
 /** One sentence of the reply names it and says no. "No peanut listed" does not tell anyone that there is no cake. */
-export const saysNoTo = (reply: string, word: string) => inOneSentence(reply, word, DENIES);
+export const saysNoTo = (reply: string, food: string) =>
+  food.split(' ').some(word => isFoodWeLack(word) && inOneSentence(reply, word, DENIES)) ||
+  inOneSentence(reply, food, DENIES);
 /** "With no onions" is a promise, not a warning, so a "no" is not enough here. */
 export const saysItCannot = (reply: string, word: string) => inOneSentence(reply, word.replace(/s$/, ''), CANNOT);
 
@@ -66,7 +79,7 @@ const allDishNames = () =>
 
 /** The reply speaks of dishes, but leaves out one that is in the order: "I added Rasmalai", and it is a custard. */
 export async function namesOtherDishes(reply: string, inOrder: string[]) {
-  const text = reply.toLowerCase();
+  const text = reply.toLowerCase().replace(/\s+/g, ' '); // models write some spaces as special ones
   return (
     inOrder.some(name => !text.includes(plainName(name))) && (await allDishNames()).some(name => text.includes(name))
   );

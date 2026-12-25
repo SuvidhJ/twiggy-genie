@@ -19,6 +19,7 @@
     "test": "node scripts/test.ts",
     "check": "npm run lint && npm run typecheck && npm test",
     "eval": "node evals/run.ts",
+    "eval:answers": "node --env-file=.env.local evals/answers.ts",
     "no-ai": "node evals/no-ai.ts"
   },
   "dependencies": {

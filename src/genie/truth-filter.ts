@@ -1,4 +1,4 @@
-// Drops what a model made up, before the user reads it: a price that nothing gave it, or an order it never placed.
+// Drops what the user must not read: a price that nothing gave the model, an order it never placed, our own instructions.
 // The text is held back sentence by sentence, so the reply still streams.
 import type { UIMessageChunk } from 'ai';
 
@@ -17,6 +17,9 @@ const CLAIMS_AN_ORDER = new RegExp(
   'i',
 );
 const DENIES = /\b(?:not|no|yet|once|when|until|before|delivered|cancelled)\b|n['’]t\b|नहीं/i;
+/** Our own instructions to the model, repeated to the user. */
+const INTERNAL =
+  /\b(?:end your turn|the app (?:is now asking|asks|itself|shows)|do not ask it yourself|facts block|tool call)\b|\b(?:search_restaurants|get_menu|suggest_swaps|add_to_cart|update_cart|view_cart|preview_order|place_order|track_order|cancel_order|avoid_allergen|replace_cart|max_price)\b|^\W*not done\W*$/i;
 /** Ends of sentences and lines. "Rs. 200" is not an end. */
 const END_OF_SENTENCE = /(?<!\brs)[.!?।]["”*)]*\s+|\n+/gi;
 const PRICE_FIELDS =
@@ -75,12 +78,14 @@ export class KnownPrices {
     [1, ...this.portions].some(portions => [...this.known].some(price => this.known.has(price + sum / portions)));
 }
 
+export type Dropped = 'price' | 'order' | 'internal';
+
 type Options = {
   prices: KnownPrices;
   /** An order is really on its way, so the model may speak of it. */
   hasOrder: boolean;
   /** Said when nothing true is left, and always after a false order. */
-  instead: (why: 'price' | 'order') => string;
+  instead: (why: Dropped) => string;
   onFalseOrder?: () => void;
 };
 
@@ -88,9 +93,10 @@ export function onlyTrue(stream: ReadableStream<UIMessageChunk>, { prices, hasOr
   let openText: string | null = null;
   let held = '';
   let said = '';
-  let dropped: 'price' | 'order' | null = null;
+  let dropped: Dropped | null = null;
 
-  const problemWith = (sentence: string) => {
+  const problemWith = (sentence: string): Dropped | null => {
+    if (INTERNAL.test(sentence)) return 'internal';
     if (!hasOrder && CLAIMS_AN_ORDER.test(sentence) && !DENIES.test(sentence)) return 'order';
     const sums = [...sentence.matchAll(DIFFERENCE)].map(([, sum]) => Number(digits(sum!)));
     if (sums.some(sum => !prices.isDifference(sum))) return 'price';

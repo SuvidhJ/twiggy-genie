@@ -95,7 +95,7 @@ export const COMMON_MENU_WORDS = words('food special regular large combo do and 
 /** Real foods we do not sell. Never "correct" these into something we do. */
 export const NOT_SOLD = words(`
   tikki burger pasta pizza momo momos naan roti rajma poha dhokla lassi kebab kebabs pakora samosa kulfi
-  pancake bread soup toast fries cake juice`);
+  pancake bread soup toast fries chips cake juice`);
 
 /** Ordinary talk. Anything else we do not know is reported back as not understood. */
 export const TALK = words(`

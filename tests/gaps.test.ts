@@ -11,6 +11,8 @@ test('foods that are on no menu', async () => {
   assert.deepEqual(await foodsNotSold('chicken burger', []), ['burger']);
   assert.deepEqual(await foodsNotSold('I want a burger with fries', []), ['burger', 'fries']);
   assert.deepEqual(await foodsNotSold('two chocolate cakes', []), ['cakes']);
+  assert.deepEqual(await foodsNotSold('garlic naan and butter chicken', ['garlic', 'naan']), ['garlic naan']);
+  assert.deepEqual(await foodsNotSold('fish and chips', []), ['chips']);
   assert.deepEqual(await foodsNotSold('something filling, maybe sushi rice', ['sushi']), ['sushi']);
   for (const text of ['masala dosa', 'something filling for a rainy evening', 'on second thought idli instead'])
     assert.deepEqual(await foodsNotSold(text, []), [], text);

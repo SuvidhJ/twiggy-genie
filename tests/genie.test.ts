@@ -72,35 +72,62 @@ suite('ordering', () => {
     await chat.say('dosa', [add('D0001'), preview], 'Here it is.');
     const reply = await chat.say('is it very spicy?', 'It is mild.');
     assert.equal(reply.confirm!.step, 1);
-    chat.backup.script.push([preview]); // the model only talks, so the backup model reads the answer
+    chat.backup.script.push([{ tool: 'agrees' }]); // read by the small call
     assert.equal((await chat.say('yes, switch', 'It is switched.')).confirm!.step, 1);
     assert.match((await chat.say('yes')).text, /Your order is placed/);
     assert.equal(await orders(chat), 1);
   });
 
-  test('an answer to the order that the model passes over is acted on, and never as an order', async () => {
+  test('an answer to the order is read by a small call first, and is never an order', async () => {
     const chat = await newChat();
     await chat.say('dosa', [add('D0001'), preview], 'Here it is.');
-    chat.backup.script.push([{ tool: 'update_cart', input: { dish_id: 'D0001', quantity: 2 } }]);
-    const two = await chat.say('yes but make it two', 'Now it is two.');
-    assert.equal(chat.backup.prompts[0].toolChoice.type, 'required');
-    assert.deepEqual(chat.backup.prompts[0].tools.map((tool: any) => tool.name).toSorted(), [
-      'leave_it',
-      'preview_order',
-      'update_cart',
-    ]);
+    const modelCalls = chat.main.prompts.length;
+    const answer = (kind: string, input?: object) => chat.backup.script.push([{ tool: kind, input }]);
+
+    answer('change_portions', { dish_id: 'D0001', quantity: 2 });
+    const two = await chat.say('yes but make it two');
     assert.equal(two.confirm!.total, 686);
-
-    chat.backup.script.push([preview]);
-    const again = await chat.say('looks right, send it over', 'Placing your order now…');
-    assert.match(again.text, /Nothing is ordered yet/);
-    assert.doesNotMatch(again.text, /Placing/);
+    answer('agrees');
+    const again = await chat.say('looks right, send it over');
+    assert.match(again.text, /only order after a plain yes/);
     assert.equal(again.confirm!.total, 686);
+    assert.equal(chat.main.prompts.length, modelCalls, 'neither needs the large model');
 
-    chat.backup.script.push([{ tool: 'leave_it' }]);
-    const waiting = await chat.say('hold off for a second', 'Sure.');
-    assert.equal(waiting.confirm, null);
+    answer('asks');
+    assert.equal((await chat.say('how hot is that', 'Mild.')).confirm!.total, 686);
+    answer('other');
+    assert.equal((await chat.say('hold off for a second', 'Sure.')).confirm, null);
     assert.equal(await orders(chat), 0);
+  });
+
+  test('a wrong reading of the answer changes nothing', async () => {
+    for (const input of [{ dish_id: 'D9999', quantity: 2 }, { dish_id: 'D0001', quantity: 0 }, { quantity: 'two' }]) {
+      const chat = await newChat();
+      await chat.say('dosa', [add('D0001'), preview], 'Here it is.');
+      chat.backup.script.push([{ tool: 'change_portions', input }]);
+      await chat.say('hmm', 'Yes?');
+      assert.deepEqual(await cart(chat), ['1 x D0001']);
+      assert.equal(await orders(chat), 0);
+    }
+  });
+
+  test('our own instructions never reach the user', async () => {
+    const chat = await newChat();
+    const reply = await chat.say(
+      'the dish of the day',
+      [add(fish.id)],
+      'Not done. The app is now asking the user about fish. End your turn; do not ask it yourself.',
+    );
+    assert.doesNotMatch(reply.text, /End your turn|the app/i);
+  });
+
+  test('"find a cheaper one" is a price limit', async () => {
+    const chat = await newChat();
+    const search = { tool: 'search_restaurants', input: { query: 'masala dosa', max_price: 300 } };
+    await chat.say('dosa', [add('D0001'), preview], 'Here it is.');
+    await chat.say('too pricey, find one that is less', [search], 'There is one.');
+    const found = JSON.stringify(chat.main.prompts.at(-1).prompt.at(-1).content[0].output);
+    assert.doesNotMatch(found, /max_price was not used/);
   });
 
   test('"दो कर दो" is two portions, never a yes', async () => {
@@ -114,7 +141,7 @@ suite('ordering', () => {
   test('a model that says the order is placed brings the real order to say yes to', async () => {
     const chat = await newChat();
     await chat.say('dosa', [add('D0001'), preview], 'Here it is.');
-    chat.backup.script.push([{ tool: 'leave_it' }]);
+    chat.backup.script.push([{ tool: 'other' }]);
     await chat.say('let me think about it', 'Sure.');
     const reply = await chat.say('fine then, book it', 'Your dosa is now placed. It arrives in 40 minutes. Enjoy!');
     assert.match(reply.text, /^Nothing is ordered yet\./);

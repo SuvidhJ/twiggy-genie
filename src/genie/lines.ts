@@ -1,4 +1,5 @@
 // Everything Genie says that is written by our code and not by the model. Hindi when the user writes in Hindi letters.
+import type { Dropped } from './truth-filter.ts';
 
 export const isHindi = (text: string) => /[\u0904-\u0939]/.test(text);
 export const rupees = (amount: number) => `₹${amount.toLocaleString('en-IN')}`;
@@ -44,8 +45,12 @@ export const askForYes = (total: number, hindi: boolean, dishes = '') =>
   hindi
     ? `${dishes && `${dishes}. `}यह ऑर्डर ${rupees(total)} का है। ऑर्डर करने के लिए "हाँ" कहें, या बताएं क्या बदलना है।`
     : `This order is ${dishes && `${dishes}, `}${rupees(total)}. Say yes to place it, or tell me what to change.`;
-/** In place of a reply in which nothing was true. */
-export function insteadOfUntrue(why: 'price' | 'order', hindi: boolean) {
+/** "Send it over" may well be a yes, but an order needs a plain one. */
+export const onlyAfterYes = (hindi: boolean) =>
+  hindi ? 'मैं साफ़ "हाँ" के बाद ही ऑर्डर करता हूँ।' : 'I only order after a plain yes.';
+/** In place of a reply in which nothing was left. */
+export function insteadOfUntrue(why: Dropped, hindi: boolean) {
+  if (why === 'internal') return hindi ? 'पहले एक बात।' : 'One thing first.';
   if (why === 'order') return hindi ? 'अभी कुछ भी ऑर्डर नहीं हुआ है।' : 'Nothing is ordered yet.';
   return hindi
     ? 'यह मुझे मेनू में नहीं मिला। कुछ और खोजूँ?'

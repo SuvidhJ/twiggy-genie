@@ -37,6 +37,8 @@ type Options = {
   text: string;
   /** Everything the user has written in this chat. */
   allText: string;
+  /** The highest price of a dish that was in the cart, or 0. */
+  priceInCart: number;
   call: CallTool;
   /** The user pressed Stop. */
   isStopped: () => boolean;
@@ -108,7 +110,10 @@ export class ToolGuard {
       };
     }
     const isOwnLimit =
-      name === 'search_restaurants' && input.max_price !== undefined && !LIMIT.test(this.options.allText);
+      name === 'search_restaurants' &&
+      input.max_price !== undefined &&
+      !LIMIT.test(this.options.allText) &&
+      !(input.max_price <= this.options.priceInCart); // "find a cheaper one" is a limit too
     if (isOwnLimit) input = { ...input, max_price: undefined };
     if (name === 'suggest_swaps') input = { ...input, exclude: this.unwantedIn(input.exclude) };
     const stop =
