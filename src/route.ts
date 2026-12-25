@@ -28,9 +28,27 @@ export const route = (handler: Handler): Handler => async request => {
   }
 };
 
+const LONGEST_BODY = 100_000;
+
+/** The request's text. Reading stops at 100 KB, so that nobody can fill our memory or keep the server busy. */
+export async function readText(request: Request): Promise<string> {
+  const decoder = new TextDecoder();
+  let text = '', size = 0;
+  for await (const chunk of request.body ?? []) {
+    size += chunk.byteLength;
+    if (size > LONGEST_BODY) throw new Problem(413, 'This request is too large.');
+    text += decoder.decode(chunk, { stream: true });
+  }
+  return text + decoder.decode();
+}
+
 /** The request's JSON object. Broken JSON is the caller's mistake, so 400 and not 500. */
 export async function readJson(request: Request): Promise<Record<string, unknown>> {
-  const body = await request.json().catch(() => null);
+  const body = parse(await readText(request));
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Problem(400, 'Send a JSON object.');
   return body;
+}
+
+function parse(text: string): any {
+  try { return JSON.parse(text); } catch { return null; }
 }

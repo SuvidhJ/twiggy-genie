@@ -27,7 +27,9 @@ const MESSAGES = {
     `Nothing was done: these inputs are missing or have the wrong type: ${list(d.fields)}. Check the tool's input schema and try again.`,
   INVALID_FILTER: (d: Details) => `Could not read: ${list(d.fields)}. Correct these and search again.`,
   EMPTY_QUERY: () => 'The search text has no usable words. Send a dish name in English.',
-  NOT_FOUND: () => 'Nothing found for this user with that id. Check the id with a search or a list.',
+  NOT_FOUND: (d: Details) => d.no_orders
+    ? 'This user has not ordered anything yet, so there is nothing to track.'
+    : 'Nothing found for this user with that id. Check the id with a search or a list.',
   INVALID_QUANTITY: () => 'Quantity must be a whole number from 1 to 50. In update_cart, 0 removes the dish.',
   NOT_IN_CART: () => 'That dish is not in the cart. Use add_to_cart to add it.',
   CART_EMPTY: () => 'The cart is empty. Add a dish first.',

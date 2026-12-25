@@ -22,7 +22,7 @@ suite('a test token', () => {
     assert.deepEqual((await saved({ ...base, allergens: ['Nuts', 'milk'] })).allergens, ['dairy', 'peanut', 'tree_nut']);
     assert.deepEqual((await saved({ ...base, allergens: 'peanut, tree-nuts' })).allergens, ['peanut', 'tree_nut']);
     assert.deepEqual((await saved({ ...base, allergens: ['none', ''] })).allergens, []);
-    assert.deepEqual((await saved({ ...base, allergens: ['mustard', 'constructor', 'fish\0'] })).cannot_check, ['constructor', 'fish', 'mustard']);
+    assert.deepEqual((await saved({ ...base, allergens: ['mustard', 'constructor', 'fish\0'] })).cannot_check, ['fish', 'constructor', 'mustard']);
     assert.equal((await saved({ ...base, budget: '500' })).budget, 500);
     assert.equal((await saved({ ...base, budget: 499.9 })).budget, 499);
     assert.equal((await saved(base)).budget, null);
@@ -127,10 +127,41 @@ suite('what arrives in a call', () => {
     const loose = await call('search_restaurants', { maxPrise: 100 });
     assert.deepEqual(loose.ignored_filters, ['maxPrise']);
     assert.match(loose.summary, /maxPrise/);
-    for (const [name, value] of [['max_price', 'cheap'], ['min_rating', 9], ['max_spice', -1], ['veg_only', 'maybe'], ['limit', 0]] as const) {
+    for (const [name, value] of [['max_price', 'cheap'], ['min_rating', 9], ['max_spice', -1], ['veg_only', 'maybe']] as const) {
       const refusal = await call('search_restaurants', { [name]: value });
       assert.deepEqual([refusal.code, refusal.fields], ['INVALID_FILTER', [name]]);
     }
+  });
+
+  test('a cuisine in other words is still understood, and asking for 50 dishes is no mistake', async () => {
+    const call = await newCaller({ city: 'Mumbai' });
+    const cuisines = async (cuisine: string) =>
+      [...new Set((await call('search_restaurants', { cuisine, limit: 50 })).restaurants.map((place: any) => place.cuisine))];
+    assert.deepEqual(await cuisines('south-indian'), ['South Indian']);
+    assert.deepEqual(await cuisines('biriyani'), ['Biryani']);
+    assert.ok((await cuisines('Indian')).every(cuisine => /Indian/.test(cuisine as string)));
+    const none = await call('search_restaurants', { cuisine: 'Italian' });
+    assert.equal(none.total_matches, 0);
+    assert.match(none.summary, /Nothing on any menu matches "italian"/);
+  });
+
+  test('several allergies at once, everyday names, and one we cannot check', async () => {
+    const call = await newCaller({ city: 'Mumbai' });
+    assert.deepEqual((await call('avoid_allergen', { allergen: 'seafood' })).avoiding, ['fish', 'shellfish']);
+    assert.equal((await call('search_restaurants', { query: 'fish' })).total_matches, 0);
+    const several = await call('avoid_allergen', { allergen: 'Milk, tree nuts and sesame' });
+    assert.deepEqual(several.avoiding, ['dairy', 'fish', 'shellfish', 'tree_nut']);
+    assert.match(several.summary, /cannot check for sesame/);
+    assert.equal((await call('avoid_allergen', { allergen: 'sesame' })).code, 'UNKNOWN_ALLERGEN');
+  });
+
+  test('a huge request is refused, and a very long search is quick', async () => {
+    const token = await newToken();
+    assert.equal((await post(token, 'x'.repeat(200_000))).status, 413);
+    assert.equal((await askForToken({ diet: 'veg', city: 'Pune', address: 'x'.repeat(200_000) })).status, 413);
+    const started = Date.now();
+    await caller(token)('search_restaurants', { query: 'panirpuri dosaa '.repeat(6000) });
+    assert.ok(Date.now() - started < 1000);
   });
 
   test('any wrong value in any field gets our own answer, and nothing is ordered', async () => {

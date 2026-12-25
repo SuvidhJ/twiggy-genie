@@ -3,7 +3,7 @@ import { betterAuth } from 'better-auth';
 import { pool } from '../db.ts';
 import { visitorOf } from '../limits.ts';
 import { readToken } from '../mcp/tokens.ts';
-import { Problem, unavailable } from '../route.ts';
+import { Problem, readText, unavailable } from '../route.ts';
 
 const VISITOR = 'x-visitor';
 
@@ -24,7 +24,7 @@ const auth = betterAuth({
 export async function handleAuth(request: Request) {
   const headers = new Headers(request.headers);
   headers.set(VISITOR, visitorOf(request));
-  const body = request.method === 'POST' ? await request.text() : undefined;
+  const body = request.method === 'POST' ? await readText(request) : undefined;
   const response = await auth.handler(new Request(request.url, { method: request.method, headers, body }));
   return response.status === 500 ? unavailable() : response;  // it answers an empty 500 when the database is away
 }

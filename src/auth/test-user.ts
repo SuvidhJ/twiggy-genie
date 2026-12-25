@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { transaction } from '../db.ts';
 import { limiter, tooMany, visitorOf } from '../limits.ts';
 import { createTestToken } from '../mcp/tokens.ts';
+import { readJson } from '../route.ts';
 import { readProfile } from './profile-input.ts';
 import { saveProfile } from './profile.ts';
 
@@ -11,7 +12,7 @@ const tokensPerVisitor = limiter({ most: 300, perSeconds: 60 });
 export async function handleTestToken(request: Request): Promise<Response> {
   const wait = tokensPerVisitor(visitorOf(request));
   if (wait) return tooMany(wait);
-  const profile = readProfile(await request.json().catch(() => null));
+  const profile = readProfile(await readJson(request));
   if ('problem' in profile) return Response.json({ error: profile.problem }, { status: 400 });
 
   // Always a new user, with no way to sign in on the website and no link to a real one.

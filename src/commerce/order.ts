@@ -25,8 +25,8 @@ const hash = (secret: string) => createHash('sha256').update(secret).digest('hex
 
 export async function previewOrder(userId: string) {
   const { confirmationId, checkout } = await transaction(async tx => {
-    const checkout = await readCheckout(tx, userId);
-    return { checkout, confirmationId: await createConfirmation(tx, userId, checkout, 1) };
+    const now = await readCheckout(tx, userId);
+    return { checkout: now, confirmationId: await createConfirmation(tx, userId, now, 1) };
   });
   return {
     status: 'NOT_PLACED',
@@ -140,7 +140,7 @@ export async function trackOrder(userId: string, orderId?: string) {
     from orders o join restaurants r on r.id = o.snapshot->>'restaurant_id'
     where o.user_id = $1 and ($2::text is null or o.id = $2)
     order by o.placed_at desc limit 1`, [userId, orderId ?? null]);
-  if (!order) throw new Refusal('NOT_FOUND');
+  if (!order) throw new Refusal('NOT_FOUND', orderId ? {} : { no_orders: true });
   const isOver = order.status === 'DELIVERED' || order.status === 'CANCELLED';
   return {
     order_id: order.id, status: order.status, restaurant: order.restaurant, total: order.total,

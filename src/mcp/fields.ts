@@ -28,8 +28,10 @@ export const text = (description: string, also: string[] = []): Field<string, fa
     return typeof one === 'string' || typeof one === 'number' ? clean(String(one)) : undefined;
   },
 });
+/** Longer text is never a dish, a name or an id, and reading it would keep the server busy. */
+const LONGEST_TEXT = 300;
 /** Postgres cannot store the character with code 0. */
-const clean = (value: string) => value.replaceAll('\0', '').trim();
+const clean = (value: string) => value.slice(0, LONGEST_TEXT).replaceAll('\0', '').trim();
 
 /** Ids of dishes and restaurants, such as D0001: "d0001" means the same. */
 export const catalogueId = (description: string, also: string[]): Field<string, false> => {

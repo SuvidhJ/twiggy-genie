@@ -7,6 +7,7 @@ import { getMenu, suggestSwaps } from '../commerce/menu.ts';
 import { cancelOrder, placeOrder, previewOrder, trackOrder } from '../commerce/order.ts';
 import { searchRestaurants } from '../commerce/search.ts';
 import { getProfile } from '../commerce/shopper.ts';
+import { CUISINES } from '../commerce/words.ts';
 import { type Fields, type Reading, catalogueId, number, quantity, required, text, words, yesNo } from './fields.ts';
 import type { ToolName } from './outputs.ts';
 
@@ -24,6 +25,8 @@ const tool = <F extends Fields>(definition: Omit<Tool, 'input' | 'run'> & {
 }): Tool => definition;
 
 const dishId = required(catalogueId('Such as D0001', ['dishId', 'id', 'item_id', 'dish']));
+/** Asking for 50 is no reason to refuse. */
+const upTo20 = (limit?: number) => limit === undefined ? undefined : Math.min(20, Math.max(1, Math.floor(limit)));
 const orderId = (description: string) => text(description, ['orderId', 'id']);
 
 export const TOOLS: Record<ToolName, Tool> = {
@@ -35,7 +38,7 @@ export const TOOLS: Record<ToolName, Tool> = {
       + 'If total_matches is 0, say so. Dishes under similar are different dishes: offer them only as alternatives.',
     input: {
       query: text('Dish or cuisine words in English', ['q', 'search', 'dish']),
-      cuisine: text('South Indian, North Indian, Chinese, Street Food, Healthy, Seafood, Biryani or Desserts'),
+      cuisine: text(CUISINES.join(', ')),
       veg_only: yesNo('Only vegetarian dishes', ['veg', 'vegetarian', 'vegOnly', 'is_veg']),
       max_price: number('Highest dish price in rupees', ['maxPrice', 'price_max', 'priceMax']),
       min_rating: number('Lowest restaurant rating', ['minRating', 'rating'], { min: 0, max: 5 }),
@@ -45,10 +48,10 @@ export const TOOLS: Record<ToolName, Tool> = {
       max_spice: number('Use 1 or 2 for mild', ['maxSpice'], { min: 0, max: 5 }),
       exclude: words('Dish or cuisine words the user does not want, for example paneer. For an allergy use avoid_allergen',
         ['excluded', 'exclude_words', 'not']),
-      limit: number('Most dishes to return', [], { min: 1, max: 20 }),
+      limit: number('Most dishes to return, up to 20'),
     },
     run: async (user, { args, unknown }) => {
-      const result = await searchRestaurants(user, args);
+      const result = await searchRestaurants(user, { ...args, limit: upTo20(args.limit) });
       if (!unknown.length) return result;
       return { ...result, summary: `${result.summary} Not filters we have, so not used: ${unknown.join(', ').slice(0, 80)}.`, ignored_filters: unknown };
     },
@@ -106,7 +109,7 @@ export const TOOLS: Record<ToolName, Tool> = {
     kind: 'changes',
     description: 'Record an allergy the user mentions, so that search and the cart avoid it from now on. '
       + 'Can only add, never remove: the user removes one on the website. Lists dishes already in the cart that must go.',
-    input: { allergen: required(text('One of dairy, egg, gluten, peanut, shellfish, soy, tree_nut', ['allergens', 'name'])) },
+    input: { allergen: required(text('One of dairy, egg, fish, gluten, peanut, shellfish, soy, tree_nut', ['allergens', 'name'])) },
     run: (user, { args }) => avoidAllergen(user, args.allergen),
   }),
 
@@ -159,8 +162,6 @@ export const TOOLS: Record<ToolName, Tool> = {
         ['restaurant_id', 'restaurantId', 'restaurant_name', 'from']),
       limit: number('How many recent orders, up to 20'),
     },
-    run: (user, { args }) => orderHistory(user, {
-      ...args, limit: args.limit === undefined ? undefined : Math.min(20, Math.max(1, Math.floor(args.limit))),
-    }),
+    run: (user, { args }) => orderHistory(user, { ...args, limit: upTo20(args.limit) }),
   }),
 };

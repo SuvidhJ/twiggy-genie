@@ -2,12 +2,13 @@
 import './database.ts';
 
 const { handleTestToken } = await import('../../src/auth/test-user.ts');
-const { handleMcp } = await import('../../src/mcp/http.ts');
+const { route } = await import('../../src/route.ts');
+const handleMcp = route((await import('../../src/mcp/http.ts')).handleMcp);
 
 const URL = 'http://twiggy.test/mcp';
 
 export { handleMcp };
-export const askForToken = (profile: unknown) => handleTestToken(
+export const askForToken = (profile: unknown) => route(handleTestToken)(
   new Request('http://twiggy.test/api/eval/token', { method: 'POST', body: JSON.stringify(profile) }));
 
 export async function newToken(profile: object = {}): Promise<string> {

@@ -1,5 +1,6 @@
 // Word lists for reading search text. Data only: the rules are in read-query.ts and spelling.ts.
 
+/** Fewer than in allergen-words.json: in a search, "no paneer" is about a dish and not about milk. */
 export const ALLERGEN_WORDS: Record<string, string[]> = {
   peanut: ['peanut', 'peanuts', 'groundnut', 'groundnuts', 'moongfali', 'nut', 'nuts'],
   tree_nut: ['cashew', 'cashews', 'almond', 'almonds', 'kaju', 'badam', 'nut', 'nuts'],
@@ -7,8 +8,11 @@ export const ALLERGEN_WORDS: Record<string, string[]> = {
   egg: ['egg', 'eggs', 'eggless', 'anda', 'ande'],
   gluten: ['gluten', 'wheat'],
   soy: ['soy', 'soya'],
-  shellfish: ['shellfish', 'prawn', 'prawns', 'crab'],
+  shellfish: ['shellfish', 'prawn', 'prawns', 'crab', 'seafood'],
+  fish: ['fish', 'seafood'],
 };
+
+export const CUISINES = ['South Indian', 'North Indian', 'Chinese', 'Street Food', 'Healthy', 'Seafood', 'Biryani', 'Desserts'];
 
 export const CITY_NAMES: Record<string, string> = {
   mumbai: 'Mumbai', bombay: 'Mumbai',

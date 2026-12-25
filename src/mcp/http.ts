@@ -2,6 +2,7 @@
 import { OAuthError, OAuthErrorCode, requireBearerAuth } from '@modelcontextprotocol/server';
 import { retryOnce } from '../db.ts';
 import { limiter, tooMany } from '../limits.ts';
+import { readText } from '../route.ts';
 import { mcpHandler } from './server.ts';
 import { readToken } from './tokens.ts';
 
@@ -55,7 +56,7 @@ async function answer(request: Request) {
   const headers = new Headers(request.headers);
   headers.set('accept', 'application/json, text/event-stream');
   headers.set('content-type', 'application/json');
-  const response = await mcpHandler.fetch(new Request(request.url, { method: 'POST', headers, body: await request.text() }), { authInfo });
+  const response = await mcpHandler.fetch(new Request(request.url, { method: 'POST', headers, body: await readText(request) }), { authInfo });
   const isStream = (response.headers.get('content-type') ?? '').includes('event-stream');
   return wantsStream || !isStream ? response : Response.json(lastAnswer(await response.text()), { status: response.status });
 }

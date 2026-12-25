@@ -1,5 +1,6 @@
 // search_restaurants: reads the request, applies the user's own rules, and explains the result.
 import { db } from '../db.ts';
+import { tidyWord } from './allergens.ts';
 import { type Counts, type Criteria, type FoundDish, searchDishes } from './dish-search.ts';
 import { Refusal } from './errors.ts';
 import { findPlace } from './find-place.ts';
@@ -7,6 +8,7 @@ import { type Limits, readQuery, type Understood } from './read-query.ts';
 import { type Shopper, loadShopper } from './shopper.ts';
 import { type Vocabulary, vocabularyOf } from './spelling.ts';
 import { summarise } from './search-summary.ts';
+import { CUISINES } from './words.ts';
 
 export type SearchInput = Limits & { query?: string; exclude?: string[]; limit?: number };
 
@@ -25,13 +27,14 @@ export async function searchRestaurants(userId: string, input: SearchInput) {
   const place = named.kind === 'found' ? named.place : null;
 
   const words = await menuVocabulary();
-  const reading = readQuery(named.kind === 'found' ? named.rest : text, words);
+  const { cuisine, otherWords } = readCuisine(input.cuisine);
+  const reading = readQuery([named.kind === 'found' ? named.rest : text, otherWords].filter(Boolean).join(', '), words);
   const { terms, unknown } = reading;
   const { city: cityInText, ...understood } = reading.understood;
   const understoodSomething = Object.keys(understood).length > 0 || place !== null;
-  if (text.trim() && !terms.length && !understoodSomething && !/[a-z\u0900-\u097f]/i.test(text)) throw new Refusal('EMPTY_QUERY');
+  if (text.trim() && !terms.length && !understoodSomething && !/[a-z\p{Script=Devanagari}]/iu.test(text)) throw new Refusal('EMPTY_QUERY');
 
-  const limits = tighten(input, understood);
+  const limits = tighten({ ...input, cuisine }, understood);
   const criteria: Criteria = {
     city: shopper.city,
     diet: understood.jain ? 'jain' : shopper.diet,
@@ -74,8 +77,14 @@ export async function searchRestaurants(userId: string, input: SearchInput) {
   };
 }
 
+/** "south-indian" is a cuisine of ours. "Dessert" or "Punjabi" is not, so it is read like any other search words. */
+function readCuisine(sent = '') {
+  const cuisine = CUISINES.find(name => name.toLowerCase() === tidyWord(sent));
+  return { cuisine, otherWords: cuisine ? '' : sent };
+}
+
 const NO_MATCHES: Counts = { matches: 0, over_budget: 0, allergen: 0, diet: 0, closed: 0 };
-const withoutQuery = ({ query: _, ...rest }: SearchInput) => rest;
+const withoutQuery = ({ query: _, cuisine: __, ...rest }: SearchInput) => rest;
 
 /** Joins the filters sent with the ones read from the text. For price and time the lower limit wins. */
 function tighten(sent: Limits, read: Understood): Limits {
@@ -120,7 +129,7 @@ async function closestMisses(criteria: Criteria): Promise<ClosestMiss[]> {
     if (criteria[limit] === null) continue;
     const relaxed = { ...criteria, [limit]: null, limit: 1000, ...(limit === 'max_price' && { budget: null }) };
     const { dishes } = await searchDishes(relaxed);
-    const [dish] = dishes.filter(d => d.exact).sort((a, b) => best(a, b) || b.rating - a.rating || a.price - b.price);
+    const [dish] = dishes.filter(d => d.exact).toSorted((a, b) => best(a, b) || b.rating - a.rating || a.price - b.price);
     if (!dish) continue;
     misses.push({
       limit,
