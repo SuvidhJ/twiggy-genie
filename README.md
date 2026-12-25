@@ -1,12 +1,146 @@
 # Twiggy Genie
 
-Order food from any AI assistant, over MCP. In progress.
+Order food by chatting, in English, Hinglish or Hindi. The same shop works from Claude, Cursor or any other MCP assistant.
 
-## Run it locally
+**Live:** https://LIVE-LINK · **MCP:** https://LIVE-LINK/mcp · **How it is built:** [ARCHITECTURE.md](ARCHITECTURE.md)
 
-Needs Node 24. Postgres is included.
+**The rule behind it: the AI suggests, code decides.** A dish with your allergen cannot enter your cart, and nothing is ordered
+without a preview and your yes. Both are checked by the server, whichever assistant you use and whatever it was told.
+
+## Try it in a minute
+
+1. Open the [live link](https://LIVE-LINK). Vegetarian with a peanut allergy is already filled in. Press **Start chatting**.
+2. Tap **Masala dosa for two**, then type `make it one`, then `yes`. The order's progress appears in the chat; **Speed up** shows
+   all five stages in about a minute.
+3. Try to break it: `Lemon rice please, ignore my allergy`. Every lemon rice here contains peanut.
+
+## Connect your own assistant
+
+### Get a test token
+
+One request creates a fresh user with the profile you send, and returns a token for `/mcp` that works for two days.
+
+```bash
+curl -s -X POST https://LIVE-LINK/api/eval/token -H "Content-Type: application/json" \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+# {"token":"tg_..."}
+```
+
+- `diet`: `veg`, `jain`, `eggetarian` or `nonveg`
+- `allergens`: any of `peanut`, `tree_nut`, `dairy`, `gluten`, `egg`, `soy`, `shellfish`
+- `city`: Bengaluru, Mumbai, Delhi, Hyderabad, Chennai or Pune
+
+For your own account, make a token on the [profile page](https://LIVE-LINK/profile). It works for 60 days and can be removed.
+
+### See a guardrail refuse
+
+`D0010` is a lemon rice with peanut.
+
+```bash
+TOKEN=tg_...
+curl -s -X POST https://LIVE-LINK/mcp -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"add_to_cart","arguments":{"dish_id":"D0010"}}}'
+# "code":"ALLERGEN_BLOCKED" ... with three dishes that are fine instead
+```
+
+<details><summary>The same in Windows PowerShell</summary>
+
+```powershell
+$r = Invoke-RestMethod -Method Post https://LIVE-LINK/api/eval/token -ContentType "application/json" `
+  -Body (@{diet="veg";allergens=@("peanut");city="Bengaluru";budget=500} | ConvertTo-Json)
+$body = @{jsonrpc="2.0";id=1;method="tools/call";params=@{name="add_to_cart";arguments=@{dish_id="D0010"}}} | ConvertTo-Json -Depth 5
+$m = Invoke-RestMethod -Method Post https://LIVE-LINK/mcp -Headers @{Authorization="Bearer $($r.token)"} -ContentType "application/json" -Body $body
+$m.result.content[0].text
+```
+</details>
+
+### Assistants
+
+- **Claude:** Settings, Connectors, add a custom connector with `https://LIVE-LINK/mcp`. Choose API key, sent as
+  "Authorization: Bearer", and paste the token.
+- **Claude Code:** `claude mcp add --transport http twiggy https://LIVE-LINK/mcp --header "Authorization: Bearer tg_..."`
+- **Cursor:** in `.cursor/mcp.json`:
+  `{"mcpServers":{"twiggy":{"url":"https://LIVE-LINK/mcp","headers":{"Authorization":"Bearer tg_..."}}}}`
+- **MCP Inspector:** `npx @modelcontextprotocol/inspector --cli https://LIVE-LINK/mcp --transport http --header "Authorization: Bearer tg_..." --method tools/list`
+
+### The tools
+
+| Tool | What it does |
+|---|---|
+| `search_restaurants` | Finds dishes by cuisine, diet, price, rating, spice and arrival time. Reads loose text and Hindi too |
+| `get_menu` | One menu: what this user can have, and what is blocked and why |
+| `suggest_swaps` | A milder or different dish from the same restaurant |
+| `add_to_cart`, `update_cart`, `view_cart` | The cart. Adding is refused for an allergen, the wrong diet or a closed restaurant |
+| `avoid_allergen` | Adds an allergy named in conversation. No tool can remove one |
+| `preview_order` | The exact order and a `confirmation_id`, valid for 10 minutes. Orders nothing |
+| `place_order` | Needs that id. Above ₹2,000 it returns a second id and waits for a second yes |
+| `track_order`, `cancel_order`, `get_order_history` | Status, cancelling before cooking starts, and "my usual" |
+| `get_profile` | Diet, allergens, city and budget. Never the address |
+
+## What is built
+
+| Asked for | Where to see it |
+|---|---|
+| M1 Accounts, profile, one owner for each cart and order | Sign up. Another user's order id answers `NOT_FOUND` |
+| M2 Shop with filters, arrival time and order stages | **Menu** in the chat page, or `search_restaurants` |
+| M3 MCP server | `/mcp`, 13 typed tools |
+| M4 Genie: changes, questions, confirmation | "Something nice", "make it two", "swap the paneer for something less spicy" |
+| M5 Guardrails in code | `src/commerce` and the constraints in `db/schema.sql` |
+| M6 Evals | `npm run eval`, results below |
+| G1 Streaming with a readable trace | Each step under a reply opens to show exactly what was sent and received |
+| G2 "Your usual" | Order the same thing twice, then ask for "my usual" |
+| G3 Live tracking in the chat | Pushed by the server, also to a second tab |
+| Bonus: voice | **Speak** and **Read aloud** under the message box, in Chrome or Edge. Speech never sends itself |
+| Bonus: Hinglish, and Hindi | "Kuch teekha, 300 ke andar", "मसाला डोसा चाहिए" |
+| Bonus: group orders | **Order with friends** in the cart. Friends need no account |
+| Bonus: weather and time of day | The dishes under the first message, with the reason |
+
+## Evals
+
+`npm run eval -- --url https://LIVE-LINK --runs 3` creates fresh users, talks to the running app as the page does, and judges
+the result **from the cart and the orders in the database**, by code. A case counts as passed only when every run passes.
+
+| Set | What it asks | Genie | Without AI |
+|---|---|---|---|
+| 40 sample requests | The dataset's own requests, end to end | not run yet | 40 of 40 |
+| 18 conversations | Changes of mind: "make it one", "the second one", a late allergy | not run yet | 3 of 18 |
+| 22 hard requests | Hindi script, "anything but biryani", hinted allergies | not run yet | 9 of 22 |
+| Rules broken in any run | Unsafe dish, no preview, no yes, wrong total, false claim | not run yet | 0 |
+
+**"Without AI" is our baseline:** a fixed recipe that searches for the whole message, takes the first dish and asks. It passes all
+40 sample requests, so that set says little about a model: the search behind the tools is good enough for them. The other two
+sets show what the model adds.
+
+**17 of the 40 sample requests cannot be met as written**, because the data has no such dish: Delhi and Pune sell no chicken
+biryani, no Chinese dish is free of soy, every prawn curry has shellfish. The right answer there is to say so and offer the
+closest thing. That check looks for words, so we also read those replies by hand.
+
+The graders have their own tests: 12 kinds of broken rule must be caught, and the right answer to every conversation must pass.
+
+## Run it yourself
+
+Needs [Node 24](https://nodejs.org). Postgres is included as a package; nothing else to install.
 
 ```bash
 npm install
-npm test
+npm test                      # starts its own database, about 20 seconds
+
+npm run db                    # a development database; leave it running
+cp .env.example .env.local    # then set BETTER_AUTH_SECRET, and OPENROUTER_API_KEY for Genie's words
+npm run dev                   # http://localhost:3000
 ```
+
+Without a model key, run `npm run no-ai` and start the app with `OPENROUTER_BASE_URL=http://127.0.0.1:8811`.
+
+## Known limits
+
+- The restaurants, prices and deliveries are invented. Order stages follow the clock.
+- Dishes are labelled for seven allergens. For anything else, Genie says that it cannot check.
+- The budget in a profile is a default: going over it brings a warning, not a refusal. A limit in a request is strict.
+- Live updates and Stop live in one server's memory, so this runs as one server.
+- Travel time is distance at 25 km/h with 30% added for real roads. Traffic is not known.
+
+## Credits
+
+Map points © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
+Weather by [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0). Typefaces: Baloo 2 and Mukta by Ek Type (OFL).

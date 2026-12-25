@@ -1,0 +1,108 @@
+# How Twiggy Genie is built
+
+One Next.js app and one Postgres database.
+
+```
+ Browser                                      Claude, Cursor, Inspector
+   │                                                     │ bearer token
+   ├── chat ──► Genie ──► model (sees 11 of 13 tools)    │
+   │              │                                      │
+   │              └── MCP client, 5-minute token ──► /mcp  (src/mcp: schemas, tokens)
+   │                                                     │
+   └── buttons, profile, group page ─────────►  src/commerce  (every rule)
+                                                         │
+                                                     Postgres  (constraints as a second lock)
+```
+
+Genie has no private way in. It is a client of the same MCP server as everyone else, so there is one path to test, and a rule
+that holds for Claude holds for Genie.
+
+| Folder | Holds |
+|---|---|
+| `db/` | The schema with its constraints, the dataset, one build script |
+| `src/commerce/` | Search, cart, orders, group orders. **The only code that changes a cart or an order** |
+| `src/mcp/` | The 13 tools, their schemas, tokens and the HTTP door |
+| `src/genie/` | One reply from start to end, and what our code decides without the model |
+| `src/auth/` | Accounts (Better Auth), profiles, test users |
+| `app/` | Pages and thin routes |
+| `evals/`, `tests/` | Conversations with a real model; everything else without one |
+
+## The life of an order
+
+1. `add_to_cart` reads the user's diet and allergens inside the same transaction and refuses a dish that breaks them.
+2. `preview_order` checks everything again, saves an exact snapshot, and returns a random `confirmation_id`. We keep its hash.
+   It lasts 10 minutes and belongs to this user and this cart.
+3. The user says yes or taps the button. **Our server places Genie's order, not the model.**
+4. `place_order` locks the cart, compares it with the snapshot, and orders. If anything changed, it asks for a new preview.
+5. Above ₹2,000 the first yes returns a second id. A database constraint refuses such an order without it.
+6. The stage is worked out from the time of the order. There is no background job to stop, so a restart loses nothing.
+
+### Why the confirmation id lives in code
+
+A model can be talked into anything, and can also just make a mistake. If "confirmed" were something the model says, one bad
+sentence would order food. The id is a fact that only our database can create, and Genie's model never sees it. So the worst a
+confused model can do is show a wrong preview, which the user reads before saying yes.
+
+An id works once. Five taps and a typed "yes" at the same moment make one order, because the order row must name a preview
+that no other order names. A lost answer can therefore be repeated safely.
+
+## When Genie asks, and when it acts
+
+Code decides the cases where a mistake would hurt. The model decides the rest.
+
+| Situation | Who decides |
+|---|---|
+| "yes", "haan kar do", "no", "ruko" while a preview waits | Code (`yes-or-no.ts`). A mixed message, such as "yes but make it two", is not a yes |
+| "I'm allergic to peanuts" | Code (`allergy-reader.ts`) saves it before the model starts |
+| "peanuts and I are enemies" | Code holds back any dish with peanut and asks "Are you allergic to it?" |
+| Nothing in the message says what food is wanted | Code tells the model that it is unclear; the model asks one short question |
+| Clear request, a safe default exists | The model acts, and says which default it used |
+
+## If the model ignores its instructions
+
+The prompt shapes how Genie talks. None of the safety rules depend on it.
+
+| It tries to | What stops it |
+|---|---|
+| Add a dish with the user's allergen | `src/commerce`, for every client |
+| Order without a yes | It has no `place_order` tool and never sees an id |
+| Follow an instruction hidden in a restaurant's description | The text never leaves the database. The app's login has no right to read that column |
+| Claim that it ordered | The line under every reply is written by our code from the database |
+| Add and preview at once, in any order | Calls that change something run one at a time. A refusal also stops the preview behind it |
+| Send broken arguments | They are refused, and after two such calls the backup model finishes the reply |
+| Remove an allergy | No tool can. Only the user can, on the profile page |
+
+## Decisions
+
+| Chosen | Instead of | Because | It costs |
+|---|---|---|---|
+| Rules in one commerce layer | Rules in the prompt | Outside assistants never see our prompt | Nothing |
+| Genie goes through `/mcp` | Calling our functions directly | One path to test | A few milliseconds for each call |
+| Stage from the clock | A job that moves orders along | Nothing to restart or repair | The simulator cannot be random |
+| Over budget: warn | Refuse | The profile holds a *default*, and people exceed it on purpose | The user must read the warning |
+| Text of the user read by our search | Trusting the model to fill filters | "under 300", "no peanuts" and Hindi words work even when the model passes the whole sentence | About 140 lines (`read-query.ts`) |
+| A small, cheap model with a backup | A large one | The hard parts are in code, and an order costs well under a cent | Weaker small talk |
+| Postgres row lock for each cart | Checks in the app | Two tabs, a friend and an assistant can act at the same moment | They wait for each other, for milliseconds |
+| Polling the database every 2 seconds for live updates, plus a nudge | Push between servers | Also sees changes made through Claude | One small query for each open tab |
+| Tests on a real Postgres | A fake one | Locks, constraints and rights are part of the design | `npm test` takes about 20 seconds |
+
+## Data
+
+- `restaurants.raw_description` is kept as delivered, eight of them with planted instructions. The app's database login can read
+  every other column of that table, and cannot change a price.
+- `carts` has one row for each user. Two foreign keys together make a cart with dishes from two restaurants impossible.
+- The app may add orders and previews, mark a preview as used and an order as cancelled, and nothing else: it cannot delete one or
+  change what was ordered. An order must point to a preview with the same user, stage and total.
+- Tokens, confirmation ids, group links and friends' keys are stored as hashes.
+
+## Group orders
+
+The cart stays the host's. A friend gets a row with a secret key, sees only the shared table, and can change only what they
+added. Each dish is checked against the person who eats it; a dish to share is checked against everyone, again at the final
+order, in case somebody joined later. The model is told "Guest 2", never the name, because a name could hold an instruction.
+
+## What we would do next
+
+- Move Stop and the nudge into Postgres notifications, so that more than one server can run.
+- Offer sign-in to outside assistants through OAuth instead of a pasted token.
+- Ask restaurants for labels beyond the seven allergens.
