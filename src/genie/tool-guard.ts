@@ -56,6 +56,7 @@ export class ToolGuard {
   hasActed = false;
   /** The user named a restaurant that does not exist here or is closed. */
   noSuchPlace = false;
+  hasSearched = false;
   /** A search gave it dishes to choose from. */
   hasFound = false;
   hasTriedToAdd = false;
@@ -135,6 +136,7 @@ export class ToolGuard {
     if (!result.code && (name === 'add_to_cart' || name === 'update_cart'))
       this.needsPreview = result.items?.length > 0;
     if (result.similar_restaurants && !result.similar_restaurants.length) this.noSuchPlace = true;
+    if (name === 'search_restaurants' && !result.code) this.hasSearched = true;
     for (const word of result.not_understood ?? []) this.notUnderstood.add(word);
     if (name === 'preview_order' && result.confirmation_id) {
       this.needsPreview = false;

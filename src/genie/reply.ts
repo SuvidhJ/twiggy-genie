@@ -27,7 +27,7 @@ import {
   takeWaiting,
   waitingCard,
 } from './chat-store.ts';
-import { addWhatItSaid, meantToAdd, refuses } from './follow-through.ts';
+import { addWhatItSaid, meantToAdd, refuses, saidToBeRemoved } from './follow-through.ts';
 import { allergyWithoutLabel, cannotLeaveOut, foodsNotSold, namesOtherDishes, saysItCannot, saysNoTo } from './gaps.ts';
 import { confirmOrder, confirmParts } from './confirm.ts';
 import { mayUseModel } from './daily-limit.ts';
@@ -45,6 +45,7 @@ import {
   notSold,
   notWhatWasAsked,
   placeNotFound,
+  nothingFound,
   nothingOrdered,
   nowAvoiding,
   nowPortions,
@@ -152,12 +153,7 @@ export function streamReply(request: Request) {
       const answer = wasWithdrawn ? await answerToOrder(turn, stop.signal) : null;
       if (answer === 'done') return;
       const note = allergyNote || (wasWithdrawn ? NOT_A_YES : '');
-      await askModel(
-        turn,
-        await connection.tools(),
-        { note, wasWithdrawn, asks: answer?.kind === 'asks' },
-        stop.signal,
-      );
+      await askModel(turn, await connection.tools(), { note, wasWithdrawn, answer }, stop.signal);
     },
   });
 }
@@ -349,12 +345,12 @@ async function handleWaitingPreview(
  */
 const IS_QUESTION = /\?\s*$/;
 /** The reply already says that something is missing. */
-const ADMITS_IT = /\b(?:no|not|none|unavailable|instead|closest)\b|n['’]t\b/i;
+const ADMITS_IT = /\b(?:no|not|none|unavailable|instead|closest|nahin?)\b|n['’]t\b|नहीं/i;
 
 async function askModel(
   turn: Turn,
   tools: Parameters<ToolGuard['wrap']>[0],
-  { note, wasWithdrawn, asks }: { note: string; wasWithdrawn: boolean; asks: boolean },
+  { note, wasWithdrawn, answer }: { note: string; wasWithdrawn: boolean; answer: Answer | null },
   signal: AbortSignal,
 ) {
   const { chatId, userId, call, writer, hindi, messageMetadata } = turn;
@@ -431,9 +427,15 @@ async function askModel(
         for await (const extra of addWhatItSaid({ ...request, model: backup, messages, signal, messageMetadata }))
           writer.write(extra as any);
       }
-      // A question leaves the order waiting. When the model says that it is placed, the real order is shown.
-      const isStillWanted = wasWithdrawn ? asks || IS_QUESTION.test(turn.text) : hasClaimedAnOrder;
-      const isUnchanged = isStillWanted && !guard.hasActed && cartBefore?.items.length > 0;
+      const hasRemoved =
+        !hasFailed && !turn.isStopped() && (await removeWhatItSaid(turn, said, cartBefore?.items ?? []));
+      // A question leaves the order waiting. When the model says that it is placed, the real order is shown, by name.
+      const isStillWanted =
+        answer?.kind === 'asks' ||
+        IS_QUESTION.test(turn.text) ||
+        (hasClaimedAnOrder && (!wasWithdrawn || answer !== null));
+      const isUnchanged =
+        isStillWanted && (wasWithdrawn || hasClaimedAnOrder) && !guard.hasActed && cartBefore?.items.length > 0;
       // It refused a dish because of an allergy the user never confirmed: "prawns trigger my asthma. Prawn curry for my
       // friend". That is for the user to answer.
       const { ask } = guard.hasTriedToAdd || !refuses(said) ? { ask: [] } : await readAllergies(turn.text);
@@ -443,13 +445,16 @@ async function askModel(
       const missing = hasFailed ? [] : await foodsNotSold(turn.text, guard.notUnderstood);
       const unsaid = missing.filter(food => !saysNoTo(said, food));
       if (unsaid.length) say(turn, notSold(unsaid, hindi));
+      else if (guard.hasSearched && !guard.hasFound && !guard.noSuchPlace && !guard.hasAdded && !ADMITS_IT.test(said))
+        say(turn, nothingFound(hindi));
       const unlabelled = allergyWithoutLabel(turn.text);
       if (unlabelled && !saysItCannot(said, unlabelled)) say(turn, cannotCheck(unlabelled, hindi));
       const wanted = (await cannotLeaveOut(turn.text)).filter(food => !saysItCannot(said, food));
       if (wanted.length && guard.hasAdded) say(turn, cannotPromise(wanted, hindi));
       await closingLines(turn, {
         said,
-        needsPreview: !hasFailed && (guard.needsPreview || isUnchanged),
+        nameDishes: hasClaimedAnOrder,
+        needsPreview: !hasFailed && (guard.needsPreview || hasRemoved || isUnchanged),
         isSomethingElse:
           !missing.length &&
           guard.hasAdded &&
@@ -459,6 +464,21 @@ async function askModel(
     }
     writer.write(chunk as any);
   }
+}
+
+/** "I added the idli and removed the dosa", and the dosa is still there: then it goes. */
+async function removeWhatItSaid(turn: Turn, said: string, before: { dish_id: string; name: string }[]) {
+  const now: any[] = (await readCart(turn))?.items ?? [];
+  const isThere = (dish: { dish_id: string }) => now.some(item => item.dish_id === dish.dish_id && !item.added_by);
+  let hasRemoved = false;
+  for (const { dish_id } of saidToBeRemoved(said, before).filter(isThere)) {
+    if ((await turn.call('update_cart', { dish_id, quantity: 0 })).code) continue;
+    turn.writer.write({ type: 'data-step', data: { tool: 'update_cart', outcome: 'done' } });
+    await takeWaiting(turn.chatId); // a preview may hold the dish; a new one is made below
+    nudge(turn.userId);
+    hasRemoved = true;
+  }
+  return hasRemoved;
 }
 
 /** Asks the search itself about the user's own words. "Dal and naan" is two dishes, which no single dish matches. */
@@ -471,6 +491,8 @@ async function isNotSold({ call, text }: Turn) {
 type Closing = {
   /** What the model wrote. When it names other dishes than the order has, the app names the right ones. */
   said?: string;
+  /** Name them in any case. */
+  nameDishes?: boolean;
   needsPreview: boolean;
   /** The dish chosen is not what the user asked for, and the model did not say so. */
   isSomethingElse?: boolean;
@@ -489,10 +511,12 @@ async function closingLines(turn: Turn, reply: Closing) {
     if (reply.needsPreview && !turn.isStopped()) await previewForModel(turn);
     const card = await waitingCard(turn.chatId);
     if (card) {
-      const isMisnamed = await namesOtherDishes(
-        reply.said ?? '',
-        card.items.map(({ name }) => name),
-      );
+      const isMisnamed =
+        reply.nameDishes ||
+        (await namesOtherDishes(
+          reply.said ?? '',
+          card.items.map(({ name }) => name),
+        ));
       const dishes = isMisnamed ? card.items.map(({ name, quantity }) => `${quantity} × ${name}`).join(', ') : '';
       say(turn, (reply.isSomethingElse ? notWhatWasAsked(turn.hindi) : '') + askForYes(card.total, turn.hindi, dishes));
     }

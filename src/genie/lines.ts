@@ -56,6 +56,8 @@ export function insteadOfUntrue(why: Dropped, hindi: boolean) {
     ? 'यह मुझे मेनू में नहीं मिला। कुछ और खोजूँ?'
     : 'I could not find that on a menu. Shall I look for something else?';
 }
+export const nothingFound = (hindi: boolean) =>
+  hindi ? 'ऐसा कोई व्यंजन आपके लिए नहीं मिला।' : 'I found no dish like that for you.';
 export const placeNotFound = (hindi: boolean) =>
   hindi ? 'यह रेस्टोरेंट अभी उपलब्ध नहीं है।' : 'The restaurant you named is not available.';
 export const notWhatWasAsked = (hindi: boolean) =>

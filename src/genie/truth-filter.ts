@@ -23,7 +23,7 @@ const INTERNAL =
 /** Ends of sentences and lines. "Rs. 200" is not an end. */
 const END_OF_SENTENCE = /(?<!\brs)[.!?।]["”*)]*\s+|\n+/gi;
 const PRICE_FIELDS =
-  /"(?:price|total|budget|price_change|max_price|over_budget_by|line_total|your_dishes_total|total_today|saves)":"?(\d+)/g;
+  /"(?:price|total|budget|price_change|over_budget_by|line_total|your_dishes_total|total_today|saves)":"?(\d+)/g;
 
 const NUMBER_WORDS: Record<string, number> = {
   two: 2,

@@ -111,6 +111,28 @@ suite('ordering', () => {
     }
   });
 
+  test('"I removed it" without removing it is made true', async () => {
+    const chat = await newChat();
+    await chat.say('dosa', [add('D0001'), preview], 'Here it is.');
+    const both = `I added ${peanut.name} and removed the Mysore Masala Dosa.`;
+    const reply = await chat.say('something else instead of the dosa', [add(peanut.id), preview], both);
+    assert.deepEqual(await cart(chat), [`1 x ${peanut.id}`]);
+    assert.equal(reply.confirm!.total, peanut.price, 'the order shown is the new one');
+
+    const kept = await newChat();
+    await kept.say('two dosas', [add('D0001', 2), preview], 'Here they are.');
+    await kept.say('hm', 'I have not removed the Mysore Masala Dosa.');
+    await kept.say('hm', 'I removed one Mysore Masala Dosa.');
+    assert.deepEqual(await cart(kept), ['2 x D0001'], 'a denial, or a part of it, takes nothing out');
+  });
+
+  test('a search without a result is never passed over', async () => {
+    const chat = await newChat({ diet: 'veg', city: 'Mumbai' });
+    const search = { tool: 'search_restaurants', input: { query: 'chicken biryani' } };
+    const reply = await chat.say('chicken biryani', [search], 'Do you want another one?');
+    assert.match(reply.text, /I found no dish like that for you/);
+  });
+
   test('our own instructions never reach the user', async () => {
     const chat = await newChat();
     const reply = await chat.say(

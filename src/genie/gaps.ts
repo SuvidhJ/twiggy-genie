@@ -65,7 +65,7 @@ export const saysNoTo = (reply: string, food: string) =>
 export const saysItCannot = (reply: string, word: string) => inOneSentence(reply, word.replace(/s$/, ''), CANNOT);
 
 /** "Dal Makhani (Large)" is mostly called "Dal Makhani". */
-const plainName = (name: string) => name.replace(/\s*\(.*\)/, '').toLowerCase();
+export const plainName = (name: string) => name.replace(/\s*\(.*\)/, '').toLowerCase();
 let dishNames: Promise<string[]> | undefined;
 /** The catalogue does not change while the app runs. */
 const allDishNames = () =>

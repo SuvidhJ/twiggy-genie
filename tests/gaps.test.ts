@@ -63,6 +63,7 @@ test('asking to see is not asking to order', () => {
     assert.ok(onlyAsksToSee(text), text);
   for (const text of [
     'can you get me two dosas?',
+    'is there one that costs less? take that',
     'show me the cheapest dal and order it',
     'a curry which is mild',
     'masala dosa',
