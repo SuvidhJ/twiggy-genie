@@ -10,7 +10,7 @@ const pause = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 /** The conversation: messages, the two questions with buttons, and what the user can do. */
 export function useGenie(saved: SavedChat | null) {
-  const [id, setId] = useState(() => saved?.id ?? crypto.randomUUID());
+  const [id] = useState(() => saved?.id ?? crypto.randomUUID());
   const [confirm, setConfirm] = useState<ConfirmCard | null>(saved?.confirm ?? null);
   const [ask, setAsk] = useState<string[] | null>(saved?.ask ?? null);
   const [notice, setNotice] = useState('');
@@ -26,7 +26,7 @@ export function useGenie(saved: SavedChat | null) {
     }),
   }), []);
   const chat = useChat<GenieMessage>({
-    id, transport, messages: saved?.id === id ? saved.messages : [],
+    id, transport, messages: saved?.messages ?? [],
     onData: part => {
       if (part.type === 'data-confirm') setConfirm(part.data);
       if (part.type === 'data-ask') setAsk(part.data);
@@ -98,14 +98,6 @@ export function useGenie(saved: SavedChat | null) {
     keepCart: () => send('no'),
     answerAllergy: (isAllergic: boolean) => { setAsk(null); send(isAllergic ? "I'm allergic" : "It's fine"); },
     stop: () => api('POST', '/api/chat/stop', { id }),
-    startNew: () => {
-      if (isReplying) void api('POST', '/api/chat/stop', { id });
-      setId(crypto.randomUUID());
-      setConfirm(null);
-      setAsk(null);
-      setNotice('');
-      setFinishing(false);
-    },
   };
 }
 export type Genie = ReturnType<typeof useGenie>;

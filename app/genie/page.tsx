@@ -15,7 +15,7 @@ type Loaded = { profile: SavedProfile; chat: SavedChat | null };
 
 export default function GeniePage() {
   const router = useRouter();
-  const [loaded, setLoaded] = useState<Loaded | null>(null), [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState<Loaded | null>(null), [failed, setFailed] = useState(false), [chats, setChats] = useState(0);
 
   const load = useCallback(async () => {
     setFailed(false);
@@ -27,7 +27,9 @@ export default function GeniePage() {
   }, [router]);
   useEffect(() => { void load(); }, [load]);
 
-  if (loaded) return <Shop {...loaded} />;
+  // A new key makes everything about the old chat go, also a reply that is still arriving.
+  const startNew = () => { setLoaded({ ...loaded!, chat: null }); setChats(chats + 1); };
+  if (loaded) return <Shop key={chats} {...loaded} onNewChat={startNew} />;
   return (
     <main className="page">
       {failed ? <p className="problem" role="alert">We could not reach the server. <button type="button" onClick={load}>Try again</button></p> : <p>Opening your chat…</p>}
@@ -35,12 +37,16 @@ export default function GeniePage() {
   );
 }
 
-function Shop({ profile, chat }: Loaded) {
+function Shop({ profile, chat, onNewChat }: Loaded & { onNewChat: () => void }) {
   const live = useLive(), genie = useGenie(chat);
   /** On a phone, one of these covers the chat. */
   const [open, setOpen] = useState<'chat' | 'cart' | 'menu'>('chat');
   const count = live?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0;
 
+  const startNew = () => {
+    if (genie.isReplying) void genie.stop();
+    onNewChat();
+  };
   const review = async () => {
     setOpen('chat');
     await genie.review();
@@ -52,7 +58,7 @@ function Shop({ profile, chat }: Loaded) {
         <Link href="/" className="brand">Twiggy Genie</Link>
         <nav>
           <button type="button" className="plain" aria-pressed={open === 'menu'} onClick={() => setOpen(open === 'menu' ? 'chat' : 'menu')}>Menu</button>
-          <button type="button" className="plain" onClick={() => { genie.startNew(); setOpen('chat'); }}>New chat</button>
+          <button type="button" className="plain" onClick={startNew}>New chat</button>
           <Link href="/profile">Profile</Link>
         </nav>
       </header>

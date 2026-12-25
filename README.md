@@ -137,6 +137,7 @@ Without a model key, run `npm run no-ai` and start the app with `OPENROUTER_BASE
 - The restaurants, prices and deliveries are invented. Order stages follow the clock.
 - Dishes are labelled for seven allergens. For anything else, Genie says that it cannot check.
 - The budget in a profile is a default: going over it brings a warning, not a refusal. A limit in a request is strict.
+- We send no email, so a forgotten password cannot be reset.
 - Live updates and Stop live in one server's memory, so this runs as one server.
 - Travel time is distance at 25 km/h with 30% added for real roads. Traffic is not known.
 
