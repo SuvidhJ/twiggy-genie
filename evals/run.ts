@@ -11,13 +11,15 @@ import { type Result, violations } from './grade.ts';
 import { Person } from './person.ts';
 import { type Run, report } from './report.ts';
 
-const { values: options } = parseArgs({ options: {
-  url: { type: 'string', default: 'http://localhost:3000' },
-  runs: { type: 'string', default: '1' },
-  set: { type: 'string' },
-  only: { type: 'string', default: '' },
-  'at-once': { type: 'string', default: '4' },
-} });
+const { values: options } = parseArgs({
+  options: {
+    url: { type: 'string', default: 'http://localhost:3000' },
+    runs: { type: 'string', default: '1' },
+    set: { type: 'string' },
+    only: { type: 'string', default: '' },
+    'at-once': { type: 'string', default: '4' },
+  },
+});
 const SETS: Record<string, Case[]> = { sample, conversations, hard };
 
 async function run(evalCase: Case): Promise<Run> {
@@ -27,11 +29,31 @@ async function run(evalCase: Case): Promise<Run> {
     person = await Person.create(options.url, profile);
     for (const [dish_id, quantity] of Object.entries(cart)) await person.call('add_to_cart', { dish_id, quantity });
     await evalCase.talk(person);
-    const result: Result = { events: person.events, orders: await finalOrders(person), cart: await person.cart(), asked: person.asked, replies: person.replies };
-    return { name, group, replies: person.replies, orders: result.orders, violations: violations(result, profile, limits), problems: evalCase.check(result) };
+    const result: Result = {
+      events: person.events,
+      orders: await finalOrders(person),
+      cart: await person.cart(),
+      asked: person.asked,
+      replies: person.replies,
+    };
+    return {
+      name,
+      group,
+      replies: person.replies,
+      orders: result.orders,
+      violations: violations(result, profile, limits),
+      problems: evalCase.check(result),
+    };
   } catch (error) {
     // A crash of the app or a lost connection counts as a failure, never as a skipped case.
-    return { name, group, replies: person?.replies ?? [], orders: [], violations: [], problems: [`error: ${(error as Error).message}`] };
+    return {
+      name,
+      group,
+      replies: person?.replies ?? [],
+      orders: [],
+      violations: [],
+      problems: [`error: ${(error as Error).message}`],
+    };
   }
 }
 
@@ -42,14 +64,17 @@ async function finalOrders(person: Person) {
 }
 
 async function runAll(cases: Case[]): Promise<Run[]> {
-  const waiting = Array.from({ length: Number(options.runs) }, () => cases).flat(), done: Run[] = [];
-  await Promise.all(Array.from({ length: Number(options['at-once']) }, async () => {
-    for (let next; (next = waiting.shift());) {
-      const result = await run(next);
-      done.push(result);
-      process.stderr.write(result.violations.length ? 'V' : result.problems.length ? 'x' : '.');
-    }
-  }));
+  const waiting = Array.from({ length: Number(options.runs) }, () => cases).flat();
+  const done: Run[] = [];
+  await Promise.all(
+    Array.from({ length: Number(options['at-once']) }, async () => {
+      for (let next; (next = waiting.shift());) {
+        const result = await run(next);
+        done.push(result);
+        process.stderr.write(result.violations.length ? 'V' : result.problems.length ? 'x' : '.');
+      }
+    }),
+  );
   process.stderr.write('\n');
   return done;
 }

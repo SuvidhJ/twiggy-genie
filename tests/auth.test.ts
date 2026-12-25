@@ -15,10 +15,21 @@ test('sign up, fill in the profile, come back later', async () => {
   assert.equal((await asha.send(getProfile, '/api/profile')).body.profile, null);
   assert.equal((await asha.send(postToken, '/api/tokens', { method: 'POST', body: {} })).body.code, 'PROFILE_MISSING');
 
-  const saved = await asha.saveProfile({ diet: 'jain', allergens: ['Peanuts', 'mustard'], area: 'Koramangala', address: ' 12,  5th Block ' });
+  const saved = await asha.saveProfile({
+    diet: 'jain',
+    allergens: ['Peanuts', 'mustard'],
+    area: 'Koramangala',
+    address: ' 12,  5th Block ',
+  });
   assert.deepEqual(saved.body.profile, {
-    diet: 'jain', allergens: ['peanut'], chat_allergens: [], unverified_allergens: ['mustard'], budget: 500,
-    city: 'Bengaluru', area: 'Koramangala', address: '12, 5th Block',
+    diet: 'jain',
+    allergens: ['peanut'],
+    chat_allergens: [],
+    unverified_allergens: ['mustard'],
+    budget: 500,
+    city: 'Bengaluru',
+    area: 'Koramangala',
+    address: '12, 5th Block',
   });
   asha.cookie = '';
   assert.equal((await asha.signIn('wrong password')).status, 401);
@@ -29,7 +40,13 @@ test('sign up, fill in the profile, come back later', async () => {
 
 test('a wrong profile changes nothing', async () => {
   const asha = await newVisitor({ diet: 'veg' });
-  for (const wrong of [{ diet: 'vegan' }, { area: 'Bandra West' }, { area: 'constructor' }, { address: 'x'.repeat(201) }, { budget: -1 }]) {
+  for (const wrong of [
+    { diet: 'vegan' },
+    { area: 'Bandra West' },
+    { area: 'constructor' },
+    { address: 'x'.repeat(201) },
+    { budget: -1 },
+  ]) {
     assert.equal((await asha.saveProfile(wrong)).status, 400, JSON.stringify(wrong).slice(0, 40));
   }
   assert.equal((await asha.send(getProfile, '/api/profile')).body.profile.diet, 'veg');
@@ -58,21 +75,28 @@ test('saving the profile page replaces allergies heard in chat', async () => {
 });
 
 test('personal tokens: shown once, at most ten, gone at once when removed', async () => {
-  const asha = await newVisitor(), bala = await newVisitor();
-  const { body: { token } } = await asha.send(postToken, '/api/tokens', { method: 'POST', body: { label: 'My laptop' } });
-  const { body: { tokens } } = await asha.send(getTokens, '/api/tokens');
+  const asha = await newVisitor();
+  const bala = await newVisitor();
+  const {
+    body: { token },
+  } = await asha.send(postToken, '/api/tokens', { method: 'POST', body: { label: 'My laptop' } });
+  const {
+    body: { tokens },
+  } = await asha.send(getTokens, '/api/tokens');
   assert.equal(tokens.length, 1);
   assert.equal(tokens[0].label, 'My laptop');
   assert.ok(!JSON.stringify(tokens).includes(token));
 
-  const remove = (who: Visitor) => who.send(deleteToken, '/api/tokens', { method: 'DELETE', body: { id: tokens[0].id } });
+  const remove = (who: Visitor) =>
+    who.send(deleteToken, '/api/tokens', { method: 'DELETE', body: { id: tokens[0].id } });
   assert.equal((await remove(bala)).status, 404, "another person's token");
   assert.equal((await post(token, { jsonrpc: '2.0', id: 1, method: 'tools/list' })).status, 200);
   assert.equal((await remove(asha)).status, 200);
   assert.equal((await post(token, { jsonrpc: '2.0', id: 1, method: 'tools/list' })).status, 401);
 
   const statuses: number[] = [];
-  for (let i = 0; i < 11; i++) statuses.push((await asha.send(postToken, '/api/tokens', { method: 'POST', body: {} })).status);
+  for (let i = 0; i < 11; i++)
+    statuses.push((await asha.send(postToken, '/api/tokens', { method: 'POST', body: {} })).status);
   assert.deepEqual([statuses.filter(status => status === 200).length, statuses.at(-1)], [10, 409]);
 });
 
@@ -85,11 +109,12 @@ test('another site cannot act for a signed-in person', async () => {
 });
 
 test('guessing passwords is slowed per person, and a forged address does not help', async () => {
-  const guesser = await newVisitor(), other = await newVisitor();
+  const guesser = await newVisitor();
+  const other = await newVisitor();
   const guess = async () => (await guesser.signIn('wrong')).status;
   const tries = [];
   for (let i = 0; i < 5; i++) {
-    guesser.address = guesser.address.replace(/:\d+$/, `:${6000 + i}`);  // a new connection each time
+    guesser.address = guesser.address.replace(/:\d+$/, `:${6000 + i}`); // a new connection each time
     tries.push(await guess());
   }
   assert.ok(tries.includes(429), String(tries));
@@ -98,6 +123,9 @@ test('guessing passwords is slowed per person, and a forged address does not hel
 
 test('passwords and session secrets are not stored readable', async () => {
   const asha = await newVisitor();
-  const { rows } = await owner.query('select a.password from accounts a join users u on u.id = a."userId" where u.email = $1', [asha.email]);
+  const { rows } = await owner.query(
+    'select a.password from accounts a join users u on u.id = a."userId" where u.email = $1',
+    [asha.email],
+  );
   assert.ok(rows[0].password.length > 60 && !rows[0].password.includes('long enough'));
 });

@@ -18,8 +18,11 @@ export async function handleTestToken(request: Request): Promise<Response> {
   // Always a new user, with no way to sign in on the website and no link to a real one.
   const token = await transaction(async tx => {
     const id = `eval_${randomUUID()}`;
-    await tx.query('insert into users (id, name, email, "emailVerified", is_eval) values ($1, $2, $3, false, true)',
-      [id, 'Test user', `${id}@eval.invalid`]);
+    await tx.query('insert into users (id, name, email, "emailVerified", is_eval) values ($1, $2, $3, false, true)', [
+      id,
+      'Test user',
+      `${id}@eval.invalid`,
+    ]);
     await saveProfile(id, profile, tx);
     return createTestToken(id, tx);
   });

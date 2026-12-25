@@ -26,35 +26,61 @@ export function summarise(o: Outcome): string {
   const hasMatches = counts.matches > 0 || o.matching.length > 0;
 
   const sentences: [when: unknown, say: string][] = [
-    [o.cityInText && o.cityInText !== shopper.city,
-      `Only ${shopper.city} was searched, the user's city. ${o.cityInText} cannot be delivered to this address.`],
+    [
+      o.cityInText && o.cityInText !== shopper.city,
+      `Only ${shopper.city} was searched, the user's city. ${o.cityInText} cannot be delivered to this address.`,
+    ],
     [true, headline(o, asked)],
-    [counts.allergen, `${counts.allergen} are hidden because they contain an allergen this user avoids (${o.avoid.join(', ')}).`],
+    [
+      counts.allergen,
+      `${counts.allergen} are hidden because they contain an allergen this user avoids (${o.avoid.join(', ')}).`,
+    ],
     [counts.diet, `${counts.diet} are hidden because they do not fit a ${shopper.diet} diet.`],
-    [counts.closed && !hasMatches, `${counts.closed} would fit, but only at restaurants that are closed now. Tell the user.`],
-    [!o.nothingWeSell && reading.unknown.length, `Not understood, so not used: ${reading.unknown.join(' ').slice(0, 60)}.`],
-    [newAllergens.length,
-      `${newAllergens.join(', ')} was left out of this search only. If the user has an allergy, call avoid_allergen so the cart is checked too.`],
-    [shopper.unverified_allergens.length,
-      `Dishes are not labelled for ${shopper.unverified_allergens.join(', ')}, which this user avoids. Tell the user we cannot check it.`],
-    [reading.understood.cannot_check,
-      `Menus do not list ingredients, so "no ${reading.understood.cannot_check?.join(', ').slice(0, 60)}" could not be checked. Tell the user.`],
-    [!o.nothingWeSell && !hasMatches && o.similar.length, 'Dishes under similar are different dishes. Offer them only as alternatives.'],
+    [
+      counts.closed && !hasMatches,
+      `${counts.closed} would fit, but only at restaurants that are closed now. Tell the user.`,
+    ],
+    [
+      !o.nothingWeSell && reading.unknown.length,
+      `Not understood, so not used: ${reading.unknown.join(' ').slice(0, 60)}.`,
+    ],
+    [
+      newAllergens.length,
+      `${newAllergens.join(', ')} was left out of this search only. If the user has an allergy, call avoid_allergen so the cart is checked too.`,
+    ],
+    [
+      shopper.unverified_allergens.length,
+      `Dishes are not labelled for ${shopper.unverified_allergens.join(', ')}, which this user avoids. Tell the user we cannot check it.`,
+    ],
+    [
+      reading.understood.cannot_check,
+      `Menus do not list ingredients, so "no ${reading.understood.cannot_check?.join(', ').slice(0, 60)}" could not be checked. Tell the user.`,
+    ],
+    [
+      !o.nothingWeSell && !hasMatches && o.similar.length,
+      'Dishes under similar are different dishes. Offer them only as alternatives.',
+    ],
     ...o.closest.map(miss => [true, miss.note] as [unknown, string]),
   ];
-  return sentences.filter(([when]) => when).map(([, say]) => say).join(' ');
+  return sentences
+    .filter(([when]) => when)
+    .map(([, say]) => say)
+    .join(' ');
 }
 
 function headline(o: Outcome, asked: string) {
   const at = o.place ? ` at ${o.place.name}` : '';
   if (o.nothingWeSell) {
-    const instead = o.similar.length ? ' Dishes under similar only fit the rest of the request. Say so before offering them.' : '';
+    const instead = o.similar.length
+      ? ' Dishes under similar only fit the rest of the request. Say so before offering them.'
+      : '';
     return `Nothing on any menu matches "${o.reading.unknown.join(' ').slice(0, 40)}".${instead}`;
   }
   if (o.text.trim() && !o.reading.terms.length && !o.understoodSomething) {
     return `${asked} names no dish, cuisine or limit, so these are simply the top-rated of ${o.counts.matches} dishes. Ask the user what they would like.`;
   }
   if (o.counts.matches) return `${o.counts.matches} dishes match ${asked}${at}.`;
-  if (o.matching.length) return `Nothing for ${asked} is within the user's budget of ₹${o.shopper.budget}. The cheapest are listed, marked over_budget.`;
+  if (o.matching.length)
+    return `Nothing for ${asked} is within the user's budget of ₹${o.shopper.budget}. The cheapest are listed, marked over_budget.`;
   return `No dish${at} matches ${asked} for this user.`;
 }

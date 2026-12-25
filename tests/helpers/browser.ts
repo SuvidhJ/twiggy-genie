@@ -15,23 +15,37 @@ export class Visitor {
   email = `${randomUUID()}@example.com`;
 
   async send(handler: Handler, path: string, { method = 'GET', body, headers = {} }: Send = {}) {
-    const response = await handler(new Request(SITE + path, {
-      method,
-      headers: { 'content-type': 'application/json', origin: SITE, cookie: this.cookie, 'client-ip': this.address, ...headers },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    }));
+    const response = await handler(
+      new Request(SITE + path, {
+        method,
+        headers: {
+          'content-type': 'application/json',
+          origin: SITE,
+          cookie: this.cookie,
+          'client-ip': this.address,
+          ...headers,
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      }),
+    );
     const cookies = response.headers.getSetCookie().map(cookie => cookie.split(';')[0]!);
     if (cookies.length) this.cookie = cookies.join('; ');
     const text = await response.text();
     return { status: response.status, body: text ? JSON.parse(text) : null };
   }
 
-  signUp = (password = 'long enough') => this.send(handleAuth, '/api/auth/sign-up/email',
-    { method: 'POST', body: { name: 'Asha', email: this.email, password } });
-  signIn = (password = 'long enough') => this.send(handleAuth, '/api/auth/sign-in/email',
-    { method: 'POST', body: { email: this.email, password } });
-  saveProfile = (profile: object) => this.send(putProfile, '/api/profile',
-    { method: 'PUT', body: { diet: 'nonveg', city: 'Bengaluru', allergens: [], budget: 500, ...profile } });
+  signUp = (password = 'long enough') =>
+    this.send(handleAuth, '/api/auth/sign-up/email', {
+      method: 'POST',
+      body: { name: 'Asha', email: this.email, password },
+    });
+  signIn = (password = 'long enough') =>
+    this.send(handleAuth, '/api/auth/sign-in/email', { method: 'POST', body: { email: this.email, password } });
+  saveProfile = (profile: object) =>
+    this.send(putProfile, '/api/profile', {
+      method: 'PUT',
+      body: { diet: 'nonveg', city: 'Bengaluru', allergens: [], budget: 500, ...profile },
+    });
 }
 
 /** Signed up, with a profile. */

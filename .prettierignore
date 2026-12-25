@@ -1,0 +1,8 @@
+# Data, and pages that are written by hand
+db/dataset/
+tests/data/
+src/auth/areas.json
+src/commerce/allergen-words.json
+package-lock.json
+next-env.d.ts
+*.md

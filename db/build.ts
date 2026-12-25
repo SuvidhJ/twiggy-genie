@@ -23,7 +23,8 @@ export async function buildDatabase(ownerUrl: string, appPassword: string): Prom
   await client.connect();
   try {
     const { rows } = await client.query('show server_encoding');
-    if (rows[0].server_encoding !== 'UTF8') throw new Error('Create the database as UTF8: Hindi searches fail otherwise.');
+    if (rows[0].server_encoding !== 'UTF8')
+      throw new Error('Create the database as UTF8: Hindi searches fail otherwise.');
 
     await createAppLogin(client, appPassword);
     await client.query('begin');

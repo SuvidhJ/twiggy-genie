@@ -4,27 +4,48 @@ import type { Diet } from '../commerce/shopper.ts';
 import AREAS from './areas.json' with { type: 'json' };
 
 export type Profile = {
-  diet: Diet; allergens: string[]; unverified_allergens: string[]; budget: number | null;
-  city: string; area: string | null; address: string; lat: number; lng: number;
+  diet: Diet;
+  allergens: string[];
+  unverified_allergens: string[];
+  budget: number | null;
+  city: string;
+  area: string | null;
+  address: string;
+  lat: number;
+  lng: number;
 };
 
 /** Areas with their place on the map (© OpenStreetMap contributors), so that travel time starts from the right spot. */
-export const areasOf = (city: string): Record<string, number[]> => (AREAS as Record<string, Record<string, number[]>>)[city] ?? {};
+const areasOf = (city: string): Record<string, number[]> =>
+  (AREAS as Record<string, Record<string, number[]>>)[city] ?? {};
 
 /** Without an area, deliveries go to the middle of the city. */
 export const CITY_CENTRES: Record<string, { lat: number; lng: number }> = {
-  Bengaluru: { lat: 12.9716, lng: 77.5946 }, Mumbai: { lat: 19.076, lng: 72.8777 }, Delhi: { lat: 28.6139, lng: 77.209 },
-  Hyderabad: { lat: 17.385, lng: 78.4867 }, Chennai: { lat: 13.0827, lng: 80.2707 }, Pune: { lat: 18.5204, lng: 73.8567 },
+  Bengaluru: { lat: 12.9716, lng: 77.5946 },
+  Mumbai: { lat: 19.076, lng: 72.8777 },
+  Delhi: { lat: 28.6139, lng: 77.209 },
+  Hyderabad: { lat: 17.385, lng: 78.4867 },
+  Chennai: { lat: 13.0827, lng: 80.2707 },
+  Pune: { lat: 18.5204, lng: 73.8567 },
 };
-export const CITIES = Object.keys(CITY_CENTRES);
+const CITIES = Object.keys(CITY_CENTRES);
 
 const CITY_NAMES = new Map([
   ...CITIES.map(city => [city.toLowerCase(), city] as const),
-  ['bangalore', 'Bengaluru'], ['bombay', 'Mumbai'], ['new delhi', 'Delhi'], ['madras', 'Chennai'],
+  ['bangalore', 'Bengaluru'],
+  ['bombay', 'Mumbai'],
+  ['new delhi', 'Delhi'],
+  ['madras', 'Chennai'],
 ]);
 const DIET_NAMES = new Map<string, Diet>([
-  ['veg', 'veg'], ['vegetarian', 'veg'], ['jain', 'jain'], ['egg', 'eggetarian'], ['eggetarian', 'eggetarian'],
-  ['nonveg', 'nonveg'], ['non veg', 'nonveg'], ['non vegetarian', 'nonveg'],
+  ['veg', 'veg'],
+  ['vegetarian', 'veg'],
+  ['jain', 'jain'],
+  ['egg', 'eggetarian'],
+  ['eggetarian', 'eggetarian'],
+  ['nonveg', 'nonveg'],
+  ['non veg', 'nonveg'],
+  ['non vegetarian', 'nonveg'],
 ]);
 
 /** A profile, or a sentence that says what is wrong with it. */
@@ -42,20 +63,24 @@ export function readProfile(sent: unknown): Profile | { problem: string } {
   const budget = readBudget(body.budget);
   if (budget === undefined) return { problem: 'budget must be a positive number of rupees.' };
   const area = typeof body.area === 'string' && body.area ? body.area : null;
-  if (area && !Object.hasOwn(areasOf(city), area)) return { problem: `area must be one of ${Object.keys(areasOf(city)).join(', ')}.` };
+  if (area && !Object.hasOwn(areasOf(city), area))
+    return { problem: `area must be one of ${Object.keys(areasOf(city)).join(', ')}.` };
   const address = typeof body.address === 'string' ? body.address.replace(/[\0\s]+/g, ' ').trim() : '';
   if (address.length > 200) return { problem: 'address must be at most 200 characters.' };
 
-  const [lat, lng] = area ? areasOf(city)[area] as [number, number] : [CITY_CENTRES[city]!.lat, CITY_CENTRES[city]!.lng];
+  const [lat, lng] = area
+    ? (areasOf(city)[area] as [number, number])
+    : [CITY_CENTRES[city]!.lat, CITY_CENTRES[city]!.lng];
   return { diet, ...listed, budget, city, area, address: address || 'Default address', lat, lng };
 }
 
 /** Sorts them into the allergens our dishes are labelled for and the ones we can only warn about. */
 function readAllergens(sent: unknown) {
-  const list = typeof sent === 'string' ? sent.split(',') : sent ?? [];
+  const list = typeof sent === 'string' ? sent.split(',') : (sent ?? []);
   if (!Array.isArray(list) || list.length > 30) return null;
   if (list.some(word => typeof word !== 'string' || word.length > 40)) return null;
-  const known = new Set<string>(), unknown = new Set<string>();
+  const known = new Set<string>();
+  const unknown = new Set<string>();
   for (const word of list.map(tidyWord)) {
     if (!word || word === 'none') continue;
     const meant = allergensMeantBy(word);

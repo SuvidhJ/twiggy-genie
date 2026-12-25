@@ -31,7 +31,8 @@ export async function handleReadChat(request: Request) {
 /** POST /api/chat {id, text}. Only the new message is sent: the rest comes from our database, so nobody can rewrite it. */
 export async function handleSendMessage(request: Request, models?: Models) {
   const userId = await userOf(request, { orToken: true });
-  const body = await readJson(request), chatId = asChatId(body.id);
+  const body = await readJson(request);
+  const chatId = asChatId(body.id);
   const text = cleanText(String(body.text ?? ''));
   if (!text || text.length > LONGEST_MESSAGE) throw new Problem(400, 'Write a message of up to 1,000 characters.');
   const [profile] = await db.query('select from profiles where user_id = $1', [userId]);
@@ -41,7 +42,7 @@ export async function handleSendMessage(request: Request, models?: Models) {
   if (!history) throw new Problem(409, 'One moment, still replying.', 'BUSY');
   return createUIMessageStreamResponse({
     stream: streamReply({ userId, chatId, history, address: visitorOf(request), models }),
-    consumeSseStream: consumeStream,  // the reply runs to its end and is saved even if the page is closed
+    consumeSseStream: consumeStream, // the reply runs to its end and is saved even if the page is closed
   });
 }
 
@@ -49,7 +50,7 @@ export async function handleSendMessage(request: Request, models?: Models) {
 export async function handleStop(request: Request) {
   const userId = await userOf(request, { orToken: true });
   const chatId = asChatId((await readJson(request)).id);
-  if (!await loadChat(userId, chatId)) throw new Problem(404, 'Not found.');
+  if (!(await loadChat(userId, chatId))) throw new Problem(404, 'Not found.');
   stopReply(chatId);
   return Response.json({ stopped: true });
 }
@@ -57,25 +58,48 @@ export async function handleStop(request: Request) {
 /** POST /api/order/confirm {id, confirmation_id}. The page may send it again when no answer came: one id orders at most once. */
 export async function handleConfirm(request: Request) {
   const userId = await userOf(request, { orToken: true });
-  const body = await readJson(request), chatId = asChatId(body.id);
+  const body = await readJson(request);
+  const chatId = asChatId(body.id);
   const chat = await loadChat(userId, chatId);
   if (!chat) throw new Problem(404, 'Not found.');
 
-  const hindi = isHindi(userText(chat.messages)), connection = await connectAs(userId);
+  const hindi = isHindi(userText(chat.messages));
+  const connection = await connectAs(userId);
   try {
-    const outcome = await confirmOrder(connection.call, chatId, String(body.confirmation_id ?? ''), chat.confirm?.step ?? 1);
-    if (outcome.code !== 'INTERNAL_ERROR') await addOutcome(chatId, userId, outcomeMessage(outcome, hindi), outcome.order_id);
+    const outcome = await confirmOrder(
+      connection.call,
+      chatId,
+      String(body.confirmation_id ?? ''),
+      chat.confirm?.step ?? 1,
+    );
+    if (outcome.code !== 'INTERNAL_ERROR')
+      await addOutcome(chatId, userId, outcomeMessage(outcome, hindi), outcome.order_id);
     nudge(userId);
     return Response.json(
-      { status: outcome.status, code: outcome.code, order_id: outcome.order_id, message: orderOutcome(outcome, hindi), confirm: await waitingCard(chatId) },
-      { status: outcome.code === 'INTERNAL_ERROR' ? 503 : 200 });
+      {
+        status: outcome.status,
+        code: outcome.code,
+        order_id: outcome.order_id,
+        message: orderOutcome(outcome, hindi),
+        confirm: await waitingCard(chatId),
+      },
+      { status: outcome.code === 'INTERNAL_ERROR' ? 503 : 200 },
+    );
   } finally {
     await connection.close();
   }
 }
 
 /** What the page's own buttons may do. The same tools and checks as in chat, so shopping works without the model. */
-const FOR_BUTTONS = new Set(['search_restaurants', 'get_menu', 'add_to_cart', 'update_cart', 'view_cart', 'cancel_order', 'get_order_history']);
+const FOR_BUTTONS = new Set([
+  'search_restaurants',
+  'get_menu',
+  'add_to_cart',
+  'update_cart',
+  'view_cart',
+  'cancel_order',
+  'get_order_history',
+]);
 
 /** POST /api/shop {tool, args} */
 export async function handleShop(request: Request) {
@@ -97,7 +121,7 @@ export async function handlePreview(request: Request) {
   const userId = await userOf(request, { orToken: true });
   const chatId = asChatId((await readJson(request)).id);
   await openChat(chatId, userId);
-  if (!await loadChat(userId, chatId)) throw new Problem(404, 'Not found.');
+  if (!(await loadChat(userId, chatId))) throw new Problem(404, 'Not found.');
   const connection = await connectAs(userId);
   try {
     const preview = await connection.call('preview_order');

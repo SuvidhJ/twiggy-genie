@@ -8,9 +8,20 @@ export const vocabularyOf = (names: string[]): Vocabulary =>
   new Set(names.flatMap(name => name.toLowerCase().match(/[a-z]+/g) ?? []));
 
 /** A rough sound: ee is i, oo is u, w is v, y is i, kh and ck are k, double letters count once, a final s is dropped. */
-export const soundOf = (word: string) => word
-  .replace(/ee|ea/g, 'i').replace(/oo|ou/g, 'u').replace(/ph/g, 'f').replace(/chh/g, 'ch').replace(/([kgtdbj])h/g, '$1')
-  .replace(/w/g, 'v').replace(/z/g, 'j').replace(/ao/g, 'av').replace(/ck/g, 'k').replace(/e?y/g, 'i').replace(/(.)\1+/g, '$1').replace(/(..)s$/, '$1');
+export const soundOf = (word: string) =>
+  word
+    .replace(/ee|ea/g, 'i')
+    .replace(/oo|ou/g, 'u')
+    .replace(/ph/g, 'f')
+    .replace(/chh/g, 'ch')
+    .replace(/([kgtdbj])h/g, '$1')
+    .replace(/w/g, 'v')
+    .replace(/z/g, 'j')
+    .replace(/ao/g, 'av')
+    .replace(/ck/g, 'k')
+    .replace(/e?y/g, 'i')
+    .replace(/(.)\1+/g, '$1')
+    .replace(/(..)s$/, '$1');
 
 /** One letter added, missing or changed, or two neighbours swapped. */
 export function oneLetterOff(a: string, b: string) {
@@ -39,8 +50,12 @@ export function menuWordFor(word: string, vocabulary: Vocabulary): string | unde
   const sound = soundOf(word);
   const sameSound = candidates.find(candidate => soundOf(candidate) === sound);
   if (sameSound || word.length < 5) return sameSound;
-  return candidates.find(c => c.length > 3 && c[0] === word[0] && oneLetterOff(word, c))
-    ?? candidates.find(c => c.length > 4 && sound.length > 4 && soundOf(c)[0] === sound[0] && oneLetterOff(sound, soundOf(c)));
+  return (
+    candidates.find(c => c.length > 3 && c[0] === word[0] && oneLetterOff(word, c)) ??
+    candidates.find(
+      c => c.length > 4 && sound.length > 4 && soundOf(c)[0] === sound[0] && oneLetterOff(sound, soundOf(c)),
+    )
+  );
 }
 
 /** "panipuri" is two menu words written as one; "ras malai" is one written as two. */
@@ -55,7 +70,8 @@ export function joinAndSplit(text: string, vocabulary: Vocabulary) {
   const split = (word: string) => {
     if (vocabulary.has(word) || sounding(word)) return word;
     for (let at = 3; at <= word.length - 3; at++) {
-      const first = sounding(word.slice(0, at)), second = sounding(word.slice(at));
+      const first = sounding(word.slice(0, at));
+      const second = sounding(word.slice(at));
       if (first && second) return `${first} ${second}`;
     }
     return word;

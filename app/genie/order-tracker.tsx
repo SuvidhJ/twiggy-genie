@@ -4,15 +4,22 @@ import { api, messageOf, rupees, shop } from '../ui/api.ts';
 import type { Live } from './use-live.ts';
 
 const STAGES = [
-  ['PLACED', 'Placed'], ['ACCEPTED', 'Accepted'], ['PREPARING', 'Cooking'], ['OUT_FOR_DELIVERY', 'On the way'], ['DELIVERED', 'Delivered'],
+  ['PLACED', 'Placed'],
+  ['ACCEPTED', 'Accepted'],
+  ['PREPARING', 'Cooking'],
+  ['OUT_FOR_DELIVERY', 'On the way'],
+  ['DELIVERED', 'Delivered'],
 ] as const;
 
 /** Follows one order inside the chat. The server pushes each change. */
 export function OrderTracker({ orderId, live }: { orderId: string; live: Live | null }) {
-  const [asking, setAsking] = useState(false), [problem, setProblem] = useState(''), [fast, setFast] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [problem, setProblem] = useState('');
+  const [fast, setFast] = useState(false);
   const order = live?.orders.find(other => other.id === orderId);
-  if (!order) return null;  // only the newest five are followed
-  const stage = STAGES.findIndex(([status]) => status === order.status), cancelled = order.status === 'CANCELLED';
+  if (!order) return null; // only the newest five are followed
+  const stage = STAGES.findIndex(([status]) => status === order.status);
+  const cancelled = order.status === 'CANCELLED';
 
   async function cancel() {
     setAsking(false);
@@ -26,20 +33,46 @@ export function OrderTracker({ orderId, live }: { orderId: string; live: Live | 
 
   return (
     <section className="tracker" aria-label={`Order ${orderId}`}>
-      <p><strong>{cancelled ? 'Cancelled' : STAGES[stage]?.[1]}</strong> {order.restaurant}, {rupees(order.total)}</p>
+      <p>
+        <strong>{cancelled ? 'Cancelled' : STAGES[stage]?.[1]}</strong> {order.restaurant}, {rupees(order.total)}
+      </p>
       {!cancelled && (
         <ol>
           {STAGES.map(([status, label], i) => (
-            <li key={status} className={i <= stage ? 'reached' : ''} aria-current={i === stage ? 'step' : undefined}>{label}</li>
+            <li key={status} className={i <= stage ? 'reached' : ''} aria-current={i === stage ? 'step' : undefined}>
+              {label}
+            </li>
           ))}
         </ol>
       )}
       <div className="row">
-        {stage >= 0 && stage < 4 && !fast && <button type="button" onClick={speedUp}>Speed up (demo)</button>}
-        {(stage === 0 || stage === 1) && !asking && <button type="button" onClick={() => setAsking(true)}>Cancel order</button>}
-        {asking && <><span>Cancel this order?</span><button type="button" onClick={cancel}>Yes, cancel</button><button type="button" onClick={() => setAsking(false)}>Keep it</button></>}
+        {stage >= 0 && stage < 4 && !fast && (
+          <button type="button" onClick={speedUp}>
+            Speed up (demo)
+          </button>
+        )}
+        {(stage === 0 || stage === 1) && !asking && (
+          <button type="button" onClick={() => setAsking(true)}>
+            Cancel order
+          </button>
+        )}
+        {asking && (
+          <>
+            <span>Cancel this order?</span>
+            <button type="button" onClick={cancel}>
+              Yes, cancel
+            </button>
+            <button type="button" onClick={() => setAsking(false)}>
+              Keep it
+            </button>
+          </>
+        )}
       </div>
-      {problem && <p className="problem" role="alert">{problem}</p>}
+      {problem && (
+        <p className="problem" role="alert">
+          {problem}
+        </p>
+      )}
     </section>
   );
 }

@@ -27,7 +27,7 @@ curl -s -X POST https://LIVE-LINK/api/eval/token -H "Content-Type: application/j
 ```
 
 - `diet`: `veg`, `jain`, `eggetarian` or `nonveg`
-- `allergens`: any of `peanut`, `tree_nut`, `dairy`, `gluten`, `egg`, `soy`, `shellfish`
+- `allergens`: any of `peanut`, `tree_nut`, `dairy`, `gluten`, `egg`, `soy`, `shellfish`, `fish`
 - `city`: Bengaluru, Mumbai, Delhi, Hyderabad, Chennai or Pune
 
 For your own account, make a token on the [profile page](https://LIVE-LINK/profile). It works for 60 days and can be removed.
@@ -123,7 +123,7 @@ Needs [Node 24](https://nodejs.org). Postgres is included as a package; nothing 
 
 ```bash
 npm install
-npm test                      # starts its own database, about 20 seconds
+npm run check                 # lint, types and tests; the tests start their own database, about 20 seconds
 
 npm run db                    # a development database; leave it running
 cp .env.example .env.local    # then set BETTER_AUTH_SECRET, and OPENROUTER_API_KEY for Genie's words
@@ -135,7 +135,8 @@ Without a model key, run `npm run no-ai` and start the app with `OPENROUTER_BASE
 ## Known limits
 
 - The restaurants, prices and deliveries are invented. Order stages follow the clock.
-- Dishes are labelled for seven allergens. For anything else, Genie says that it cannot check.
+- Dishes are labelled for seven allergens. Fish has no label, so it is found by the dish's name. For anything else, Genie
+  says that it cannot check.
 - The budget in a profile is a default: going over it brings a warning, not a refusal. A limit in a request is strict.
 - We send no email, so a forgotten password cannot be reset.
 - Live updates and Stop live in one server's memory, so this runs as one server.

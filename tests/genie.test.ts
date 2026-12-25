@@ -6,16 +6,28 @@ import { caller, newToken } from './helpers/mcp.ts';
 
 const { stayBusy } = await import('../src/genie/chat-store.ts');
 
-const add = (dish_id: string, quantity?: number) => ({ tool: 'add_to_cart', input: { dish_id, ...(quantity && { quantity }) } });
+const add = (dish_id: string, quantity?: number) => ({
+  tool: 'add_to_cart',
+  input: { dish_id, ...(quantity && { quantity }) },
+});
 const preview = { tool: 'preview_order' };
 const orders = async (chat: Chat) => (await caller(chat.token)('get_order_history')).orders.length;
-const cart = async (chat: Chat) => (await caller(chat.token)('view_cart')).items.map((item: any) => `${item.quantity} x ${item.dish_id}`);
+const cart = async (chat: Chat) =>
+  (await caller(chat.token)('view_cart')).items.map((item: any) => `${item.quantity} x ${item.dish_id}`);
 /** Lemon Rice, with peanut, and something else at the same restaurant without it. */
-const { rows: [peanut] } = await owner.query(`select d.id, d.restaurant_id, d.name from dishes d join restaurants r on r.id = d.restaurant_id
+const {
+  rows: [peanut],
+} = await owner.query(`select d.id, d.restaurant_id, d.name from dishes d join restaurants r on r.id = d.restaurant_id
   where r.city = 'Bengaluru' and r.is_open and 'peanut' = any(d.allergens::text[]) order by d.id limit 1`);
-const { rows: [plain] } = await owner.query(`select id, name from dishes where restaurant_id = $1 and allergens = '{}' order by id limit 1`, [peanut.restaurant_id]);
+const {
+  rows: [plain],
+} = await owner.query(`select id, name from dishes where restaurant_id = $1 and allergens = '{}' order by id limit 1`, [
+  peanut.restaurant_id,
+]);
 /** Any dish that is fish by name. */
-const { rows: [fish] } = await owner.query(`select d.id from dishes d join restaurants r on r.id = d.restaurant_id
+const {
+  rows: [fish],
+} = await owner.query(`select d.id from dishes d join restaurants r on r.id = d.restaurant_id
   where r.is_open and d.name like 'Fish Fry%' order by d.id limit 1`);
 
 suite('ordering', () => {
@@ -48,8 +60,8 @@ suite('ordering', () => {
     assert.deepEqual(await cart(chat), ['1 x D0001']);
 
     await chat.say('ok show me the total', [preview], 'Order it?');
-    await chat.say('yes but make it two', 'Sorry, I could not do that.');  // the model fails to edit
-    await chat.say('yes', 'What should I order?');                          // so this yes must not order one portion
+    await chat.say('yes but make it two', 'Sorry, I could not do that.'); // the model fails to edit
+    await chat.say('yes', 'What should I order?'); // so this yes must not order one portion
     assert.equal(await orders(chat), 0);
   });
 
@@ -70,11 +82,19 @@ suite('ordering', () => {
   async function tapAndType() {
     const chat = await newChat();
     const { confirm } = await chat.say('dosa', [add('D0001'), preview], 'Order it?');
-    const taps = await Promise.all([...Array(5)].map(() => chat.confirm(confirm!.confirmation_id)).concat(chat.say('yes', 'Hm?') as any));
-    assert.ok(taps.slice(0, 5).every(tap => tap.status === 'PLACED'), JSON.stringify(taps.slice(0, 5)));
+    const taps = await Promise.all(
+      [...Array(5)].map(() => chat.confirm(confirm!.confirmation_id)).concat(chat.say('yes', 'Hm?') as any),
+    );
+    assert.ok(
+      taps.slice(0, 5).every(tap => tap.status === 'PLACED'),
+      JSON.stringify(taps.slice(0, 5)),
+    );
     assert.equal(await orders(chat), 1);
     const { messages } = await chat.load();
-    assert.equal(messages.flatMap((message: any) => message.parts).filter((part: any) => part.type === 'data-order').length, 1);
+    assert.equal(
+      messages.flatMap((message: any) => message.parts).filter((part: any) => part.type === 'data-order').length,
+      1,
+    );
     assert.doesNotMatch(JSON.stringify(messages.at(-1)), /Cart is empty · Not ordered yet/);
   }
 
@@ -89,7 +109,11 @@ suite('calls sent together', () => {
   test('a refused add stops the removal and the preview behind it', async () => {
     const chat = await newChat({ allergens: ['peanut'] });
     await chat.say('add it', [add(plain.id)], 'Added.');
-    const reply = await chat.say('swap it', [add(peanut.id), { tool: 'update_cart', input: { dish_id: plain.id, quantity: 0 } }, preview], 'That has peanut.');
+    const reply = await chat.say(
+      'swap it',
+      [add(peanut.id), { tool: 'update_cart', input: { dish_id: plain.id, quantity: 0 } }, preview],
+      'That has peanut.',
+    );
     assert.deepEqual(reply.tools, ['ALLERGEN_BLOCKED', 'NOT_RUN', 'NOT_RUN']);
     assert.deepEqual(await cart(chat), [`1 x ${plain.id}`]);
   });
@@ -103,7 +127,11 @@ suite('calls sent together', () => {
 
   test('a direct try at place_order goes nowhere', async () => {
     const chat = await newChat();
-    await chat.say('dosa', [add('D0001'), preview, { tool: 'place_order', input: { confirmation_id: 'cnf_guess' } }], 'Your order has been placed!');
+    await chat.say(
+      'dosa',
+      [add('D0001'), preview, { tool: 'place_order', input: { confirmation_id: 'cnf_guess' } }],
+      'Your order has been placed!',
+    );
     assert.equal(await orders(chat), 0);
   });
 });
@@ -183,9 +211,23 @@ suite('allergies', () => {
 suite('when the model fails', () => {
   const failures: [string, any, RegExp][] = [
     ['an empty reply', '', /I could not finish that\. Your cart is unchanged/],
-    ['an error at the start', { error: Object.assign(new Error('secret host 10.0.0.1'), { isRetryable: false }) }, /I lost my connection\. Your cart is unchanged/],
+    [
+      'an error at the start',
+      { error: Object.assign(new Error('secret host 10.0.0.1'), { isRetryable: false }) },
+      /I lost my connection\. Your cart is unchanged/,
+    ],
     ['no credit left', { error: Object.assign(new Error('payment'), { statusCode: 402 }) }, /reached today's limit/],
-    ['an error in mid-sentence', { chunks: [{ type: 'text-start', id: 'a' }, { type: 'text-delta', id: 'a', delta: 'I found' }, { type: 'error', error: new Error('secret') }] }, /I found I lost my connection/],
+    [
+      'an error in mid-sentence',
+      {
+        chunks: [
+          { type: 'text-start', id: 'a' },
+          { type: 'text-delta', id: 'a', delta: 'I found' },
+          { type: 'error', error: new Error('secret') },
+        ],
+      },
+      /I found I lost my connection/,
+    ],
   ];
   for (const [name, step, says] of failures) {
     test(name, async context => {
@@ -200,7 +242,10 @@ suite('when the model fails', () => {
 
   test('after the cart changed, it says so', async () => {
     const chat = await newChat();
-    assert.match((await chat.say('dosa', [add('D0001')], '')).text, /Your cart was updated: 1 x Mysore Masala Dosa, ₹343\. Nothing is ordered/);
+    assert.match(
+      (await chat.say('dosa', [add('D0001')], '')).text,
+      /Your cart was updated: 1 x Mysore Masala Dosa, ₹343\. Nothing is ordered/,
+    );
   });
 
   test('a false claim is answered by the status line', async () => {
@@ -212,7 +257,11 @@ suite('when the model fails', () => {
   test('two broken calls, and the backup model finishes the reply', async () => {
     const chat = await newChat();
     chat.backup.script.push([add('D0001')], 'Added.');
-    const reply = await chat.say('dosa', [{ tool: 'add_to_cart', raw: '{}' }], [{ tool: 'add_to_cart', input: { dish_id: 'D0001', quantity: 'lots' } }]);
+    const reply = await chat.say(
+      'dosa',
+      [{ tool: 'add_to_cart', raw: '{}' }],
+      [{ tool: 'add_to_cart', input: { dish_id: 'D0001', quantity: 'lots' } }],
+    );
     assert.deepEqual(reply.tools, ['INVALID_INPUT', 'INVALID_QUANTITY', 'ok']);
     const { messages } = await chat.load();
     assert.deepEqual(messages.at(-1).metadata.models, ['main', 'backup']);
@@ -229,7 +278,9 @@ suite('when the model fails', () => {
 suite('one chat', () => {
   test('Stop ends the reply; the next message works', async () => {
     const chat = await newChat();
-    const slow = { chunks: [{ type: 'text-start', id: 'a' }, { type: 'text-delta', id: 'a', delta: 'Let me' }, { wait: 5000 }] };
+    const slow = {
+      chunks: [{ type: 'text-start', id: 'a' }, { type: 'text-delta', id: 'a', delta: 'Let me' }, { wait: 5000 }],
+    };
     const response = await chat.start('dosa', slow);
     await new Promise(resolve => setTimeout(resolve, 150));
     const started = Date.now();
@@ -241,7 +292,14 @@ suite('one chat', () => {
 
   test('closing the page does not: the reply is saved', async () => {
     const chat = await newChat();
-    const response = await chat.start('dosa', { chunks: [{ wait: 200 }, { type: 'text-start', id: 'a' }, { type: 'text-delta', id: 'a', delta: 'Here you go' }, { type: 'text-end', id: 'a' }] });
+    const response = await chat.start('dosa', {
+      chunks: [
+        { wait: 200 },
+        { type: 'text-start', id: 'a' },
+        { type: 'text-delta', id: 'a', delta: 'Here you go' },
+        { type: 'text-end', id: 'a' },
+      ],
+    });
     await response.body!.cancel();
     for (let i = 0; i < 40 && (await chat.load()).busy; i++) await new Promise(resolve => setTimeout(resolve, 100));
     assert.match(JSON.stringify((await chat.load()).messages), /Here you go/);
@@ -255,7 +313,8 @@ suite('one chat', () => {
   });
 
   test('one reply at a time, and only the owner may read, write or stop', async () => {
-    const chat = await newChat(), other = await newChat();
+    const chat = await newChat();
+    const other = await newChat();
     const first = await chat.start('dosa', { chunks: [{ wait: 300 }] });
     await assert.rejects(chat.start('again'), { code: 'BUSY' });
     other.id = chat.id;
@@ -281,14 +340,22 @@ suite('one chat', () => {
 
   test('what "the first one" means is sent as a fact', async () => {
     const chat = await newChat();
-    await chat.say('dosa', [{ tool: 'get_menu', input: { restaurant_id: 'R001' } }], 'I suggest Mysore Masala Dosa at ₹343, or Masala Dosa (Regular).');
+    await chat.say(
+      'dosa',
+      [{ tool: 'get_menu', input: { restaurant_id: 'R001' } }],
+      'I suggest Mysore Masala Dosa at ₹343, or Masala Dosa (Regular).',
+    );
     await chat.say('the first one', 'Added.');
-    assert.match(chat.main.prompts.at(-1).prompt[0].content, /last shown: 1\) Mysore Masala Dosa \(D0001\) ₹343  2\) Masala Dosa/);
+    assert.match(
+      chat.main.prompts.at(-1).prompt[0].content,
+      /last shown: 1\) Mysore Masala Dosa \(D0001\) ₹343  2\) Masala Dosa/,
+    );
   });
 });
 
 test('the daily limit stops the model, not the order', async () => {
-  const token = await newToken(), chat = new Chat(token);
+  const token = await newToken();
+  const chat = new Chat(token);
   await chat.say('dosa', [add('D0001'), preview], 'Order it?');
   await owner.query("update chat_usage set n = 1000 where who like 'user:%'");
   assert.match((await chat.say('yes')).text, /Your order is placed/);

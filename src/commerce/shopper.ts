@@ -33,6 +33,7 @@ export async function getProfile(userId: string) {
     allergens: avoid,
     ...(fromChat.length && { of_which_named_in_chat: fromChat }),
     ...(unverified_allergens.length && { cannot_check: unverified_allergens }),
-    city, budget,
+    city,
+    budget,
   };
 }

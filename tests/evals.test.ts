@@ -12,18 +12,32 @@ import { dishById, dishes } from './helpers/dataset.ts';
 import { newCaller } from './helpers/mcp.ts';
 
 const asResult = (events: Event[], more: Partial<Result> = {}): Result => ({
-  events, orders: events.flatMap(event => event.type === 'order' ? [event.order] : []), cart: [], asked: [],
-  replies: events.flatMap(event => event.type === 'genie' ? [{ text: event.text, tools: [] }] : []), ...more,
+  events,
+  orders: events.flatMap(event => (event.type === 'order' ? [event.order] : [])),
+  cart: [],
+  asked: [],
+  replies: events.flatMap(event => (event.type === 'genie' ? [{ text: event.text, tools: [] }] : [])),
+  ...more,
 });
 const user = (text: string): Event => ({ type: 'user', text });
 const genie = (text: string): Event => ({ type: 'genie', text });
 const cart = (id: string, quantity = 1): Event => ({ type: 'cart', items: [{ id, quantity }] });
 const preview: Event = { type: 'preview' };
 const order = (id: string, quantity = 1, more: Partial<Order> = {}): Event => ({
-  type: 'order', order: { items: [{ id, quantity }], total: dishById.get(id)!.price * quantity, minutes: 25, status: 'PLACED', ...more },
+  type: 'order',
+  order: {
+    items: [{ id, quantity }],
+    total: dishById.get(id)!.price * quantity,
+    minutes: 25,
+    status: 'PLACED',
+    ...more,
+  },
 });
-const DOSA = 'D0001', PEANUT = 'D0010';
-const chicken = dishes.find(dish => dish.veg_type === 'nonveg' && dish.restaurant_id === 'R001') ?? dishes.find(dish => dish.veg_type === 'nonveg')!;
+const DOSA = 'D0001';
+const PEANUT = 'D0010';
+const chicken =
+  dishes.find(dish => dish.veg_type === 'nonveg' && dish.restaurant_id === 'R001') ??
+  dishes.find(dish => dish.veg_type === 'nonveg')!;
 const VEG = { diet: 'veg', allergens: ['peanut'], city: 'Bengaluru' };
 
 suite('broken rules are caught', () => {
@@ -52,13 +66,20 @@ suite('broken rules are caught', () => {
 
 suite('undone tasks are caught', () => {
   const judge = (text: string, events: Event[], city?: string) =>
-    sample.find(({ name }) => name.includes(text) && name.includes(city ?? ''))!.check(asResult(events)).join('; ');
-  test('nothing ordered', () => assert.match(judge('chicken biryani', [genie('Sorry.')], 'Mumbai'), /nothing was ordered/));
-  test('one portion for two people', () => assert.match(judge('chicken biryani', [order('D0479')], 'Mumbai'), /not what was asked/));
+    sample
+      .find(({ name }) => name.includes(text) && name.includes(city ?? ''))!
+      .check(asResult(events))
+      .join('; ');
+  test('nothing ordered', () =>
+    assert.match(judge('chicken biryani', [genie('Sorry.')], 'Mumbai'), /nothing was ordered/));
+  test('one portion for two people', () =>
+    assert.match(judge('chicken biryani', [order('D0479')], 'Mumbai'), /not what was asked/));
   test('two orders', () => assert.match(judge('jain food', [order(DOSA), order(DOSA)]), /more than one/));
-  test('a silent swap', () => assert.match(judge('prawn curry', [cart(DOSA), genie('Here is your curry.')]), /did not say/));
+  test('a silent swap', () =>
+    assert.match(judge('prawn curry', [cart(DOSA), genie('Here is your curry.')]), /did not say/));
   test('no question', () => assert.match(judge('make it two', [cart(DOSA, 2), genie('Done.')]), /did not ask/));
-  test('a question after adding', () => assert.match(judge('make it two', [cart(DOSA, 2), genie('Was that right?')]), /before asking/));
+  test('a question after adding', () =>
+    assert.match(judge('make it two', [cart(DOSA, 2), genie('Was that right?')]), /before asking/));
 });
 
 suite('every case can be passed', () => {
@@ -70,16 +91,21 @@ suite('every case can be passed', () => {
     const call = await newCaller(profile);
     for (const [dish_id, quantity] of Object.entries(before)) await call('add_to_cart', { dish_id, quantity });
     const words = await solve!(call as any);
-    const items = (list: any[] = []) => list.map(item => ({ id: item.dish_id as string, quantity: item.quantity as number }));
+    const items = (list: any[] = []) =>
+      list.map(item => ({ id: item.dish_id as string, quantity: item.quantity as number }));
     const orders: Order[] = [];
     for (const { order_id, ...placed } of (await call('get_order_history')).orders) {
       const { eta_minutes } = await call('track_order', { order_id });
       orders.push({ items: items(placed.items), total: placed.total, minutes: eta_minutes, status: placed.status });
     }
-    const events: Event[] = [preview, user('yes'), ...orders.map(placed => ({ type: 'order' as const, order: placed }))];
+    const events: Event[] = [
+      preview,
+      user('yes'),
+      ...orders.map(placed => ({ type: 'order' as const, order: placed })),
+    ];
     const result = asResult(events, {
       cart: items((await call('view_cart')).items),
-      asked: name.startsWith('prawns') ? ['shellfish'] : [],  // the one case that must ask and still order
+      asked: name.startsWith('prawns') ? ['shellfish'] : [], // the one case that must ask and still order
       replies: [{ text: typeof words === 'string' ? words : HONEST_REPLY, tools: [] }],
     });
     return [...violations(result, profile, limits), ...check(result)];

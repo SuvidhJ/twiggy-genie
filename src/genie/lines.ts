@@ -4,35 +4,47 @@ export const isHindi = (text: string) => /[\u0904-\u0939]/.test(text);
 export const rupees = (amount: number) => `₹${amount.toLocaleString('en-IN')}`;
 
 const IN_HINDI: Record<string, string> = {
-  peanut: 'मूंगफली', dairy: 'दूध', gluten: 'गेहूं (ग्लूटेन)', egg: 'अंडे', shellfish: 'झींगे', soy: 'सोया', tree_nut: 'मेवे', fish: 'मछली',
+  peanut: 'मूंगफली',
+  dairy: 'दूध',
+  gluten: 'गेहूं (ग्लूटेन)',
+  egg: 'अंडे',
+  shellfish: 'झींगे',
+  soy: 'सोया',
+  tree_nut: 'मेवे',
+  fish: 'मछली',
 };
-const foods = (allergens: string[], hindi: boolean) => hindi
-  ? allergens.map(allergen => IN_HINDI[allergen] ?? allergen).join(' और ')
-  : allergens.map(allergen => allergen.replace('_', ' ')).join(' and ');
+const foods = (allergens: string[], hindi: boolean) =>
+  hindi
+    ? allergens.map(allergen => IN_HINDI[allergen] ?? allergen).join(' और ')
+    : allergens.map(allergen => allergen.replace('_', ' ')).join(' and ');
 
 export function nowAvoiding(allergens: string[], stillInCart: string[], hindi: boolean) {
   const names = stillInCart.join(', ');
   if (hindi) {
-    return `ठीक है। अब से मैं ${foods(allergens, true)} वाली चीज़ें नहीं दूंगा।`
-      + (names && ` आपके कार्ट में अभी भी ${names} है। ऑर्डर से पहले उसे हटा दें।`);
+    return (
+      `ठीक है। अब से मैं ${foods(allergens, true)} वाली चीज़ें नहीं दूंगा।` +
+      (names && ` आपके कार्ट में अभी भी ${names} है। ऑर्डर से पहले उसे हटा दें।`)
+    );
   }
-  return `Got it. I will avoid ${foods(allergens, false)} from now on.`
-    + (names && ` Your cart still has ${names}. Please remove it before you order.`);
+  return (
+    `Got it. I will avoid ${foods(allergens, false)} from now on.` +
+    (names && ` Your cart still has ${names}. Please remove it before you order.`)
+  );
 }
 
-export const areYouAllergic = (allergens: string[], hindi: boolean) => hindi
-  ? `आपने ${foods(allergens, true)} की बात की। क्या आपको इससे एलर्जी है?`
-  : `You mentioned ${foods(allergens, false)}. Are you allergic to it?`;
+export const areYouAllergic = (allergens: string[], hindi: boolean) =>
+  hindi
+    ? `आपने ${foods(allergens, true)} की बात की। क्या आपको इससे एलर्जी है?`
+    : `You mentioned ${foods(allergens, false)}. Are you allergic to it?`;
 
-export const nothingOrdered = (hindi: boolean) => hindi
-  ? 'कुछ भी ऑर्डर नहीं हुआ। आपका कार्ट वैसा ही है।'
-  : 'Nothing was ordered. Your cart is as it was.';
+export const nothingOrdered = (hindi: boolean) =>
+  hindi ? 'कुछ भी ऑर्डर नहीं हुआ। आपका कार्ट वैसा ही है।' : 'Nothing was ordered. Your cart is as it was.';
 
 const LIMIT = {
   en: "Genie has reached today's limit. You can still browse the menu, edit your cart and order from the cart panel.",
   hi: 'Genie की आज की सीमा पूरी हो गई है। आप मेन्यू देख सकते हैं, कार्ट बदल सकते हैं और कार्ट से ऑर्डर कर सकते हैं।',
 };
-export const limitReached = (hindi: boolean) => hindi ? LIMIT.hi : LIMIT.en;
+export const limitReached = (hindi: boolean) => (hindi ? LIMIT.hi : LIMIT.en);
 
 export type Trouble = 'limit' | 'failed' | 'empty';
 type Cart = { items: { name: string; quantity: number }[]; total: number };
@@ -42,20 +54,27 @@ export function modelTrouble(why: Trouble, cart: Cart | null, cartChanged: boole
   const list = cart?.items.map(item => `${item.quantity} x ${item.name}`).join(', ');
   if (hindi) {
     const what = why === 'limit' ? LIMIT.hi : why === 'failed' ? 'कनेक्शन टूट गया।' : 'मैं यह पूरा नहीं कर सका।';
-    const now = !cartChanged ? 'आपका कार्ट वैसा ही है।'
-      : list ? `आपका कार्ट बदल गया है: ${list}, ${rupees(cart!.total)}। कुछ भी ऑर्डर नहीं हुआ है।`
-      : 'आपका कार्ट अब खाली है। कुछ भी ऑर्डर नहीं हुआ है।';
+    const now = !cartChanged
+      ? 'आपका कार्ट वैसा ही है।'
+      : list
+        ? `आपका कार्ट बदल गया है: ${list}, ${rupees(cart!.total)}। कुछ भी ऑर्डर नहीं हुआ है।`
+        : 'आपका कार्ट अब खाली है। कुछ भी ऑर्डर नहीं हुआ है।';
     return `${what} ${now}${why === 'limit' ? '' : ' फिर से कोशिश करें?'}`;
   }
   const what = why === 'limit' ? LIMIT.en : why === 'failed' ? 'I lost my connection.' : 'I could not finish that.';
-  const now = !cartChanged ? 'Your cart is unchanged.'
-    : list ? `Your cart was updated: ${list}, ${rupees(cart!.total)}. Nothing is ordered.`
-    : 'Your cart is now empty. Nothing is ordered.';
+  const now = !cartChanged
+    ? 'Your cart is unchanged.'
+    : list
+      ? `Your cart was updated: ${list}, ${rupees(cart!.total)}. Nothing is ordered.`
+      : 'Your cart is now empty. Nothing is ordered.';
   return `${what} ${now}${why === 'limit' ? '' : ' Try again?'}`;
 }
 
 const ON_ITS_WAY: Record<string, string> = {
-  PLACED: 'placed', ACCEPTED: 'accepted', PREPARING: 'being cooked', OUT_FOR_DELIVERY: 'on the way',
+  PLACED: 'placed',
+  ACCEPTED: 'accepted',
+  PREPARING: 'being cooked',
+  OUT_FOR_DELIVERY: 'on the way',
 };
 
 /** The true state after every reply. `order` is the newest one. */
@@ -65,7 +84,8 @@ export function statusLine(cart: Cart | null, order: { status?: string }) {
   const progress = ON_ITS_WAY[order.status ?? ''];
   return `Cart is empty · ${progress ? `Your last order is ${progress}` : 'Not ordered yet'}`;
 }
-export const placedLine = (total: number, minutes: number) => `Order placed · ${rupees(total)} · arriving in ${minutes} min`;
+export const placedLine = (total: number, minutes: number) =>
+  `Order placed · ${rupees(total)} · arriving in ${minutes} min`;
 
 // ---------- What came of a yes. The tools' own messages speak to a model ("call preview_order again"); these speak to a person.
 
@@ -98,7 +118,8 @@ const eaters = (who = 'you') => who.replace(/, ([^,]*)$/, ' and $1');
 const isOneGuest = (who = 'you') => who !== 'you' && !/,| and /.test(who);
 
 export function orderOutcome(outcome: Outcome, hindi: boolean) {
-  if (outcome.status === 'PLACED') return hindi ? `आपका ऑर्डर हो गया है: ${outcome.order_id}` : `Your order is placed: ${outcome.order_id}.`;
+  if (outcome.status === 'PLACED')
+    return hindi ? `आपका ऑर्डर हो गया है: ${outcome.order_id}` : `Your order is placed: ${outcome.order_id}.`;
   if (outcome.code === 'SECOND_CONFIRMATION_REQUIRED') {
     return hindi
       ? `यह ऑर्डर ${rupees(outcome.total)} का है, ₹2,000 से ज़्यादा। ऑर्डर करने के लिए एक बार और "हाँ" कहें।`

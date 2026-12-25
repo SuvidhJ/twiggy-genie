@@ -2,31 +2,49 @@
 import { z } from 'zod';
 
 const dish = z.looseObject({
-  id: z.string(), name: z.string(), price: z.number().describe('Rupees'),
-  spice_level: z.number().describe('0 none to 5 very hot'), veg_type: z.string(), allergens: z.array(z.string()),
+  id: z.string(),
+  name: z.string(),
+  price: z.number().describe('Rupees'),
+  spice_level: z.number().describe('0 none to 5 very hot'),
+  veg_type: z.string(),
+  allergens: z.array(z.string()),
 });
 const place = z.looseObject({
-  id: z.string(), name: z.string(), cuisine: z.string(), rating: z.number(), is_open: z.boolean(),
+  id: z.string(),
+  name: z.string(),
+  cuisine: z.string(),
+  rating: z.number(),
+  is_open: z.boolean(),
   dishes: z.array(dish.extend({ eta_minutes: z.number().describe('Cooking plus travel') })),
 });
 const cart = {
   restaurant: z.looseObject({ id: z.string(), name: z.string() }).nullable(),
-  items: z.array(z.looseObject({
-    dish_id: z.string(), name: z.string(), quantity: z.number(), price: z.number(), line_total: z.number(),
-    added_by: z.string().optional().describe('A friend in the group order'),
-  })),
+  items: z.array(
+    z.looseObject({
+      dish_id: z.string(),
+      name: z.string(),
+      quantity: z.number(),
+      price: z.number(),
+      line_total: z.number(),
+      added_by: z.string().optional().describe('A friend in the group order'),
+    }),
+  ),
   total: z.number().describe('Rupees'),
   budget: z.number().nullable(),
   over_budget: z.boolean(),
   over_budget_by: z.number(),
-  cheaper_same_dish: z.array(z.looseObject({ instead_of: z.string(), dish_id: z.string(), price: z.number() })).optional(),
+  cheaper_same_dish: z
+    .array(z.looseObject({ instead_of: z.string(), dish_id: z.string(), price: z.number() }))
+    .optional(),
   warnings: z.array(z.string()).describe('Tell the user each of these'),
 };
 const usual = z.looseObject({
   restaurant: z.looseObject({ id: z.string(), name: z.string() }),
   times_ordered: z.number(),
   total_today: z.number(),
-  items: z.array(z.looseObject({ dish_id: z.string(), name: z.string(), quantity: z.number(), can_order: z.boolean() })),
+  items: z.array(
+    z.looseObject({ dish_id: z.string(), name: z.string(), quantity: z.number(), can_order: z.boolean() }),
+  ),
 });
 
 const RESULTS = {
@@ -46,9 +64,16 @@ const RESULTS = {
   suggest_swaps: {
     summary: z.string(),
     instead_of: z.looseObject({ id: z.string(), name: z.string() }),
-    swaps: z.array(z.looseObject({
-      id: z.string(), name: z.string(), price: z.number(), spice_level: z.number(), same_dish: z.boolean(), price_change: z.number(),
-    })),
+    swaps: z.array(
+      z.looseObject({
+        id: z.string(),
+        name: z.string(),
+        price: z.number(),
+        spice_level: z.number(),
+        same_dish: z.boolean(),
+        price_change: z.number(),
+      }),
+    ),
   },
   add_to_cart: cart,
   update_cart: cart,
@@ -70,7 +95,10 @@ const RESULTS = {
   track_order: {
     order_id: z.string(),
     status: z.string().describe('PLACED, ACCEPTED, PREPARING, OUT_FOR_DELIVERY, DELIVERED or CANCELLED'),
-    restaurant: z.string(), total: z.number(), eta_minutes: z.number(), minutes_left: z.number(),
+    restaurant: z.string(),
+    total: z.number(),
+    eta_minutes: z.number(),
+    minutes_left: z.number(),
   },
   cancel_order: { order_id: z.string(), status: z.string() },
   get_profile: { diet: z.string(), allergens: z.array(z.string()), city: z.string(), budget: z.number().nullable() },
@@ -84,8 +112,9 @@ const RESULTS = {
 export type ToolName = keyof typeof RESULTS;
 
 /** Every field is optional, because a refusal has none of them. Older MCP clients check refusals against this too. */
-export const outputSchema = (tool: ToolName) => z.looseObject({
-  ...z.object(RESULTS[tool] as z.ZodRawShape).partial().shape,
-  code: z.string().optional().describe('Only when refused: the reason, for programs'),
-  message: z.string().optional().describe('Only when refused: what happened and what to do next'),
-});
+export const outputSchema = (tool: ToolName) =>
+  z.looseObject({
+    ...z.object(RESULTS[tool] as z.ZodRawShape).partial().shape,
+    code: z.string().optional().describe('Only when refused: the reason, for programs'),
+    message: z.string().optional().describe('Only when refused: what happened and what to do next'),
+  });

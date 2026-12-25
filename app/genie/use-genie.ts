@@ -18,15 +18,27 @@ export function useGenie(saved: SavedChat | null) {
   const [finishing, setFinishing] = useState(saved?.busy ?? false);
   const [ordering, setOrdering] = useState(false);
 
-  const transport = useMemo(() => new DefaultChatTransport<GenieMessage>({
-    api: '/api/chat',
-    // Only the new message is sent. The server has the rest.
-    prepareSendMessagesRequest: ({ id: chatId, messages }) => ({
-      body: { id: chatId, text: messages.at(-1)!.parts.map(part => part.type === 'text' ? part.text : '').join('') },
-    }),
-  }), []);
+  const transport = useMemo(
+    () =>
+      new DefaultChatTransport<GenieMessage>({
+        api: '/api/chat',
+        // Only the new message is sent. The server has the rest.
+        prepareSendMessagesRequest: ({ id: chatId, messages }) => ({
+          body: {
+            id: chatId,
+            text: messages
+              .at(-1)!
+              .parts.map(part => (part.type === 'text' ? part.text : ''))
+              .join(''),
+          },
+        }),
+      }),
+    [],
+  );
   const chat = useChat<GenieMessage>({
-    id, transport, messages: saved?.messages ?? [],
+    id,
+    transport,
+    messages: saved?.messages ?? [],
     onData: part => {
       if (part.type === 'data-confirm') setConfirm(part.data);
       if (part.type === 'data-ask') setAsk(part.data);
@@ -52,8 +64,10 @@ export function useGenie(saved: SavedChat | null) {
 
   const last = chat.messages.at(-1);
   /** The user's message, when no reply to it came. */
-  const unanswered = last?.role === 'user' && !isReplying && !finishing
-    ? last.parts.map(part => part.type === 'text' ? part.text : '').join('') : '';
+  const unanswered =
+    last?.role === 'user' && !isReplying && !finishing
+      ? last.parts.map(part => (part.type === 'text' ? part.text : '')).join('')
+      : '';
 
   const send = (text: string) => {
     if (isReplying || finishing || !text.trim()) return;
@@ -95,11 +109,23 @@ export function useGenie(saved: SavedChat | null) {
   };
 
   return {
-    messages: chat.messages, unanswered, isReplying, finishing, confirm, ask, notice, ordering,
+    messages: chat.messages,
+    unanswered,
+    isReplying,
+    finishing,
+    confirm,
+    ask,
+    notice,
+    ordering,
     error: chat.error && problemIn(chat.error),
-    send, review, placeOrder,
+    send,
+    review,
+    placeOrder,
     keepCart: () => send('no'),
-    answerAllergy: (isAllergic: boolean) => { setAsk(null); send(isAllergic ? "I'm allergic" : "It's fine"); },
+    answerAllergy: (isAllergic: boolean) => {
+      setAsk(null);
+      send(isAllergic ? "I'm allergic" : "It's fine");
+    },
     stop: () => api('POST', '/api/chat/stop', { id }),
   };
 }
@@ -107,5 +133,9 @@ export type Genie = ReturnType<typeof useGenie>;
 
 /** The server's plain sentence, when it sent one. */
 function problemIn(error: Error) {
-  try { return JSON.parse(error.message).error as string; } catch { return 'The connection was lost.'; }
+  try {
+    return JSON.parse(error.message).error as string;
+  } catch {
+    return 'The connection was lost.';
+  }
 }

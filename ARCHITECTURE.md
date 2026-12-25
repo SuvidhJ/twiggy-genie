@@ -80,7 +80,7 @@ The prompt shapes how Genie talks. None of the safety rules depend on it.
 | Genie goes through `/mcp` | Calling our functions directly | One path to test | A few milliseconds for each call |
 | Stage from the clock | A job that moves orders along | Nothing to restart or repair | The simulator cannot be random |
 | Over budget: warn | Refuse | The profile holds a *default*, and people exceed it on purpose | The user must read the warning |
-| Text of the user read by our search | Trusting the model to fill filters | "under 300", "no peanuts" and Hindi words work even when the model passes the whole sentence | About 140 lines (`read-query.ts`) |
+| Text of the user read by our search | Trusting the model to fill filters | "under 300", "no peanuts" and Hindi words work even when the model passes the whole sentence | One more file to maintain (`read-query.ts`) |
 | A small, cheap model with a backup | A large one | The hard parts are in code, and an order costs well under a cent | Weaker small talk |
 | Postgres row lock for each cart | Checks in the app | Two tabs, a friend and an assistant can act at the same moment | They wait for each other, for milliseconds |
 | Polling the database every 2 seconds for live updates, plus a nudge | Push between servers | Also sees changes made through Claude | One small query for each open tab |

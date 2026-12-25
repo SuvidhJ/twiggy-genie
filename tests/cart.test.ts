@@ -22,7 +22,8 @@ test('adds, adds again, sets and removes', async () => {
 
 test('refuses odd quantities and unknown dishes', async () => {
   const id = await makePerson();
-  for (const quantity of [0, -1, 1.5, 51, NaN, Infinity]) await assert.rejects(addDish(id, { dish_id: 'D0001', quantity }), { code: 'INVALID_QUANTITY' });
+  for (const quantity of [0, -1, 1.5, 51, NaN, Infinity])
+    await assert.rejects(addDish(id, { dish_id: 'D0001', quantity }), { code: 'INVALID_QUANTITY' });
   await addDish(id, { dish_id: 'D0001', quantity: 50 });
   await assert.rejects(addDish(id, { dish_id: 'D0001' }), { code: 'INVALID_QUANTITY' });
   await assert.rejects(addDish(id, { dish_id: 'D9999' }), { code: 'NOT_FOUND' });
@@ -31,17 +32,23 @@ test('refuses odd quantities and unknown dishes', async () => {
 
 test('refuses every unsafe dish with the right reason, and offers only safe ones instead', async () => {
   const people: Person[] = [
-    { diet: 'veg', allergens: ['peanut'], city: 'Bengaluru' }, { diet: 'jain', allergens: ['dairy'], city: 'Mumbai' },
-    { diet: 'eggetarian', allergens: [], city: 'Delhi' }, { diet: 'nonveg', allergens: ['shellfish', 'egg'], city: 'Chennai' },
+    { diet: 'veg', allergens: ['peanut'], city: 'Bengaluru' },
+    { diet: 'jain', allergens: ['dairy'], city: 'Mumbai' },
+    { diet: 'eggetarian', allergens: [], city: 'Delhi' },
+    { diet: 'nonveg', allergens: ['shellfish', 'egg'], city: 'Chennai' },
   ];
   for (const person of people) {
     const id = await makePerson(person);
     for (const dish of openDishes.filter((d, i) => i % 7 === 0 || d.allergens.includes('peanut'))) {
       const result = await addDish(id, { dish_id: dish.id, replace_cart: true }).catch(error => error);
-      if (isSafe(dish, person)) { assert.ok(result.items, dish.id); continue; }
+      if (isSafe(dish, person)) {
+        assert.ok(result.items, dish.id);
+        continue;
+      }
       const hit = dish.allergens.some(a => person.allergens.includes(a));
       assert.equal(result.code, hit ? 'ALLERGEN_BLOCKED' : 'DIET_BLOCKED', `${dish.id} for ${person.diet}`);
-      for (const other of result.details.alternatives) assert.ok(isSafe(dishById.get(other.id)!, person), `${other.id} offered to ${person.diet}`);
+      for (const other of result.details.alternatives)
+        assert.ok(isSafe(dishById.get(other.id)!, person), `${other.id} offered to ${person.diet}`);
     }
   }
 });
@@ -63,10 +70,13 @@ test('one cart, one restaurant: switching must be agreed', async () => {
 
 test('an allergy named late is kept, blocks new dishes, and the old one can still be removed', async () => {
   const id = await makePerson();
-  await addDish(id, { dish_id: 'D0010' });  // Lemon Rice, with peanut
+  await addDish(id, { dish_id: 'D0010' }); // Lemon Rice, with peanut
   const result = await avoidAllergen(id, 'Peanuts');
   assert.deepEqual(result.avoiding, ['peanut']);
-  assert.deepEqual(result.cart_conflicts.map(c => c.dish_id), ['D0010']);
+  assert.deepEqual(
+    result.cart_conflicts.map(c => c.dish_id),
+    ['D0010'],
+  );
   await assert.rejects(addDish(id, { dish_id: 'D0010' }), { code: 'ALLERGEN_BLOCKED' });
   await assert.rejects(setQuantity(id, { dish_id: 'D0010', quantity: 2 }), { code: 'ALLERGEN_BLOCKED' });
   await setQuantity(id, { dish_id: 'D0010', quantity: 0 });
@@ -77,8 +87,14 @@ test('an allergy named late is kept, blocks new dishes, and the old one can stil
 
 test('warns above the budget, by how much, and names a cheaper size of the same dish', async () => {
   const id = await makePerson({ budget: 300 });
-  const dish = openDishes.find(d => d.price > 300 && openDishes.some(o => o.restaurant_id === d.restaurant_id && o.price < d.price
-    && o.name.split(' (')[0] === d.name.split(' (')[0]))!;
+  const dish = openDishes.find(
+    d =>
+      d.price > 300 &&
+      openDishes.some(
+        o =>
+          o.restaurant_id === d.restaurant_id && o.price < d.price && o.name.split(' (')[0] === d.name.split(' (')[0],
+      ),
+  )!;
   const view = await addDish(id, { dish_id: dish.id });
   assert.equal(view.over_budget, true);
   assert.equal(view.over_budget_by, dish.price - 300);

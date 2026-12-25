@@ -13,7 +13,8 @@
     "start": "next start",
     "package": "node scripts/package.ts",
     "db": "node scripts/dev-db.ts",
-    "lint": "oxlint",
+    "format": "prettier --write .",
+    "lint": "oxlint && prettier --check .",
     "typecheck": "tsc --noEmit",
     "test": "node scripts/test.ts",
     "check": "npm run lint && npm run typecheck && npm test",
@@ -42,6 +43,7 @@
     "@types/react-dom": "^19.3.0",
     "embedded-postgres": "^19.0.0-beta.20",
     "oxlint": "^1.99.0",
+    "prettier": "^3.10.3",
     "typescript": "^7.1.2"
   }
 }

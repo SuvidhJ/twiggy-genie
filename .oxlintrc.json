@@ -16,7 +16,10 @@
     "unicorn/consistent-function-scoping": "off",
     "unicorn/no-invalid-fetch-options": "off",
     "unicorn/prefer-add-event-listener": "off",
-    "no-unused-vars": ["error", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_", "destructuredArrayIgnorePattern": "^_" }]
+    "no-unused-vars": [
+      "error",
+      { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_", "destructuredArrayIgnorePattern": "^_" }
+    ]
   },
   "ignorePatterns": [".next", ".data", "next-env.d.ts"]
 }

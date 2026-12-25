@@ -15,30 +15,47 @@ type Loaded = { profile: SavedProfile; chat: SavedChat | null };
 
 export default function GeniePage() {
   const router = useRouter();
-  const [loaded, setLoaded] = useState<Loaded | null>(null), [failed, setFailed] = useState(false), [chats, setChats] = useState(0);
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [chats, setChats] = useState(0);
 
   const load = useCallback(async () => {
     setFailed(false);
     const [profile, chat] = await Promise.all([api('GET', '/api/profile'), api('GET', '/api/chat')]);
     if (profile.status === 401) return router.replace('/');
-    if (!profile.ok || !chat.ok) return setFailed(true);  // a short outage is not a sign-out
+    if (!profile.ok || !chat.ok) return setFailed(true); // a short outage is not a sign-out
     if (!profile.data.profile) return router.replace('/profile');
     setLoaded({ profile: profile.data.profile, chat: chat.data.chat });
   }, [router]);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   // A new key makes everything about the old chat go, also a reply that is still arriving.
-  const startNew = () => { setLoaded({ ...loaded!, chat: null }); setChats(chats + 1); };
+  const startNew = () => {
+    setLoaded({ ...loaded!, chat: null });
+    setChats(chats + 1);
+  };
   if (loaded) return <Shop key={chats} {...loaded} onNewChat={startNew} />;
   return (
     <main className="page">
-      {failed ? <p className="problem" role="alert">We could not reach the server. <button type="button" onClick={load}>Try again</button></p> : <p>Opening your chat…</p>}
+      {failed ? (
+        <p className="problem" role="alert">
+          We could not reach the server.{' '}
+          <button type="button" onClick={load}>
+            Try again
+          </button>
+        </p>
+      ) : (
+        <p>Opening your chat…</p>
+      )}
     </main>
   );
 }
 
 function Shop({ profile, chat, onNewChat }: Loaded & { onNewChat: () => void }) {
-  const live = useLive(), genie = useGenie(chat);
+  const live = useLive();
+  const genie = useGenie(chat);
   /** On a phone, one of these covers the chat. */
   const [open, setOpen] = useState<'chat' | 'cart' | 'menu'>('chat');
   const count = live?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0;
@@ -55,10 +72,21 @@ function Shop({ profile, chat, onNewChat }: Loaded & { onNewChat: () => void }) 
   return (
     <div className="shop" data-open={open}>
       <header className="bar">
-        <Link href="/" className="brand">Twiggy Genie</Link>
+        <Link href="/" className="brand">
+          Twiggy Genie
+        </Link>
         <nav>
-          <button type="button" className="plain" aria-pressed={open === 'menu'} onClick={() => setOpen(open === 'menu' ? 'chat' : 'menu')}>Menu</button>
-          <button type="button" className="plain" onClick={startNew}>New chat</button>
+          <button
+            type="button"
+            className="plain"
+            aria-pressed={open === 'menu'}
+            onClick={() => setOpen(open === 'menu' ? 'chat' : 'menu')}
+          >
+            Menu
+          </button>
+          <button type="button" className="plain" onClick={startNew}>
+            New chat
+          </button>
           <Link href="/profile">Profile</Link>
         </nav>
       </header>
@@ -66,7 +94,10 @@ function Shop({ profile, chat, onNewChat }: Loaded & { onNewChat: () => void }) 
       <Menu isOpen={open === 'menu'} onClose={() => setOpen('chat')} />
       <Cart live={live} onReview={review} onClose={() => setOpen('chat')} />
       <button type="button" className="cart-bar" onClick={() => setOpen('cart')} hidden={!count || open !== 'chat'}>
-        <span>{count} item{count === 1 ? '' : 's'} from {live?.restaurant?.name}</span><span>View cart</span>
+        <span>
+          {count} item{count === 1 ? '' : 's'} from {live?.restaurant?.name}
+        </span>
+        <span>View cart</span>
       </button>
     </div>
   );

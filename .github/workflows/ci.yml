@@ -42,4 +42,4 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
       - uses: azure/webapps-deploy@v3
-        with: { app-name: "${{ vars.AZURE_WEBAPP }}", package: app }
+        with: { app-name: '${{ vars.AZURE_WEBAPP }}', package: app }

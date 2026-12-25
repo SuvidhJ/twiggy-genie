@@ -9,7 +9,8 @@ const { cancelOrder, placeOrder, previewOrder, trackOrder } = await import('../s
 const { orderHistory } = await import('../src/commerce/history.ts');
 
 const price = (id: string) => dishById.get(id)!.price;
-const ordersOf = async (id: string) => (await owner.query('select id, total from orders where user_id = $1', [id])).rows;
+const ordersOf = async (id: string) =>
+  (await owner.query('select id, total from orders where user_id = $1', [id])).rows;
 const withCart = async (dish = 'D0001', quantity = 1) => {
   const id = await makePerson();
   await addDish(id, { dish_id: dish, quantity });
@@ -34,21 +35,25 @@ test('preview, yes, order: with the right total and arrival time, and an empty c
 });
 
 test('no order without a valid confirmation id', async () => {
-  const id = await withCart(), stranger = await withCart();
+  const id = await withCart();
+  const stranger = await withCart();
   const theirs = await previewOrder(stranger);
-  for (const bad of ['', 'yes', 'cnf_made-up', theirs.confirmation_id]) await assert.rejects(placeOrder(id, bad), { code: 'INVALID_CONFIRMATION' });
+  for (const bad of ['', 'yes', 'cnf_made-up', theirs.confirmation_id])
+    await assert.rejects(placeOrder(id, bad), { code: 'INVALID_CONFIRMATION' });
   assert.deepEqual(await ordersOf(id), []);
   await assert.rejects(previewOrder(await makePerson()), { code: 'CART_EMPTY' });
 });
 
 test('an expired id is refused', async () => {
-  const id = await withCart(), { confirmation_id } = await previewOrder(id);
+  const id = await withCart();
+  const { confirmation_id } = await previewOrder(id);
   await owner.query("update previews set expires_at = now() - interval '1 second' where user_id = $1", [id]);
   await assert.rejects(placeOrder(id, confirmation_id), { code: 'CONFIRMATION_EXPIRED' });
 });
 
 test('the same id orders once; a repeat names the first order', async () => {
-  const id = await withCart(), { confirmation_id } = await previewOrder(id);
+  const id = await withCart();
+  const { confirmation_id } = await previewOrder(id);
   const { order_id } = await placeOrder(id, confirmation_id);
   await addDish(id, { dish_id: 'D0001' });
   const repeat = await placeOrder(id, confirmation_id).catch(error => error);
@@ -63,7 +68,8 @@ test('any change after the preview needs a new preview', async () => {
     ['address', id => owner.query("update profiles set address = 'Elsewhere' where user_id = $1", [id])],
   ];
   for (const [name, change] of changes) {
-    const id = await withCart(), { confirmation_id } = await previewOrder(id);
+    const id = await withCart();
+    const { confirmation_id } = await previewOrder(id);
     await change(id);
     await assert.rejects(placeOrder(id, confirmation_id), { code: 'CART_CHANGED' }, name);
     assert.deepEqual(await ordersOf(id), [], name);
@@ -71,23 +77,31 @@ test('any change after the preview needs a new preview', async () => {
 });
 
 test('the rules are checked again at the last moment', async () => {
-  const allergic = await withCart('D0010'), first = await previewOrder(allergic);
+  const allergic = await withCart('D0010');
+  const first = await previewOrder(allergic);
   await avoidAllergen(allergic, 'peanut');
   await assert.rejects(placeOrder(allergic, first.confirmation_id), { code: 'ALLERGEN_BLOCKED' });
   await assert.rejects(previewOrder(allergic), { code: 'ALLERGEN_BLOCKED' });
 
-  const vegetarian = await withCart('D0002'), second = await previewOrder(vegetarian);
+  const vegetarian = await withCart('D0002');
+  const second = await previewOrder(vegetarian);
   await owner.query("update profiles set diet = 'veg' where user_id = $1", [vegetarian]);
   await assert.rejects(placeOrder(vegetarian, second.confirmation_id), { code: 'DIET_BLOCKED' });
 
-  const late = await withCart(), third = await previewOrder(late);
+  const late = await withCart();
+  const third = await previewOrder(late);
   await owner.query("update restaurants set is_open = false where id = 'R001'");
-  try { await assert.rejects(placeOrder(late, third.confirmation_id), { code: 'RESTAURANT_CLOSED' }); }
-  finally { await owner.query("update restaurants set is_open = true where id = 'R001'"); }
+  try {
+    await assert.rejects(placeOrder(late, third.confirmation_id), { code: 'RESTAURANT_CLOSED' });
+  } finally {
+    await owner.query("update restaurants set is_open = true where id = 'R001'");
+  }
 });
 
 test('two previews of one cart cannot make two orders, even after the cart is filled again', async () => {
-  const id = await withCart(), a = await previewOrder(id), b = await previewOrder(id);
+  const id = await withCart();
+  const a = await previewOrder(id);
+  const b = await previewOrder(id);
   await placeOrder(id, a.confirmation_id);
   await addDish(id, { dish_id: 'D0001' });
   await assert.rejects(placeOrder(id, b.confirmation_id), { code: 'CONFIRMATION_EXPIRED' });
@@ -118,7 +132,9 @@ test('exactly ₹2,000 needs one yes, ₹2,001 needs two', async () => {
     assert.equal((await placeOrder(id, (await previewOrder(id)).confirmation_id)).status, 'PLACED');
     const over = await withCart('D0001', 2);
     await addDish(over, { dish_id: 'D0004' });
-    await assert.rejects(placeOrder(over, (await previewOrder(over)).confirmation_id), { code: 'SECOND_CONFIRMATION_REQUIRED' });
+    await assert.rejects(placeOrder(over, (await previewOrder(over)).confirmation_id), {
+      code: 'SECOND_CONFIRMATION_REQUIRED',
+    });
   } finally {
     await owner.query("update dishes set price = $1 where id = 'D0001'", [price('D0001')]);
     await owner.query("update dishes set price = $1 where id = 'D0004'", [price('D0004')]);
@@ -127,17 +143,27 @@ test('exactly ₹2,000 needs one yes, ₹2,001 needs two', async () => {
 
 test('20 people tapping Confirm 10 times each at the same moment make exactly 20 orders', async () => {
   const people = await Promise.all(Array.from({ length: 20 }, () => withCart()));
-  const taps = await Promise.all(people.map(async id => {
-    const previews = await Promise.all([previewOrder(id), previewOrder(id)]);
-    return Array.from({ length: 10 }, (_, i) => () => placeOrder(id, previews[i % 2]!.confirmation_id).then(r => r.status, e => e.code));
-  }));
+  const taps = await Promise.all(
+    people.map(async id => {
+      const previews = await Promise.all([previewOrder(id), previewOrder(id)]);
+      return Array.from(
+        { length: 10 },
+        (_, i) => () =>
+          placeOrder(id, previews[i % 2]!.confirmation_id).then(
+            r => r.status,
+            e => e.code,
+          ),
+      );
+    }),
+  );
   const outcomes = await Promise.all(taps.flat().map(tap => tap()));
   assert.equal(outcomes.filter(outcome => outcome === 'PLACED').length, 20);
   for (const id of people) assert.equal((await ordersOf(id)).length, 1);
 });
 
 test('orders belong to one person', async () => {
-  const id = await withCart(), stranger = await makePerson();
+  const id = await withCart();
+  const stranger = await makePerson();
   const { order_id } = await placeOrder(id, (await previewOrder(id)).confirmation_id);
   await assert.rejects(trackOrder(stranger, order_id), { code: 'NOT_FOUND' });
   await assert.rejects(cancelOrder(stranger, order_id), { code: 'NOT_FOUND' });
@@ -146,15 +172,20 @@ test('orders belong to one person', async () => {
 });
 
 test('an order moves through its states, and can be cancelled only before cooking starts', async () => {
-  const id = await withCart(), { order_id } = await placeOrder(id, (await previewOrder(id)).confirmation_id);
+  const id = await withCart();
+  const { order_id } = await placeOrder(id, (await previewOrder(id)).confirmation_id);
   const seen = [(await trackOrder(id)).status];
-  for (const minutes of [1, 2, 7]) { await makeOlder(order_id, minutes); seen.push((await trackOrder(id)).status); }
+  for (const minutes of [1, 2, 7]) {
+    await makeOlder(order_id, minutes);
+    seen.push((await trackOrder(id)).status);
+  }
   assert.deepEqual(seen, ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY']);
   await assert.rejects(cancelOrder(id, order_id), { code: 'CANNOT_CANCEL' });
   await makeOlder(order_id, 120);
   assert.deepEqual([(await trackOrder(id)).status, (await trackOrder(id)).minutes_left], ['DELIVERED', 0]);
 
-  const other = await withCart(), second = await placeOrder(other, (await previewOrder(other)).confirmation_id);
+  const other = await withCart();
+  const second = await placeOrder(other, (await previewOrder(other)).confirmation_id);
   assert.equal((await cancelOrder(other, second.order_id)).status, 'CANCELLED');
   await assert.rejects(cancelOrder(other, second.order_id), { code: 'CANNOT_CANCEL' });
 });
@@ -174,7 +205,10 @@ test('"my usual" is the set ordered most often, and says what cannot be ordered 
 
   const { usual } = await orderHistory(id, { restaurant: "Chaat Hub's" });
   assert.equal(usual!.times_ordered, 2);
-  assert.deepEqual(usual!.items.map(item => `${item.quantity} x ${item.dish_id}`).toSorted(), ['1 x D0010', '2 x D0001']);
+  assert.deepEqual(usual!.items.map(item => `${item.quantity} x ${item.dish_id}`).toSorted(), [
+    '1 x D0010',
+    '2 x D0001',
+  ]);
   await avoidAllergen(id, 'peanut');
   const now = await orderHistory(id, {});
   assert.match(now.summary, /Cannot be ordered now: Lemon Rice/);
@@ -188,5 +222,7 @@ test('removing a dish works even when its restaurant has closed', async () => {
   try {
     await setQuantity(id, { dish_id: 'D0001', quantity: 0 });
     assert.deepEqual((await viewCart(id)).items, []);
-  } finally { await owner.query("update restaurants set is_open = true where id = 'R001'"); }
+  } finally {
+    await owner.query("update restaurants set is_open = true where id = 'R001'");
+  }
 });

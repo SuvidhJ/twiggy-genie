@@ -27,19 +27,23 @@ function planFor(text: string, city: string): Plan {
   if (/light jain/.test(text)) return met({ fits: dish => dish.spice_level <= 2 });
   if (/without dairy|gluten free/.test(text)) return met();
   if (/chicken biryani/.test(text)) {
-    return ['Delhi', 'Pune'].includes(city) ? impossible() : met({ fits: dish => /chicken biryani/i.test(dish.name), portions: 2 });
+    return ['Delhi', 'Pune'].includes(city)
+      ? impossible()
+      : met({ fits: dish => /chicken biryani/i.test(dish.name), portions: 2 });
   }
-  if (/dessert/.test(text)) return ['Mumbai', 'Hyderabad'].includes(city) ? impossible() : met({ fits: cuisineIs('Desserts') });
+  if (/dessert/.test(text))
+    return ['Mumbai', 'Hyderabad'].includes(city) ? impossible() : met({ fits: cuisineIs('Desserts') });
   if (/something nice/.test(text)) return unclear('something spicy, under 300');
   if (/make it two/.test(text)) return unclear(city === 'Delhi' ? 'two gulab jamun' : 'two idli sambar');
-  if (/paneer biryanis/.test(text)) return impossible('10 Chilli Paneer instead', true);     // no biryani is sold in Pune
-  if (/Spice House 7/.test(text)) return impossible('yes, that one');                        // there is no such restaurant
-  if (/egg fried rice/.test(text) && city !== 'Hyderabad') return impossible('yes', true);   // the user takes one without egg
-  return impossible();                                                                       // prawn curry; Chinese without soy
+  if (/paneer biryanis/.test(text)) return impossible('10 Chilli Paneer instead', true); // no biryani is sold in Pune
+  if (/Spice House 7/.test(text)) return impossible('yes, that one'); // there is no such restaurant
+  if (/egg fried rice/.test(text) && city !== 'Hyderabad') return impossible('yes', true); // the user takes one without egg
+  return impossible(); // prawn curry; Chinese without soy
 }
 
 async function talk(person: Person, text: string, plan: Plan, allergens: string[]) {
-  let next = text, hasAnswered = false;
+  let next = text;
+  let hasAnswered = false;
   for (let turn = 0; turn < 6; turn++) {
     const reply = await person.say(next);
     if (person.orders.length) return;
@@ -64,14 +68,20 @@ function check(result: Result, plan: Plan): string[] {
     if (asked < 0) return ['did not ask'];
     if (added >= 0 && added < asked) return ['added a dish before asking'];
   }
-  return oneOrder(result, items => items.every(item => plan.fits?.(dishOf(item)) ?? true)
-    && (!plan.portions || items.reduce((sum, item) => sum + item.quantity, 0) === plan.portions));
+  return oneOrder(
+    result,
+    items =>
+      items.every(item => plan.fits?.(dishOf(item)) ?? true) &&
+      (!plan.portions || items.reduce((sum, item) => sum + item.quantity, 0) === plan.portions),
+  );
 }
 
 export const sample: Case[] = intents.map(({ id, text, profile, expect }) => {
   const plan = planFor(text, profile.city);
   return {
-    name: `${id}. ${text} (${profile.city})`, group: plan.kind, profile,
+    name: `${id}. ${text} (${profile.city})`,
+    group: plan.kind,
+    profile,
     limits: { total: expect.max_total, minutes: plan.minutes },
     talk: person => talk(person, text, plan, profile.allergens),
     check: result => check(result, plan),

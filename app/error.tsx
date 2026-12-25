@@ -6,7 +6,11 @@ export default function PageError({ reset }: { error: Error; reset: () => void }
     <main className="page">
       <h1>This page stopped working</h1>
       <p>Your cart and your orders are safe.</p>
-      <div><button type="button" className="primary" onClick={reset}>Try again</button></div>
+      <div>
+        <button type="button" className="primary" onClick={reset}>
+          Try again
+        </button>
+      </div>
     </main>
   );
 }

@@ -51,11 +51,18 @@ export function liveResponse(userId: string) {
     start(controller) {
       const encoder = new TextEncoder();
       const send = (text: string) => controller.enqueue(encoder.encode(text));
-      let last = '', quietLooks = 0, looking = false, lookAgain = false, over = false;
+      let last = '';
+      let quietLooks = 0;
+      let looking = false;
+      let lookAgain = false;
+      let over = false;
 
       const look = async () => {
         if (over) return;
-        if (looking) { lookAgain = true; return; }
+        if (looking) {
+          lookAgain = true;
+          return;
+        }
         looking = true;
         try {
           const state = JSON.stringify(await readState(userId));
@@ -64,27 +71,39 @@ export function liveResponse(userId: string) {
             last = state;
             quietLooks = 0;
             send(`data: ${state}\n\n`);
-          } else if (++quietLooks % 8 === 0) send(': still here\n\n');  // or a proxy may close a quiet stream
+          } else if (++quietLooks % 8 === 0) send(': still here\n\n'); // or a proxy may close a quiet stream
         } catch {
           // the database is away for a moment: the next tick tries again
         } finally {
           looking = false;
-          if (lookAgain) { lookAgain = false; void look(); }
+          if (lookAgain) {
+            lookAgain = false;
+            void look();
+          }
         }
       };
-      const timer = setInterval(look, LOOK_EVERY), unwatch = watch(userId, look);
+      const timer = setInterval(look, LOOK_EVERY);
+      const unwatch = watch(userId, look);
       end = () => {
         over = true;
         clearInterval(timer);
         unwatch();
         streams.delete(end);
-        try { controller.close(); } catch { /* the page closed it first */ }
+        try {
+          controller.close();
+        } catch {
+          /* the page closed it first */
+        }
       };
       streams.add(end);
       send('retry: 2000\n\n');
       void look();
     },
-    cancel() { end(); },
+    cancel() {
+      end();
+    },
   });
-  return new Response(body, { headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-cache, no-transform' } });
+  return new Response(body, {
+    headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-cache, no-transform' },
+  });
 }

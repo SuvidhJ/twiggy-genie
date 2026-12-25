@@ -14,5 +14,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#ffc52e' };
 
 export default function Layout({ children }: { children: ReactNode }) {
-  return <html lang="en" className={`${display.variable} ${text.variable}`}><body>{children}</body></html>;
+  return (
+    <html lang="en" className={`${display.variable} ${text.variable}`}>
+      <body>{children}</body>
+    </html>
+  );
 }

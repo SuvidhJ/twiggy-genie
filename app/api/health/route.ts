@@ -3,6 +3,8 @@ import { route } from '../../../src/route.ts';
 
 export const dynamic = 'force-dynamic';
 export const GET = route(async () => {
-  const [counts] = await db.query('select (select count(*)::int from restaurants) as restaurants, (select count(*)::int from dishes) as dishes');
+  const [counts] = await db.query(
+    'select (select count(*)::int from restaurants) as restaurants, (select count(*)::int from dishes) as dishes',
+  );
   return Response.json({ ok: true, ...counts });
 });

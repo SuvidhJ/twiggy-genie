@@ -2,14 +2,22 @@
 import { type Queryable, db } from '../db.ts';
 
 export type CartLine = {
-  dish_id: string; name: string; quantity: number; price: number; prep_minutes: number;
+  dish_id: string;
+  name: string;
+  quantity: number;
+  price: number;
+  prep_minutes: number;
   /** The friend who added it, or null for the cart's owner. */
   seat: number | null;
   shared: boolean;
   /** Who may not eat this line, such as "you, Guest 2". Null when it is fine for everyone who eats it. */
   allergen_for: string | null;
   diet_for: string | null;
-  restaurant_id: string; restaurant: string; is_open: boolean; restaurant_city: string; travel: number;
+  restaurant_id: string;
+  restaurant: string;
+  is_open: boolean;
+  restaurant_city: string;
+  travel: number;
 };
 
 // A dish is eaten by the person who added it, or by everyone when it is shared. Each eater's own rules apply.

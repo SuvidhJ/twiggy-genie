@@ -14,9 +14,12 @@ import type { Live } from './use-live.ts';
 
 export function Chat({ genie, live, profile }: { genie: Genie; live: Live | null; profile: SavedProfile }) {
   const { messages, isReplying, finishing, confirm, ask, notice, error, unanswered, send } = genie;
-  const busy = isReplying || finishing, last = messages.at(-1);
+  const busy = isReplying || finishing;
+  const last = messages.at(-1);
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [messages, confirm, ask, notice, busy]);
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'end' });
+  }, [messages, confirm, ask, notice, busy]);
   const dishes = last?.role === 'assistant' && !confirm && !ask ? dishesNamedBy(last) : [];
 
   return (
@@ -28,43 +31,80 @@ export function Chat({ genie, live, profile }: { genie: Genie; live: Live | null
             <h2>What shall we eat?</h2>
             <p>Tell me in English, Hindi or Hinglish. I check every dish against your diet and allergies.</p>
             <div className="starters">
-              {startersFor(profile, (live?.orders.length ?? 0) > 0).map(text => <button key={text} type="button" onClick={() => send(text)}>{text}</button>)}
+              {startersFor(profile, (live?.orders.length ?? 0) > 0).map(text => (
+                <button key={text} type="button" onClick={() => send(text)}>
+                  {text}
+                </button>
+              ))}
             </div>
             <Ideas onPick={send} />
           </section>
         )}
-        {messages.map((message, i) => <Message key={message.id} message={message} live={live} isRunning={isReplying && i === messages.length - 1} />)}
+        {messages.map((message, i) => (
+          <Message key={message.id} message={message} live={live} isRunning={isReplying && i === messages.length - 1} />
+        ))}
         {busy && last?.role === 'user' && <p className="thinking">Genie is thinking</p>}
         {finishing && last?.role !== 'user' && <p className="thinking">Still finishing your last reply</p>}
 
         {!busy && dishes.length > 0 && (
           <div className="starters" aria-label="Add one of these">
             {dishes.map(dish => (
-              <button key={dish.id} type="button" onClick={() => send(`Add ${dish.name} (${dish.id})`)}>Add {dish.name}, {rupees(dish.price)}</button>
+              <button key={dish.id} type="button" onClick={() => send(`Add ${dish.name} (${dish.id})`)}>
+                Add {dish.name}, {rupees(dish.price)}
+              </button>
             ))}
           </div>
         )}
         {!busy && ask && (
           <div className="starters">
-            <button type="button" onClick={() => genie.answerAllergy(true)}>I'm allergic</button>
-            <button type="button" onClick={() => genie.answerAllergy(false)}>It's fine</button>
+            <button type="button" onClick={() => genie.answerAllergy(true)}>
+              I'm allergic
+            </button>
+            <button type="button" onClick={() => genie.answerAllergy(false)}>
+              It's fine
+            </button>
           </div>
         )}
-        {!busy && confirm && (isOutdated(confirm, live) && !genie.ordering
-          ? <div className="notice"><p>The cart has changed since you saw the total.</p><button type="button" onClick={genie.review}>Review order</button></div>
-          : <ConfirmCard card={confirm} ordering={genie.ordering} onYes={genie.placeOrder} onNo={genie.keepCart} />)}
-        {notice && <p className="notice" role="status">{notice}</p>}
-        {error && <p className="problem" role="alert">{error}</p>}
+        {!busy &&
+          confirm &&
+          (isOutdated(confirm, live) && !genie.ordering ? (
+            <div className="notice">
+              <p>The cart has changed since you saw the total.</p>
+              <button type="button" onClick={genie.review}>
+                Review order
+              </button>
+            </div>
+          ) : (
+            <ConfirmCard card={confirm} ordering={genie.ordering} onYes={genie.placeOrder} onNo={genie.keepCart} />
+          ))}
+        {notice && (
+          <p className="notice" role="status">
+            {notice}
+          </p>
+        )}
+        {error && (
+          <p className="problem" role="alert">
+            {error}
+          </p>
+        )}
         {unanswered && (
           <div className="starters">
             {!error && <p>That reply was cut off.</p>}
-            <button type="button" onClick={() => send(unanswered)}>Send again</button>
+            <button type="button" onClick={() => send(unanswered)}>
+              Send again
+            </button>
           </div>
         )}
         <div ref={end} />
       </div>
       <LastReply genie={genie} />
-      <Composer busy={busy} isReplying={isReplying} onSend={send} onStop={genie.stop} spoken={busy ? '' : spokenLine(last)} />
+      <Composer
+        busy={busy}
+        isReplying={isReplying}
+        onSend={send}
+        onStop={genie.stop}
+        spoken={busy ? '' : spokenLine(last)}
+      />
     </main>
   );
 }
@@ -72,14 +112,25 @@ export function Chat({ genie, live, profile }: { genie: Genie; live: Live | null
 /** The server would refuse such an order anyway; this saves the user the tap. */
 function isOutdated(card: Card, live: Live | null) {
   const tally = (items: { quantity: number; price: number }[]) =>
-    items.map(item => `${item.quantity} x ${item.price}`).toSorted().join();
+    items
+      .map(item => `${item.quantity} x ${item.price}`)
+      .toSorted()
+      .join();
   return live !== null && live.items.length > 0 && tally(card.items) !== tally(live.items);
 }
 
 type Last = Genie['messages'][number] | undefined;
 const spokenLine = (message: Last) =>
-  message?.role === 'assistant' ? message.parts.filter(part => part.type === 'text').map(part => part.text).join(' ') : '';
+  message?.role === 'assistant'
+    ? message.parts
+        .filter(part => part.type === 'text')
+        .map(part => part.text)
+        .join(' ')
+    : '';
 
 /** Read out by screen readers once per finished reply, not word by word. */
-const LastReply = ({ genie: { messages, isReplying } }: { genie: Genie }) =>
-  <p className="unseen" aria-live="polite">{isReplying ? '' : spokenLine(messages.at(-1))}</p>;
+const LastReply = ({ genie: { messages, isReplying } }: { genie: Genie }) => (
+  <p className="unseen" aria-live="polite">
+    {isReplying ? '' : spokenLine(messages.at(-1))}
+  </p>
+);

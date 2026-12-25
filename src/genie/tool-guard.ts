@@ -11,7 +11,14 @@ const HIDDEN = new Set(['place_order', 'get_profile']);
 /** Models send calls together. These must run one at a time, in order, or a preview would miss the dish added beside it. */
 const IN_ORDER = new Set(['add_to_cart', 'update_cart', 'preview_order', 'cancel_order', 'avoid_allergen']);
 /** Broken arguments arrive as {} without a word. For these tools {} is never right. */
-const NEEDS_INPUT = new Set(['search_restaurants', 'get_menu', 'add_to_cart', 'update_cart', 'suggest_swaps', 'avoid_allergen']);
+const NEEDS_INPUT = new Set([
+  'search_restaurants',
+  'get_menu',
+  'add_to_cart',
+  'update_cart',
+  'suggest_swaps',
+  'avoid_allergen',
+]);
 const BAD_INPUT = new Set(['INVALID_INPUT', 'INVALID_FILTER', 'INVALID_QUANTITY']);
 
 type Result = Record<string, any>;
@@ -36,16 +43,21 @@ export class ToolGuard {
   private previewedInBatch = false;
   private added = new Set<string>();
 
-  constructor(options: Options) { this.options = options; }
+  constructor(options: Options) {
+    this.options = options;
+  }
 
   wrap(tools: ToolSet): ToolSet {
     const visible = Object.entries(tools).filter(([name]) => !HIDDEN.has(name));
-    return Object.fromEntries(visible.map(([name, tool]) => {
-      const { outputSchema: _, toModelOutput: __, ...rest } = tool as any;  // they would show the model the unedited result
-      const run = (input: Result, options: any) => this.run(name, tool, input ?? {}, options);
-      const execute = (input: Result, options: any) => IN_ORDER.has(name) ? this.enqueue(() => run(input, options)) : run(input, options);
-      return [name, { ...rest, execute }];
-    }));
+    return Object.fromEntries(
+      visible.map(([name, tool]) => {
+        const { outputSchema: _, toModelOutput: __, ...rest } = tool as any; // they would show the model the unedited result
+        const run = (input: Result, options: any) => this.run(name, tool, input ?? {}, options);
+        const execute = (input: Result, options: any) =>
+          IN_ORDER.has(name) ? this.enqueue(() => run(input, options)) : run(input, options);
+        return [name, { ...rest, execute }];
+      }),
+    );
   }
 
   private enqueue(work: () => Promise<Result>) {
@@ -62,9 +74,12 @@ export class ToolGuard {
     if (NEEDS_INPUT.has(name) && !Object.keys(input).length) {
       this.badCalls++;
       if (inOrder) await this.markRefused(name);
-      return { code: 'INVALID_INPUT', message: 'Nothing was done: the inputs were empty or unreadable. Send them again as JSON.' };
+      return {
+        code: 'INVALID_INPUT',
+        message: 'Nothing was done: the inputs were empty or unreadable. Send them again as JSON.',
+      };
     }
-    const stop = this.reasonNotToRun(name, input) ?? await this.askAboutAllergyFirst(name, input);
+    const stop = this.reasonNotToRun(name, input) ?? (await this.askAboutAllergyFirst(name, input));
     if (stop) return stop;
 
     // Not passing on the abort signal: a tool that has started always finishes, so we know what it did.
@@ -73,7 +88,7 @@ export class ToolGuard {
     if (BAD_INPUT.has(result.code)) this.badCalls++;
     if (result.code && inOrder) await this.markRefused(name);
     else if (name === 'add_to_cart') this.added.add(keyOf(input));
-    else if (name === 'update_cart') this.added.clear();  // a dish taken out may come back
+    else if (name === 'update_cart') this.added.clear(); // a dish taken out may come back
 
     if (name === 'preview_order' && result.confirmation_id) {
       await setWaiting(this.options.chatId, result.confirmation_id);
@@ -103,9 +118,12 @@ export class ToolGuard {
 
   private reasonNotToRun(name: string, input: Result): Result | null {
     // A swap whose "add" was refused must not go on to remove the old dish.
-    const finishes = name === 'preview_order' || name === 'cancel_order' || (name === 'update_cart' && Number(input.quantity) === 0);
+    const finishes =
+      name === 'preview_order' || name === 'cancel_order' || (name === 'update_cart' && Number(input.quantity) === 0);
     if (this.refusedInBatch && finishes) {
-      return notRun(`Not done, because ${this.refusedInBatch} was refused in the same reply. Read that refusal, then decide again.`);
+      return notRun(
+        `Not done, because ${this.refusedInBatch} was refused in the same reply. Read that refusal, then decide again.`,
+      );
     }
     // A model that repeats itself must not multiply the order.
     if (name === 'add_to_cart' && this.added.has(keyOf(input))) {
@@ -120,12 +138,17 @@ export class ToolGuard {
     const { chatId, call } = this.options;
     const { named } = await allergyState(chatId);
     if (!named.length) return null;
-    const dishes = name === 'add_to_cart'
-      ? [String(input.dish_id)]
-      : ((await call('view_cart')).items ?? []).filter((item: any) => !item.added_by || item.to_share).map((item: any) => item.dish_id);
-    const [{ found }] = await db.query(`
-      select array(select distinct allergen from dishes d, unnest($2::text[]) allergen
-        where d.id = any($1) and has_allergen(d.allergens, d.name, array[allergen]) order by allergen) as found`, [dishes, named]) as [{ found: string[] }];
+    const dishes =
+      name === 'add_to_cart'
+        ? [String(input.dish_id)]
+        : ((await call('view_cart')).items ?? [])
+            .filter((item: any) => !item.added_by || item.to_share)
+            .map((item: any) => item.dish_id);
+    const [{ found }] = (await db.query(
+      `select array(select distinct allergen from dishes d, unnest($2::text[]) allergen
+        where d.id = any($1) and has_allergen(d.allergens, d.name, array[allergen]) order by allergen) as found`,
+      [dishes, named],
+    )) as [{ found: string[] }];
     if (!found.length) return null;
     await this.markRefused(name);
     await setAllergyState(chatId, named, found);

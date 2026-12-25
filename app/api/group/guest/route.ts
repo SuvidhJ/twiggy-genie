@@ -5,7 +5,7 @@ import { limiter, tooMany, visitorOf } from '../../../../src/limits.ts';
 import { Problem, readJson, route } from '../../../../src/route.ts';
 
 const COOKIE = 'tg_guest';
-const waitFor = limiter({ most: 900, perSeconds: 60 })  // a whole office may share one address, and each page looks every 3 seconds;
+const waitFor = limiter({ most: 900, perSeconds: 60 }); // a whole office may share one address, and each page looks every 3 seconds;
 const keyIn = (request: Request) => request.headers.get('cookie')?.match(/(?:^|; )tg_guest=([\w-]+)/)?.[1] ?? '';
 const cookie = (key: string, seconds: number) =>
   `${COOKIE}=${key}; Path=/api/group/guest; HttpOnly; SameSite=Lax; Max-Age=${seconds}${process.env.APP_URL?.startsWith('https:') ? '; Secure' : ''}`;

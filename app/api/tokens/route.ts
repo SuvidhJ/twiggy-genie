@@ -7,7 +7,7 @@ export const GET = route(async request => Response.json({ tokens: await listPers
 
 export const POST = route(async request => {
   const userId = await userOf(request);
-  if (!await readOwnProfile(userId)) throw new Problem(409, 'Finish your profile first.', 'PROFILE_MISSING');
+  if (!(await readOwnProfile(userId))) throw new Problem(409, 'Finish your profile first.', 'PROFILE_MISSING');
   const token = await createPersonalToken(userId, String((await readJson(request)).label ?? ''));
   if (!token) throw new Problem(409, 'You have ten tokens. Remove one first.');
   return Response.json({ token }, { headers: { 'cache-control': 'no-store' } });

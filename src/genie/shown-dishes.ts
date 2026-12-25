@@ -5,29 +5,38 @@ import type { GenieMessage } from './types.ts';
 export type ShownDish = { id: string; name: string; price: number };
 
 const LISTS = new Set(['search_restaurants', 'get_menu', 'suggest_swaps']);
-export const textOf = (message: GenieMessage | undefined) =>
-  (message?.parts ?? []).filter(part => part.type === 'text').map(part => part.text).join('\n');
+const textOf = (message: GenieMessage | undefined) =>
+  (message?.parts ?? [])
+    .filter(part => part.type === 'text')
+    .map(part => part.text)
+    .join('\n');
 
 export function dishesLastShown(messages: GenieMessage[]): ShownDish[] {
-  for (const message of messages.filter(({ role }) => role === 'assistant').slice(-3).toReversed()) {
+  for (const message of messages
+    .filter(({ role }) => role === 'assistant')
+    .slice(-3)
+    .toReversed()) {
     const named = dishesNamedBy(message);
     if (named.length) return named;
   }
   return [];
 }
 
-export const dishesNamedBy = (message: GenieMessage) => dishesNamedIn(textOf(message), dishesReturnedTo(message)).slice(0, 5);
+export const dishesNamedBy = (message: GenieMessage) =>
+  dishesNamedIn(textOf(message), dishesReturnedTo(message)).slice(0, 5);
 
 /** Every dish in the results the model was given for this reply. */
 function dishesReturnedTo(message: GenieMessage) {
   const dishes = new Map<string, ShownDish>();
   const collect = (value: any): void => {
     if (!value || typeof value !== 'object') return;
-    if (typeof value.name === 'string' && typeof value.price === 'number' && /^D\d+$/.test(value.id)) dishes.set(value.id, value);
+    if (typeof value.name === 'string' && typeof value.price === 'number' && /^D\d+$/.test(value.id))
+      dishes.set(value.id, value);
     Object.values(value).forEach(collect);
   };
   for (const part of message.parts) {
-    if (part.type === 'dynamic-tool' && LISTS.has(part.toolName) && part.state === 'output-available') collect(part.output);
+    if (part.type === 'dynamic-tool' && LISTS.has(part.toolName) && part.state === 'output-available')
+      collect(part.output);
   }
   return [...dishes.values()];
 }
@@ -44,7 +53,9 @@ function dishesNamedIn(text: string, dishes: ShownDish[]) {
       rest = rest.slice(0, at) + '\u0001'.repeat(name.length) + rest.slice(at + name.length);
     }
   }
-  return [...found.values()].toSorted((a, b) => a.at - b.at).map(({ dish: { id, name, price } }) => ({ id, name, price }));
+  return [...found.values()]
+    .toSorted((a, b) => a.at - b.at)
+    .map(({ dish: { id, name, price } }) => ({ id, name, price }));
 }
 
 /** Several listings can share a name. The first price written after it tells them apart. */

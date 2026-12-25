@@ -12,7 +12,12 @@ const sorted = (words: string[] = []) => [...words].toSorted();
 test('reads whole sentences: 201 written during research, most of them hard', () => {
   const wrong = sentences.search.filter(({ text, terms, limits }: any) => {
     const reading = readQuery(text, vocabulary);
-    const plain = (value: object) => JSON.stringify(Object.entries(value).map(([k, v]) => [k, Array.isArray(v) ? sorted(v) : v]).toSorted());
+    const plain = (value: object) =>
+      JSON.stringify(
+        Object.entries(value)
+          .map(([k, v]) => [k, Array.isArray(v) ? sorted(v) : v])
+          .toSorted(),
+      );
     return sorted(reading.terms).join() !== sorted(terms).join() || plain(reading.understood) !== plain(limits);
   });
   // An honest number, not a target: people have endless ways to say "not". Filters sent by the assistant do that job.
@@ -21,7 +26,10 @@ test('reads whole sentences: 201 written during research, most of them hard', ()
 
 test('reads common spellings by sound, and never invents a dish', () => {
   const read = (text: string) => sorted(readQuery(text, vocabulary).terms).join(' ');
-  const misses = (list: Record<string, string>) => Object.entries(list).filter(([said, dish]) => read(said) !== read(dish)).map(([said]) => said);
+  const misses = (list: Record<string, string>) =>
+    Object.entries(list)
+      .filter(([said, dish]) => read(said) !== read(dish))
+      .map(([said]) => said);
   const { first_list, fresh_list, must_not_match } = sentences.spelling;
   assert.ok(misses(first_list).length <= 3, `missed: ${misses(first_list)}`);
   assert.ok(misses(fresh_list).length <= 9, `missed: ${misses(fresh_list)}`);
@@ -34,11 +42,20 @@ test('a "not" flips the meaning, in English, Hinglish and Hindi', () => {
   assert.deepEqual(read('nothing spicy').understood, { max_spice: 2 });
   assert.deepEqual(read('teekha nahi').understood, { max_spice: 2 });
   assert.deepEqual(read('anything except chicken').understood, { exclude: ['chicken'] });
-  assert.deepEqual(read('मूंगफली से एलर्जी है, चाट दिखाओ'), { terms: ['chaat'], understood: { avoid: ['peanut'] }, unknown: [] });
+  assert.deepEqual(read('मूंगफली से एलर्जी है, चाट दिखाओ'), {
+    terms: ['chaat'],
+    understood: { avoid: ['peanut'] },
+    unknown: [],
+  });
 });
 
 test('reads the example from the brief', () => {
-  assert.deepEqual(readQuery("order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I'm vegetarian", vocabulary), {
-    terms: [], unknown: [], understood: { max_price: 300, max_eta_minutes: 30, min_spice: 3, veg_only: true, avoid: ['peanut'] },
-  });
+  assert.deepEqual(
+    readQuery("order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I'm vegetarian", vocabulary),
+    {
+      terms: [],
+      unknown: [],
+      understood: { max_price: 300, max_eta_minutes: 30, min_spice: 3, veg_only: true, avoid: ['peanut'] },
+    },
+  );
 });

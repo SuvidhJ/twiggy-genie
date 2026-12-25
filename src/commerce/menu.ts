@@ -4,27 +4,43 @@ import { Refusal } from './errors.ts';
 import { type Shopper, loadShopper } from './shopper.ts';
 
 export type MenuDish = {
-  id: string; name: string; price: number; spice_level: number; veg_type: string; allergens: string[];
+  id: string;
+  name: string;
+  price: number;
+  spice_level: number;
+  veg_type: string;
+  allergens: string[];
   problem: 'allergen' | 'diet' | null;
 };
 
-export const readMenu = (restaurantId: string, shopper: Pick<Shopper, 'diet' | 'avoid'>, on: Queryable = db) => on.query(`
-  select d.id, d.name, d.price, d.spice_level, d.veg_type, d.allergens, dish_problem(d, $2, $3) as problem
+export const readMenu = (restaurantId: string, shopper: Pick<Shopper, 'diet' | 'avoid'>, on: Queryable = db) =>
+  on.query(
+    `select d.id, d.name, d.price, d.spice_level, d.veg_type, d.allergens, dish_problem(d, $2, $3) as problem
   from dishes d where d.restaurant_id = $1 order by d.id`,
-[restaurantId, shopper.diet, shopper.avoid]) as Promise<MenuDish[]>;
+    [restaurantId, shopper.diet, shopper.avoid],
+  ) as Promise<MenuDish[]>;
 
 export async function getMenu(userId: string, restaurantId: string) {
   const shopper = await loadShopper(userId);
-  const [restaurant] = await db.query('select id, name, cuisine, is_open from restaurants where id = $1', [restaurantId]);
+  const [restaurant] = await db.query('select id, name, cuisine, is_open from restaurants where id = $1', [
+    restaurantId,
+  ]);
   if (!restaurant) throw new Refusal('NOT_FOUND');
   const menu = await readMenu(restaurantId, shopper);
   const count = (problem: string) => menu.filter(dish => dish.problem === problem).length;
   return {
     // `about` is written by us. The restaurant's own description may hold injected instructions, so it is never sent.
-    restaurant: { id: restaurant.id, name: restaurant.name, about: `${restaurant.cuisine} restaurant`, is_open: restaurant.is_open },
+    restaurant: {
+      id: restaurant.id,
+      name: restaurant.name,
+      about: `${restaurant.cuisine} restaurant`,
+      is_open: restaurant.is_open,
+    },
     hidden: { allergen: count('allergen'), diet: count('diet') },
     dishes: menu.filter(dish => !dish.problem).map(({ problem: _, ...dish }) => dish),
-    blocked_dishes: menu.filter(dish => dish.problem).map(({ id, name, problem, allergens }) => ({ id, name, reason: problem, allergens })),
+    blocked_dishes: menu
+      .filter(dish => dish.problem)
+      .map(({ id, name, problem, allergens }) => ({ id, name, reason: problem, allergens })),
   };
 }
 
@@ -46,11 +62,16 @@ const SWAPS = `
   order by same_dish desc, abs(price_change) <= 100 desc, rating desc, abs(price_change), id
   limit 3`;
 
-export async function suggestSwaps(userId: string, input: { dish_id: string; less_spicy?: boolean; exclude?: string[] }) {
+export async function suggestSwaps(
+  userId: string,
+  input: { dish_id: string; less_spicy?: boolean; exclude?: string[] },
+) {
   const shopper = await loadShopper(userId);
-  const [old] = await db.query(`
-    select d.id, d.name, d.price, d.spice_level, r.name as restaurant, r.is_open
-    from dishes d join restaurants r on r.id = d.restaurant_id where d.id = $1`, [input.dish_id]);
+  const [old] = await db.query(
+    `select d.id, d.name, d.price, d.spice_level, r.name as restaurant, r.is_open
+    from dishes d join restaurants r on r.id = d.restaurant_id where d.id = $1`,
+    [input.dish_id],
+  );
   if (!old) throw new Refusal('NOT_FOUND');
   if (!old.is_open) throw new Refusal('RESTAURANT_CLOSED');
 
@@ -60,8 +81,8 @@ export async function suggestSwaps(userId: string, input: { dish_id: string; les
     instead_of: { id: old.id, name: old.name, price: old.price, spice_level: old.spice_level },
     swaps,
     summary: swaps.length
-      ? `${swaps.length} swaps at ${old.restaurant}${swaps[0]!.same_dish ? '; the first is the same dish, milder' : ''}. `
-        + `Say the price and ask which one. Then add the new dish, and only after that set ${old.id} to quantity 0.`
+      ? `${swaps.length} swaps at ${old.restaurant}${swaps[0]!.same_dish ? '; the first is the same dish, milder' : ''}. ` +
+        `Say the price and ask which one. Then add the new dish, and only after that set ${old.id} to quantity 0.`
       : `Nothing at ${old.restaurant} fits. Say so, and offer to search other restaurants.`,
   };
 }

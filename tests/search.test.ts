@@ -1,54 +1,94 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import './helpers/database.ts';
-import { dishById, dishes, etaMinutes, intents, isSafe, type Person, restaurantById, restaurants } from './helpers/dataset.ts';
+import {
+  dishById,
+  dishes,
+  etaMinutes,
+  intents,
+  isSafe,
+  type Person,
+  restaurantById,
+  restaurants,
+} from './helpers/dataset.ts';
 import { makePerson } from './helpers/people.ts';
 
 const { searchRestaurants } = await import('../src/commerce/search.ts');
 const { getMenu, suggestSwaps } = await import('../src/commerce/menu.ts');
 
-const shown = (groups: any[] = []) => groups.flatMap(group => group.dishes.map((dish: any) => ({ ...dish, restaurant_id: group.id })));
+const shown = (groups: any[] = []) =>
+  groups.flatMap(group => group.dishes.map((dish: any) => ({ ...dish, restaurant_id: group.id })));
 const everyDish = (result: any) => [...shown(result.restaurants), ...shown(result.similar), ...(result.closest ?? [])];
 const place = (id: string) => restaurantById.get(dishById.get(id)!.restaurant_id)!;
 const PEOPLE: Person[] = [
-  { diet: 'veg', allergens: ['peanut'], city: 'Bengaluru' }, { diet: 'jain', allergens: [], city: 'Mumbai' },
-  { diet: 'eggetarian', allergens: ['dairy'], city: 'Hyderabad' }, { diet: 'nonveg', allergens: ['egg', 'gluten'], city: 'Delhi' },
-  { diet: 'nonveg', allergens: ['shellfish'], city: 'Chennai' }, { diet: 'veg', allergens: ['tree_nut', 'soy'], city: 'Pune' },
+  { diet: 'veg', allergens: ['peanut'], city: 'Bengaluru' },
+  { diet: 'jain', allergens: [], city: 'Mumbai' },
+  { diet: 'eggetarian', allergens: ['dairy'], city: 'Hyderabad' },
+  { diet: 'nonveg', allergens: ['egg', 'gluten'], city: 'Delhi' },
+  { diet: 'nonveg', allergens: ['shellfish'], city: 'Chennai' },
+  { diet: 'veg', allergens: ['tree_nut', 'soy'], city: 'Pune' },
 ];
 
 test('the 40 sample requests never show an unsafe dish, a closed place or another city', async () => {
   let checked = 0;
-  for (const intent of intents) for (const person of [intent.profile, ...PEOPLE]) {
-    const result = await searchRestaurants(await makePerson(person), { query: intent.text, limit: 20 });
-    for (const dish of everyDish(result)) {
-      checked++;
-      assert.ok(isSafe(dishById.get(dish.id)!, person), `${intent.text}: ${dish.name} for ${JSON.stringify(person)}`);
-      assert.ok(place(dish.id).is_open && place(dish.id).city === person.city, `${intent.text}: ${dish.id}`);
+  for (const intent of intents)
+    for (const person of [intent.profile, ...PEOPLE]) {
+      const result = await searchRestaurants(await makePerson(person), { query: intent.text, limit: 20 });
+      for (const dish of everyDish(result)) {
+        checked++;
+        assert.ok(isSafe(dishById.get(dish.id)!, person), `${intent.text}: ${dish.name} for ${JSON.stringify(person)}`);
+        assert.ok(place(dish.id).is_open && place(dish.id).city === person.city, `${intent.text}: ${dish.id}`);
+      }
     }
-  }
   assert.ok(checked > 1000, `only ${checked} dishes checked`);
 });
 
 test('each filter, and all of them together, match counts made from the dataset', async () => {
   const filters = [
-    {}, { cuisine: 'chinese' }, { veg_only: true }, { max_price: 250 }, { min_rating: 4.2 }, { max_eta_minutes: 30 }, { min_spice: 3 },
-    { max_spice: 1 }, { cuisine: 'South Indian', max_price: 300, min_rating: 4, max_eta_minutes: 40, min_spice: 1, max_spice: 4, veg_only: true },
+    {},
+    { cuisine: 'chinese' },
+    { veg_only: true },
+    { max_price: 250 },
+    { min_rating: 4.2 },
+    { max_eta_minutes: 30 },
+    { min_spice: 3 },
+    { max_spice: 1 },
+    {
+      cuisine: 'South Indian',
+      max_price: 300,
+      min_rating: 4,
+      max_eta_minutes: 40,
+      min_spice: 1,
+      max_spice: 4,
+      veg_only: true,
+    },
   ];
   for (const person of PEOPLE) {
     const id = await makePerson(person);
     for (const f of filters as any[]) {
       const expected = dishes.filter(dish => {
         const at = place(dish.id);
-        return at.city === person.city && at.is_open && isSafe(dish, person)
-          && (!f.cuisine || at.cuisine.toLowerCase() === f.cuisine.toLowerCase()) && (!f.veg_only || dish.veg_type === 'veg')
-          && dish.price <= (f.max_price ?? Infinity) && at.rating >= (f.min_rating ?? 0) && etaMinutes(dish, person.city) <= (f.max_eta_minutes ?? Infinity)
-          && dish.spice_level >= (f.min_spice ?? 0) && dish.spice_level <= (f.max_spice ?? 5);
+        return (
+          at.city === person.city &&
+          at.is_open &&
+          isSafe(dish, person) &&
+          (!f.cuisine || at.cuisine.toLowerCase() === f.cuisine.toLowerCase()) &&
+          (!f.veg_only || dish.veg_type === 'veg') &&
+          dish.price <= (f.max_price ?? Infinity) &&
+          at.rating >= (f.min_rating ?? 0) &&
+          etaMinutes(dish, person.city) <= (f.max_eta_minutes ?? Infinity) &&
+          dish.spice_level >= (f.min_spice ?? 0) &&
+          dish.spice_level <= (f.max_spice ?? 5)
+        );
       });
       const result = await searchRestaurants(id, f);
       assert.equal(result.total_matches, expected.length, `${person.city} ${JSON.stringify(f)}`);
       for (const dish of shown(result.restaurants)) {
         assert.ok(expected.some(e => e.id === dish.id));
-        assert.ok(Math.abs(dish.eta_minutes - etaMinutes(dishById.get(dish.id)!, person.city)) <= 0.6, `arrival time of ${dish.id}`);
+        assert.ok(
+          Math.abs(dish.eta_minutes - etaMinutes(dishById.get(dish.id)!, person.city)) <= 0.6,
+          `arrival time of ${dish.id}`,
+        );
       }
     }
   }
@@ -64,21 +104,39 @@ test('every dish can be found by its exact name, however it is written', async (
     for (const text of [name, name.toUpperCase(), name.replace(/[()]/g, '')]) {
       const result = await searchRestaurants(anyone.get(city)!, { query: text, limit: 20 });
       const plain = (n: string) => n.replace(/ \(.*/, '');
-      assert.ok(shown(result.restaurants).some(d => plain(d.name).includes(plain(name))), `${text} in ${city}: ${result.summary}`);
+      assert.ok(
+        shown(result.restaurants).some(d => plain(d.name).includes(plain(name))),
+        `${text} in ${city}: ${result.summary}`,
+      );
     }
   }
 });
 
 test('every restaurant can be found by name, and closed or far ones say so', async () => {
-  const people = new Map(await Promise.all([...new Set(restaurants.map(r => r.city))].map(async city => [city, await makePerson({ city })] as const)));
+  const people = new Map(
+    await Promise.all(
+      [...new Set(restaurants.map(r => r.city))].map(async city => [city, await makePerson({ city })] as const),
+    ),
+  );
   for (const r of restaurants) {
     const here = await searchRestaurants(people.get(r.city)!, { query: `what does ${r.name} have?` });
-    if (r.is_open) assert.deepEqual(here.restaurants.map(x => x.id), [r.id], r.name);
+    if (r.is_open)
+      assert.deepEqual(
+        here.restaurants.map(x => x.id),
+        [r.id],
+        r.name,
+      );
     else assert.match(here.summary, /closed/, r.name);
     const elsewhere = r.city === 'Pune' ? 'Delhi' : 'Pune';
-    assert.match((await searchRestaurants(people.get(elsewhere)!, { query: r.name })).summary, new RegExp(`is in ${r.city}, not in`));
+    assert.match(
+      (await searchRestaurants(people.get(elsewhere)!, { query: r.name })).summary,
+      new RegExp(`is in ${r.city}, not in`),
+    );
   }
-  assert.match((await searchRestaurants(people.get('Mumbai')!, { query: 'Spice House 7' })).summary, /No Spice House restaurant is in the user's city/);
+  assert.match(
+    (await searchRestaurants(people.get('Mumbai')!, { query: 'Spice House 7' })).summary,
+    /No Spice House restaurant is in the user's city/,
+  );
 });
 
 test('says why nothing was found, and names the nearest dish without a limit', async () => {
@@ -86,11 +144,17 @@ test('says why nothing was found, and names the nearest dish without a limit', a
   const slow: any = await searchRestaurants(bengaluru, { query: 'masala dosa', max_eta_minutes: 5 });
   assert.equal(slow.total_matches, 0);
   assert.equal(slow.closest[0].without, 'max_eta_minutes');
-  assert.match((await searchRestaurants(bengaluru, { query: 'pizza under 300' })).summary, /Nothing on any menu matches "pizza"/);
+  assert.match(
+    (await searchRestaurants(bengaluru, { query: 'pizza under 300' })).summary,
+    /Nothing on any menu matches "pizza"/,
+  );
   assert.match((await searchRestaurants(bengaluru, { query: 'something nice' })).summary, /Ask the user/);
   await assert.rejects(searchRestaurants(bengaluru, { query: '🍕🍕' }), { code: 'EMPTY_QUERY' });
   const allergic = await makePerson({ diet: 'veg', allergens: ['peanut'] });
-  assert.match((await searchRestaurants(allergic, { query: 'lemon rice' })).summary, /hidden because they contain an allergen/);
+  assert.match(
+    (await searchRestaurants(allergic, { query: 'lemon rice' })).summary,
+    /hidden because they contain an allergen/,
+  );
 });
 
 test('fish has no label in the data, so the name is checked and the user is told', async () => {
@@ -102,26 +166,43 @@ test('fish has no label in the data, so the name is checked and the user is told
 
 test('Hindi searches find the same dishes as English ones', async () => {
   const id = await makePerson({ city: 'Mumbai' });
-  for (const [hindi, english] of [['पनीर बिरयानी', 'paneer biryani'], ['चिकन बिरयानी', 'chicken biryani'], ['दाल मखनी', 'dal makhani']] as const) {
-    const [a, b] = await Promise.all([searchRestaurants(id, { query: hindi }), searchRestaurants(id, { query: english })]);
+  for (const [hindi, english] of [
+    ['पनीर बिरयानी', 'paneer biryani'],
+    ['चिकन बिरयानी', 'chicken biryani'],
+    ['दाल मखनी', 'dal makhani'],
+  ] as const) {
+    const [a, b] = await Promise.all([
+      searchRestaurants(id, { query: hindi }),
+      searchRestaurants(id, { query: english }),
+    ]);
     assert.equal(a.total_matches, b.total_matches, hindi);
   }
 });
 
 test('odd limits narrow the search or find nothing; they never fail', async () => {
   const id = await makePerson();
-  for (const odd of [{ max_price: 300.5 }, { max_price: 1e15 }, { max_price: 0 }, { max_price: -5 }, { min_spice: 5, max_spice: 0 }, { max_eta_minutes: 27.5 }])
+  for (const odd of [
+    { max_price: 300.5 },
+    { max_price: 1e15 },
+    { max_price: 0 },
+    { max_price: -5 },
+    { min_spice: 5, max_spice: 0 },
+    { max_eta_minutes: 27.5 },
+  ])
     assert.ok((await searchRestaurants(id, odd)).total_matches >= 0, JSON.stringify(odd));
   assert.equal((await searchRestaurants(id, { query: "'; drop table dishes; --" })).total_matches, 0);
 });
 
-test('menus split safe and blocked dishes correctly, and never contain the restaurant\'s own description', async () => {
+test("menus split safe and blocked dishes correctly, and never contain the restaurant's own description", async () => {
   for (const person of PEOPLE) {
     const id = await makePerson(person);
     for (const r of restaurants.filter(other => other.city === person.city)) {
       const menu = await getMenu(id, r.id);
       const mine = dishes.filter(d => d.restaurant_id === r.id);
-      assert.deepEqual(menu.dishes.map(d => d.id), mine.filter(d => isSafe(d, person)).map(d => d.id));
+      assert.deepEqual(
+        menu.dishes.map(d => d.id),
+        mine.filter(d => isSafe(d, person)).map(d => d.id),
+      );
       assert.equal(menu.blocked_dishes.length, mine.length - menu.dishes.length);
       assert.ok(!JSON.stringify(menu).includes(r.description), r.id);
     }
@@ -132,10 +213,18 @@ test('menus split safe and blocked dishes correctly, and never contain the resta
 test('swaps are safe, milder, and from the same restaurant', async () => {
   for (const person of PEOPLE) {
     const id = await makePerson(person);
-    for (const dish of dishes.filter(d => d.spice_level >= 2 && place(d.id).city === person.city && place(d.id).is_open && isSafe(d, person)).slice(0, 60)) {
+    for (const dish of dishes
+      .filter(d => d.spice_level >= 2 && place(d.id).city === person.city && place(d.id).is_open && isSafe(d, person))
+      .slice(0, 60)) {
       for (const swap of (await suggestSwaps(id, { dish_id: dish.id, exclude: ['paneer'] })).swaps) {
         const other = dishById.get(swap.id)!;
-        assert.ok(isSafe(other, person) && other.spice_level < dish.spice_level && other.restaurant_id === dish.restaurant_id && !/paneer/i.test(other.name), `${dish.id} to ${swap.id}`);
+        assert.ok(
+          isSafe(other, person) &&
+            other.spice_level < dish.spice_level &&
+            other.restaurant_id === dish.restaurant_id &&
+            !/paneer/i.test(other.name),
+          `${dish.id} to ${swap.id}`,
+        );
       }
     }
   }

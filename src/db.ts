@@ -1,7 +1,7 @@
 // The one connection pool. Everything in src/ talks to Postgres through this file.
 import pg from 'pg';
 
-export type Row = Record<string, any>;
+type Row = Record<string, any>;
 export type Queryable = { query(text: string, values?: unknown[]): Promise<Row[]> };
 
 const shared = globalThis as unknown as { twiggyPool?: pg.Pool };
@@ -29,7 +29,9 @@ export const db: Queryable = {
 export async function transaction<T>(work: (tx: Queryable) => Promise<T>): Promise<T> {
   const client = await pool.connect();
   let broken: Error | undefined;
-  const onError = (error: Error) => { broken = error; };
+  const onError = (error: Error) => {
+    broken = error;
+  };
   client.on('error', onError);
   try {
     await client.query('begin');
@@ -37,7 +39,9 @@ export async function transaction<T>(work: (tx: Queryable) => Promise<T>): Promi
     await client.query('commit');
     return result;
   } catch (error) {
-    await client.query('rollback').catch(failure => { broken = failure; });
+    await client.query('rollback').catch(failure => {
+      broken = failure;
+    });
     throw error;
   } finally {
     client.off('error', onError);
@@ -47,12 +51,26 @@ export async function transaction<T>(work: (tx: Queryable) => Promise<T>): Promi
 
 // ---------- When Postgres restarts or the network drops
 
-const LOST = new Set(['57P01', '57P02', '57P03', '08000', '08003', '08006', 'ECONNRESET', 'ECONNREFUSED', 'EPIPE', 'ETIMEDOUT']);
+const LOST = new Set([
+  '57P01',
+  '57P02',
+  '57P03',
+  '08000',
+  '08003',
+  '08006',
+  'ECONNRESET',
+  'ECONNREFUSED',
+  'EPIPE',
+  'ETIMEDOUT',
+]);
 
 function isConnectionLost(error: any): boolean {
   if (!error) return false;
-  return LOST.has(error.code) || /connection terminated|timeout exceeded when trying to connect/i.test(error.message ?? '')
-    || isConnectionLost(error.cause);
+  return (
+    LOST.has(error.code) ||
+    /connection terminated|timeout exceeded when trying to connect/i.test(error.message ?? '') ||
+    isConnectionLost(error.cause)
+  );
 }
 
 /** Only for work that is safe to do twice. */

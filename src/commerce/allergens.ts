@@ -8,10 +8,16 @@ export const AVOIDABLE = [...ALLERGENS, 'fish'] as const;
 
 const MEANINGS = new Map<string, string[]>();
 for (const [allergen, words] of Object.entries(WORDS)) {
-  for (const word of words) MEANINGS.set(word.normalize('NFC'), [...MEANINGS.get(word.normalize('NFC')) ?? [], allergen]);
+  for (const word of words)
+    MEANINGS.set(word.normalize('NFC'), [...(MEANINGS.get(word.normalize('NFC')) ?? []), allergen]);
 }
 
-export const tidyWord = (text: string) => text.toLowerCase().normalize('NFC').replace(/[\s_\0-]+/g, ' ').trim();
+export const tidyWord = (text: string) =>
+  text
+    .toLowerCase()
+    .normalize('NFC')
+    .replace(/[\s_\0-]+/g, ' ')
+    .trim();
 
 /** What one word stands for. Someone who says "nuts" may mean peanuts or tree nuts, so it stands for both. */
 export const allergensIn = (word: string): string[] => MEANINGS.get(word) ?? [];

@@ -15,7 +15,9 @@ const FAILED = 'Voice did not work. Please type instead.';
 
 /** What you say goes into the message box and is never sent by itself, so a misheard "yes" cannot place an order. */
 export function useMicrophone(onWords: (text: string) => void) {
-  const [isAvailable, setAvailable] = useState(false), [isOn, setOn] = useState(false), [note, setNote] = useState('');
+  const [isAvailable, setAvailable] = useState(false);
+  const [isOn, setOn] = useState(false);
+  const [note, setNote] = useState('');
   const current = useRef<any>(null);
 
   useEffect(() => {
@@ -25,8 +27,8 @@ export function useMicrophone(onWords: (text: string) => void) {
 
   /** `before` is what was already typed: the words are added to it. */
   function toggle(language: VoiceLanguage, before: string) {
-    if (current.current) return current.current.stop();  // the words heard so far still arrive
-    window.speechSynthesis?.cancel();                    // or Genie would hear its own voice
+    if (current.current) return current.current.stop(); // the words heard so far still arrive
+    window.speechSynthesis?.cancel(); // or Genie would hear its own voice
     const Recognition = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
     const recognition = new Recognition();
     current.current = recognition;
@@ -37,8 +39,15 @@ export function useMicrophone(onWords: (text: string) => void) {
       const heard = Array.from(results as any[], result => result[0].transcript.trim());
       onWords([before.trim(), ...heard].filter(Boolean).join(' ').slice(0, 1000));
     };
-    recognition.onerror = ({ error }: any) => { if (isCurrent() && error !== 'aborted') setNote(NOTES[error] ?? FAILED); };
-    recognition.onend = () => { if (isCurrent()) { current.current = null; setOn(false); } };
+    recognition.onerror = ({ error }: any) => {
+      if (isCurrent() && error !== 'aborted') setNote(NOTES[error] ?? FAILED);
+    };
+    recognition.onend = () => {
+      if (isCurrent()) {
+        current.current = null;
+        setOn(false);
+      }
+    };
     setNote('');
     try {
       recognition.start();
@@ -63,7 +72,11 @@ export function useMicrophone(onWords: (text: string) => void) {
 export function speak(text: string, language: VoiceLanguage) {
   if (!window.speechSynthesis) return;
   window.speechSynthesis.cancel();
-  const words = text.replace(/₹\s?([\d,]+)/g, '$1 rupees').replace(/[*_#·]/g, ' ').replace(/\((?:D|R)\d+\)|ord_\w+/g, '').slice(0, 400);
+  const words = text
+    .replace(/₹\s?([\d,]+)/g, '$1 rupees')
+    .replace(/[*_#·]/g, ' ')
+    .replace(/\((?:D|R)\d+\)|ord_\w+/g, '')
+    .slice(0, 400);
   const utterance = new SpeechSynthesisUtterance(words);
   utterance.lang = /[\u0904-\u0939]/.test(text) ? 'hi-IN' : language;
   window.speechSynthesis.speak(utterance);

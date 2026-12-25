@@ -5,12 +5,16 @@ import { after, test } from 'node:test';
 import { CITY_CENTRES, dishById, isSafe, restaurantById } from './helpers/dataset.ts';
 import { makePerson } from './helpers/people.ts';
 
-let answer = '', asked = 0;
-const weather = createServer((_, response) => { asked++; response.end(answer); }).listen(0);
+let answer = '';
+let asked = 0;
+const weather = createServer((_, response) => {
+  asked++;
+  response.end(answer);
+}).listen(0);
 after(() => weather.close());
 process.env.WEATHER_URL = `http://127.0.0.1:${(weather.address() as any).port}`;
 const { ideasFor, moodFor } = await import('../src/genie/ideas.ts');
-const NOON = new Date('2026-12-26T07:00:00Z');  // 12:30 in India
+const NOON = new Date('2026-12-26T07:00:00Z'); // 12:30 in India
 
 test('without weather, the time of day decides; it is not asked again for two minutes', async () => {
   answer = 'not json';
@@ -27,7 +31,8 @@ test('three different dishes that this person may have, in every city', async ()
       const { dishes } = await ideasFor(await makePerson(profile), NOON);
       assert.equal(dishes.length, 3, `${city} ${diet}`);
       for (const { id } of dishes) {
-        const dish = dishById.get(id)!, place = restaurantById.get(dish.restaurant_id)!;
+        const dish = dishById.get(id)!;
+        const place = restaurantById.get(dish.restaurant_id)!;
         assert.ok(isSafe(dish, profile) && dish.price <= 400 && place.is_open && place.city === city, id);
       }
       assert.equal(new Set(dishes.map(dish => dish.name.split(' (')[0])).size, 3);

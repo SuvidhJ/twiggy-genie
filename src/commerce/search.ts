@@ -14,10 +14,14 @@ export type SearchInput = Limits & { query?: string; exclude?: string[]; limit?:
 
 let vocabulary: Promise<Vocabulary> | undefined;
 /** The catalogue does not change while the app runs, so its words are read once. */
-export const menuVocabulary = () => vocabulary ??= db
-  .query('select name from dishes union select cuisine from restaurants')
-  .then(rows => vocabularyOf(rows.map(row => row.name)))
-  .catch(error => { vocabulary = undefined; throw error; });
+export const menuVocabulary = () =>
+  (vocabulary ??= db
+    .query('select name from dishes union select cuisine from restaurants')
+    .then(rows => vocabularyOf(rows.map(row => row.name)))
+    .catch(error => {
+      vocabulary = undefined;
+      throw error;
+    }));
 
 export async function searchRestaurants(userId: string, input: SearchInput) {
   const shopper = await loadShopper(userId);
@@ -32,14 +36,17 @@ export async function searchRestaurants(userId: string, input: SearchInput) {
   const { terms, unknown } = reading;
   const { city: cityInText, ...understood } = reading.understood;
   const understoodSomething = Object.keys(understood).length > 0 || place !== null;
-  if (text.trim() && !terms.length && !understoodSomething && !/[a-z\p{Script=Devanagari}]/iu.test(text)) throw new Refusal('EMPTY_QUERY');
+  if (text.trim() && !terms.length && !understoodSomething && !/[a-z\p{Script=Devanagari}]/iu.test(text))
+    throw new Refusal('EMPTY_QUERY');
 
   const limits = tighten({ ...input, cuisine }, understood);
   const criteria: Criteria = {
     city: shopper.city,
     diet: understood.jain ? 'jain' : shopper.diet,
     avoid: [...new Set([...shopper.avoid, ...(understood.avoid ?? [])])],
-    lat: shopper.lat, lng: shopper.lng, budget: shopper.budget,
+    lat: shopper.lat,
+    lng: shopper.lng,
+    budget: shopper.budget,
     terms,
     exclude: [...new Set([...(understood.exclude ?? []), ...excludedWords(input.exclude ?? [], words)])],
     max_price: wholeRupees(limits.max_price),
@@ -58,21 +65,36 @@ export async function searchRestaurants(userId: string, input: SearchInput) {
   const nothingWeSell = !terms.length && unknown.length > 0;
   const counts = nothingWeSell ? NO_MATCHES : found.counts;
   const matching = nothingWeSell ? [] : found.dishes.filter(dish => dish.exact);
-  const similar = nothingWeSell
-    ? (understoodSomething ? found.dishes : [])
-    : found.dishes.filter(dish => !dish.exact);
+  const similar = nothingWeSell ? (understoodSomething ? found.dishes : []) : found.dishes.filter(dish => !dish.exact);
   const closest = nothingWeSell || matching.length ? [] : await closestMisses(criteria);
 
   return {
     summary: summarise({
-      shopper, text, reading, place, counts, matching, similar, closest, avoid: criteria.avoid, nothingWeSell, understoodSomething, cityInText,
+      shopper,
+      text,
+      reading,
+      place,
+      counts,
+      matching,
+      similar,
+      closest,
+      avoid: criteria.avoid,
+      nothingWeSell,
+      understoodSomething,
+      cityInText,
     }),
     total_matches: counts.matches,
     restaurants: byRestaurant(matching),
     ...(closest.length && { closest: closest.map(miss => miss.result) }),
     ...(similar.length && !matching.length && { similar: byRestaurant(similar) }),
     hidden: { allergen: counts.allergen, diet: counts.diet, over_budget: counts.over_budget, closed: counts.closed },
-    filters_applied: { city: shopper.city, diet: shopper.diet, avoid: criteria.avoid, ...withoutQuery(input), ...limits },
+    filters_applied: {
+      city: shopper.city,
+      diet: shopper.diet,
+      avoid: criteria.avoid,
+      ...withoutQuery(input),
+      ...limits,
+    },
     ...(understoodSomething && { understood_from_text: { ...understood, ...(place && { restaurant: place.name }) } }),
   };
 }
@@ -88,7 +110,7 @@ const withoutQuery = ({ query: _, cuisine: __, ...rest }: SearchInput) => rest;
 
 /** Joins the filters sent with the ones read from the text. For price and time the lower limit wins. */
 function tighten(sent: Limits, read: Understood): Limits {
-  const lower = (a?: number, b?: number) => a === undefined ? b : b === undefined ? a : Math.min(a, b);
+  const lower = (a?: number, b?: number) => (a === undefined ? b : b === undefined ? a : Math.min(a, b));
   const limits: Limits = {
     max_price: lower(sent.max_price, read.max_price),
     max_eta_minutes: lower(sent.max_eta_minutes, read.max_eta_minutes),
@@ -102,7 +124,8 @@ function tighten(sent: Limits, read: Understood): Limits {
 }
 
 /** Rounds down and caps, so that 300.5 or a huge number is a limit and not a database error. */
-const wholeRupees = (value?: number) => value === undefined ? null : Math.max(-1, Math.min(Math.floor(value), 1_000_000));
+const wholeRupees = (value?: number) =>
+  value === undefined ? null : Math.max(-1, Math.min(Math.floor(value), 1_000_000));
 
 function excludedWords(phrases: string[], words: Vocabulary) {
   return phrases.flatMap(phrase => {
@@ -114,12 +137,32 @@ function excludedWords(phrases: string[], words: Vocabulary) {
 }
 
 export type ClosestMiss = { limit: string; note: string; result: Record<string, unknown> };
-const RELAXABLE: { limit: keyof Criteria; best: (a: FoundDish, b: FoundDish) => number; describe: (dish: FoundDish) => string }[] = [
-  { limit: 'max_eta_minutes', best: (a, b) => a.eta_minutes - b.eta_minutes, describe: d => `the quickest arrives in ${d.eta_minutes} minutes` },
+const RELAXABLE: {
+  limit: keyof Criteria;
+  best: (a: FoundDish, b: FoundDish) => number;
+  describe: (dish: FoundDish) => string;
+}[] = [
+  {
+    limit: 'max_eta_minutes',
+    best: (a, b) => a.eta_minutes - b.eta_minutes,
+    describe: d => `the quickest arrives in ${d.eta_minutes} minutes`,
+  },
   { limit: 'max_price', best: (a, b) => a.price - b.price, describe: d => `the cheapest is ₹${d.price}` },
-  { limit: 'min_spice', best: (a, b) => b.spice_level - a.spice_level, describe: d => `the spiciest is level ${d.spice_level} of 5` },
-  { limit: 'max_spice', best: (a, b) => a.spice_level - b.spice_level, describe: d => `the mildest is level ${d.spice_level} of 5` },
-  { limit: 'min_rating', best: (a, b) => b.restaurant_rating - a.restaurant_rating, describe: d => `the best-rated place has ${d.restaurant_rating}` },
+  {
+    limit: 'min_spice',
+    best: (a, b) => b.spice_level - a.spice_level,
+    describe: d => `the spiciest is level ${d.spice_level} of 5`,
+  },
+  {
+    limit: 'max_spice',
+    best: (a, b) => a.spice_level - b.spice_level,
+    describe: d => `the mildest is level ${d.spice_level} of 5`,
+  },
+  {
+    limit: 'min_rating',
+    best: (a, b) => b.restaurant_rating - a.restaurant_rating,
+    describe: d => `the best-rated place has ${d.restaurant_rating}`,
+  },
 ];
 
 /** Nothing fits: drop one limit at a time and name the nearest dish. Diet, allergens and closed places are never relaxed. */
@@ -129,15 +172,23 @@ async function closestMisses(criteria: Criteria): Promise<ClosestMiss[]> {
     if (criteria[limit] === null) continue;
     const relaxed = { ...criteria, [limit]: null, limit: 1000, ...(limit === 'max_price' && { budget: null }) };
     const { dishes } = await searchDishes(relaxed);
-    const [dish] = dishes.filter(d => d.exact).toSorted((a, b) => best(a, b) || b.rating - a.rating || a.price - b.price);
+    const [dish] = dishes
+      .filter(d => d.exact)
+      .toSorted((a, b) => best(a, b) || b.rating - a.rating || a.price - b.price);
     if (!dish) continue;
     misses.push({
       limit,
-      note: `Without ${limit}, ${describe(dish)}: ${dish.name} (${dish.id}) at ${dish.restaurant}, ₹${dish.price}, ${dish.eta_minutes} minutes. `
-        + 'Offer it as over the limit; do not add it without asking.',
+      note:
+        `Without ${limit}, ${describe(dish)}: ${dish.name} (${dish.id}) at ${dish.restaurant}, ₹${dish.price}, ${dish.eta_minutes} minutes. ` +
+        'Offer it as over the limit; do not add it without asking.',
       result: {
-        without: limit, id: dish.id, name: dish.name, restaurant: { id: dish.restaurant_id, name: dish.restaurant },
-        price: dish.price, eta_minutes: dish.eta_minutes, spice_level: dish.spice_level,
+        without: limit,
+        id: dish.id,
+        name: dish.name,
+        restaurant: { id: dish.restaurant_id, name: dish.restaurant },
+        price: dish.price,
+        eta_minutes: dish.eta_minutes,
+        spice_level: dish.spice_level,
       },
     });
   }
@@ -151,8 +202,20 @@ function byRestaurant(dishes: FoundDish[]) {
     cuisine: menu[0]!.cuisine,
     rating: menu[0]!.restaurant_rating,
     is_open: true,
-    dishes: menu.map(({ id, name, price, eta_minutes, spice_level, veg_type, allergens, rating, exact, over_budget }) =>
-      ({ id, name, price, eta_minutes, spice_level, veg_type, allergens, rating, exact_match: exact, over_budget })),
+    dishes: menu.map(
+      ({ id, name, price, eta_minutes, spice_level, veg_type, allergens, rating, exact, over_budget }) => ({
+        id,
+        name,
+        price,
+        eta_minutes,
+        spice_level,
+        veg_type,
+        allergens,
+        rating,
+        exact_match: exact,
+        over_budget,
+      }),
+    ),
   }));
 }
 

@@ -7,23 +7,39 @@ import { type Reading, inputSchema } from './fields.ts';
 import { type ToolName, outputSchema } from './outputs.ts';
 import { TOOLS } from './tools.ts';
 
-const INSTRUCTIONS = 'Twiggy orders food for the signed-in user. To order: search_restaurants, add_to_cart, preview_order, '
-  + 'show the preview, wait for a clear yes, then place_order. Safety rules are checked by the server and cannot be switched off. '
-  + 'If a tool refuses, tell the user why and offer what it suggests.';
+const INSTRUCTIONS =
+  'Twiggy orders food for the signed-in user. To order: search_restaurants, add_to_cart, preview_order, ' +
+  'show the preview, wait for a clear yes, then place_order. Safety rules are checked by the server and cannot be switched off. ' +
+  'If a tool refuses, tell the user why and offer what it suggests.';
 
 export const mcpHandler = createMcpHandler(() => {
-  const server = new McpServer({ name: 'twiggy', version: '1.0.0' }, { capabilities: { tools: {} }, instructions: INSTRUCTIONS });
+  const server = new McpServer(
+    { name: 'twiggy', version: '1.0.0' },
+    { capabilities: { tools: {} }, instructions: INSTRUCTIONS },
+  );
   for (const [name, tool] of Object.entries(TOOLS) as [ToolName, (typeof TOOLS)[ToolName]][]) {
-    server.registerTool(name, {
-      description: tool.description,
-      inputSchema: inputSchema(tool.input),
-      outputSchema: outputSchema(name),
-      annotations: { readOnlyHint: tool.kind === 'reads', destructiveHint: tool.kind === 'destructive', openWorldHint: false },
-    }, async (reading, context) => {
-      const { userId, hasProfile } = context.http!.authInfo!.extra as { userId: string; hasProfile: boolean };
-      const { result, refused } = await runTool(name, userId, hasProfile, reading);
-      return { content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result, isError: refused };
-    });
+    server.registerTool(
+      name,
+      {
+        description: tool.description,
+        inputSchema: inputSchema(tool.input),
+        outputSchema: outputSchema(name),
+        annotations: {
+          readOnlyHint: tool.kind === 'reads',
+          destructiveHint: tool.kind === 'destructive',
+          openWorldHint: false,
+        },
+      },
+      async (reading, context) => {
+        const { userId, hasProfile } = context.http!.authInfo!.extra as { userId: string; hasProfile: boolean };
+        const { result, refused } = await runTool(name, userId, hasProfile, reading);
+        return {
+          content: [{ type: 'text', text: JSON.stringify(result) }],
+          structuredContent: result,
+          isError: refused,
+        };
+      },
+    );
   }
   return server;
 });
@@ -32,7 +48,8 @@ async function runTool(name: ToolName, userId: string, hasProfile: boolean, read
   try {
     if (!hasProfile) throw new Refusal('PROFILE_MISSING');
     const tool = TOOLS[name];
-    if (reading.unreadable.length) throw new Refusal(tool.ifUnreadable ?? 'INVALID_INPUT', { fields: reading.unreadable });
+    if (reading.unreadable.length)
+      throw new Refusal(tool.ifUnreadable ?? 'INVALID_INPUT', { fields: reading.unreadable });
     const run = () => tool.run(userId, reading);
     // After a lost connection we cannot know whether an add happened, so adding is never repeated for the caller.
     const result = await (name === 'add_to_cart' ? run() : retryOnce(run));

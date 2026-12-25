@@ -2,9 +2,23 @@
 import { useEffect, useState } from 'react';
 
 export type LiveItem = {
-  line_id: string; dish_id: string; name: string; quantity: number; price: number; veg_type: string; by: string | null; shared: boolean;
+  line_id: string;
+  dish_id: string;
+  name: string;
+  quantity: number;
+  price: number;
+  veg_type: string;
+  by: string | null;
+  shared: boolean;
 };
-export type LiveOrder = { id: string; total: number; status: string; restaurant: string; eta_minutes: number; placed_at: string };
+type LiveOrder = {
+  id: string;
+  total: number;
+  status: string;
+  restaurant: string;
+  eta_minutes: number;
+  placed_at: string;
+};
 export type Live = {
   restaurant: { id: string; name: string } | null;
   items: LiveItem[];
@@ -26,7 +40,7 @@ export function useLive() {
         stream?.close();
         stream = null;
       } else if (!stream) {
-        stream = new EventSource('/api/live');  // it reconnects by itself
+        stream = new EventSource('/api/live'); // it reconnects by itself
         stream.onmessage = event => setLive(JSON.parse(event.data));
       }
     };

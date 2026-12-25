@@ -14,5 +14,8 @@ if (!rowCount) {
 await owner.end();
 
 console.log(`Database ready. In .env.local:\nDATABASE_URL=${server.appUrl('twiggy')}`);
-process.on('SIGINT', async () => { await server.stop(); process.exit(0); });
+process.on('SIGINT', async () => {
+  await server.stop();
+  process.exit(0);
+});
 setInterval(() => {}, 1 << 30);

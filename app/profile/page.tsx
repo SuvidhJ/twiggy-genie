@@ -27,16 +27,31 @@ export default function ProfilePage() {
   return (
     <>
       <header className="bar">
-        <Link href="/" className="brand">Twiggy Genie</Link>
-        <nav>{profile && <Link href="/genie">Chat</Link>}<button type="button" className="plain" onClick={signOut}>Log out</button></nav>
+        <Link href="/" className="brand">
+          Twiggy Genie
+        </Link>
+        <nav>
+          {profile && <Link href="/genie">Chat</Link>}
+          <button type="button" className="plain" onClick={signOut}>
+            Log out
+          </button>
+        </nav>
       </header>
       <main className="page">
-        {failed && <p className="problem" role="alert">We could not reach the server. Reload the page to try again.</p>}
+        {failed && (
+          <p className="problem" role="alert">
+            We could not reach the server. Reload the page to try again.
+          </p>
+        )}
         {profile !== undefined && (
           <section className="card">
             <h1>{profile ? 'Your profile' : 'What should Genie know?'}</h1>
             <p>Genie and any assistant you connect follow this every time.</p>
-            <ProfileForm saved={profile} button={profile ? 'Save changes' : 'Save and start chatting'} onSaved={() => router.push('/genie')} />
+            <ProfileForm
+              saved={profile}
+              button={profile ? 'Save changes' : 'Save and start chatting'}
+              onSaved={() => router.push('/genie')}
+            />
           </section>
         )}
         {profile && <Tokens />}

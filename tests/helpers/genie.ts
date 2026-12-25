@@ -16,33 +16,60 @@ const finish = (reason: string) => ({ type: 'finish', finishReason: { unified: r
 
 function chunksOf(step: Step): any[] {
   if (typeof step === 'string') {
-    const text = step ? [{ type: 'text-start', id: 't' }, { type: 'text-delta', id: 't', delta: step }, { type: 'text-end', id: 't' }] : [];
+    const text = step
+      ? [
+          { type: 'text-start', id: 't' },
+          { type: 'text-delta', id: 't', delta: step },
+          { type: 'text-end', id: 't' },
+        ]
+      : [];
     return [...text, finish('stop')];
   }
   if (Array.isArray(step)) {
-    return [...step.map(({ tool, input = {}, raw }) => ({
-      type: 'tool-call', toolCallId: randomUUID(), toolName: tool, input: raw ?? JSON.stringify(input),
-    })), finish('tool-calls')];
+    return [
+      ...step.map(({ tool, input = {}, raw }) => ({
+        type: 'tool-call',
+        toolCallId: randomUUID(),
+        toolName: tool,
+        input: raw ?? JSON.stringify(input),
+      })),
+      finish('tool-calls'),
+    ];
   }
   return 'chunks' in step ? step.chunks : [];
 }
 
 export function scriptedModel(name = 'main') {
-  const script: Step[] = [], prompts: any[] = [];
+  const script: Step[] = [];
+  const prompts: any[] = [];
   const model = new MockLanguageModelV4({
-    provider: 'test', modelId: name,
+    provider: 'test',
+    modelId: name,
     doStream: async options => {
       prompts.push(options);
       const step = script.shift() ?? 'Done.';
       if (typeof step === 'object' && 'error' in step) throw step.error;
-      const chunks = [{ type: 'stream-start', warnings: [] }, { type: 'response-metadata', id: 'r', modelId: name, timestamp: new Date() }, ...chunksOf(step)];
+      const chunks = [
+        { type: 'stream-start', warnings: [] },
+        { type: 'response-metadata', id: 'r', modelId: name, timestamp: new Date() },
+        ...chunksOf(step),
+      ];
       const stream = new ReadableStream({
         async start(controller) {
           for (const chunk of chunks) {
             if (chunk.wait) await new Promise(resolve => setTimeout(resolve, chunk.wait));
-            else try { controller.enqueue(chunk); } catch { return; }  // stopped
+            else
+              try {
+                controller.enqueue(chunk);
+              } catch {
+                return;
+              } // stopped
           }
-          try { controller.close(); } catch { /* stopped */ }
+          try {
+            controller.close();
+          } catch {
+            /* stopped */
+          }
         },
       });
       return { stream: stream as any };
@@ -56,16 +83,24 @@ export class Chat {
   main = scriptedModel('main');
   backup = scriptedModel('backup');
   token: string;
-  constructor(token: string) { this.token = token; }
+  constructor(token: string) {
+    this.token = token;
+  }
 
-  request = (path: string, body?: object) => new Request(`http://twiggy.test${path}`, {
-    method: body ? 'POST' : 'GET', headers: { authorization: `Bearer ${this.token}` }, body: body && JSON.stringify(body),
-  });
+  request = (path: string, body?: object) =>
+    new Request(`http://twiggy.test${path}`, {
+      method: body ? 'POST' : 'GET',
+      headers: { authorization: `Bearer ${this.token}` },
+      body: body && JSON.stringify(body),
+    });
 
   /** Sends a message and returns the response without waiting for the reply to end. */
   start = (text: string, ...steps: Step[]) => {
     this.main.script.push(...steps);
-    return handleSendMessage(this.request('/api/chat', { id: this.id, text }), { main: this.main.model, backup: this.backup.model });
+    return handleSendMessage(this.request('/api/chat', { id: this.id, text }), {
+      main: this.main.model,
+      backup: this.backup.model,
+    });
   };
 
   /** Sends a message, waits for the end and returns what the page received. */
@@ -74,7 +109,10 @@ export class Chat {
     const last = (type: string) => events.findLast(event => event.type === type)?.data;
     return {
       events,
-      text: events.filter(event => event.type === 'text-delta').map(event => event.delta).join(' '),
+      text: events
+        .filter(event => event.type === 'text-delta')
+        .map(event => event.delta)
+        .join(' '),
       status: last('data-status') as string,
       confirm: last('data-confirm') as Record<string, any> | null,
       ask: last('data-ask') as string[] | null,
@@ -90,5 +128,9 @@ export class Chat {
     (await handleConfirm(this.request('/api/order/confirm', { id: this.id, confirmation_id }))).json();
 }
 
-export const eventsIn = (stream: string): any[] => stream.split('\n').filter(line => line.startsWith('data: {')).map(line => JSON.parse(line.slice(6)));
+export const eventsIn = (stream: string): any[] =>
+  stream
+    .split('\n')
+    .filter(line => line.startsWith('data: {'))
+    .map(line => JSON.parse(line.slice(6)));
 export const newChat = async (profile?: object) => new Chat(await newToken(profile));

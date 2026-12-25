@@ -19,18 +19,24 @@ const withPeanut = menu.find(dish => dish.veg_type === 'veg' && dish.allergens.i
 const host = (visitor: Visitor, body: object) => visitor.send(hostRoute, '/api/group', { method: 'POST', body });
 const shop = async (visitor: Visitor, tool: string, args = {}) =>
   (await visitor.send(shopRoute, '/api/shop', { method: 'POST', body: { tool, args } })).body;
-const userIdOf = async (visitor: Visitor) => (await owner.query('select id from users where email = $1', [visitor.email])).rows[0].id;
+const userIdOf = async (visitor: Visitor) =>
+  (await owner.query('select id from users where email = $1', [visitor.email])).rows[0].id;
 
 class Friend {
   cookie = '';
   private send = async (body: object, origin = SITE) => {
-    const response = await guestWrite(new Request(`${SITE}/api/group/guest`, {
-      method: 'POST', headers: { cookie: this.cookie, origin }, body: JSON.stringify(body),
-    }));
+    const response = await guestWrite(
+      new Request(`${SITE}/api/group/guest`, {
+        method: 'POST',
+        headers: { cookie: this.cookie, origin },
+        body: JSON.stringify(body),
+      }),
+    );
     this.cookie = response.headers.get('set-cookie')?.split(';')[0] ?? this.cookie;
-    return { status: response.status, body: await response.json() as any };
+    return { status: response.status, body: (await response.json()) as any };
   };
-  join = (code: string, profile: object = {}) => this.send({ action: 'join', code, name: 'Ravi', diet: 'nonveg', allergens: [], ...profile });
+  join = (code: string, profile: object = {}) =>
+    this.send({ action: 'join', code, name: 'Ravi', diet: 'nonveg', allergens: [], ...profile });
   want = (dish_id: string, quantity = 1, shared = false) => this.send({ dish_id, quantity, shared });
   leave = () => this.send({ action: 'leave' });
   look = (code = '') => this.send({ action: 'look', code });
@@ -55,9 +61,16 @@ const order = async (visitor: Visitor) => {
 
 suite('a group order', () => {
   test('a friend adds a dish, the host orders, the friend sees the progress', async () => {
-    const { visitor, code } = await newGroup(), friend = await newFriend(code);
+    const { visitor, code } = await newGroup();
+    const friend = await newFriend(code);
     const { body } = await friend.want(plain.id, 2);
-    assert.deepEqual(body.lines.map((line: any) => [line.by, line.quantity, line.mine]), [['Host', 1, false], ['Ravi', 2, true]]);
+    assert.deepEqual(
+      body.lines.map((line: any) => [line.by, line.quantity, line.mine]),
+      [
+        ['Host', 1, false],
+        ['Ravi', 2, true],
+      ],
+    );
 
     const state = await readState(await userIdOf(visitor));
     assert.deepEqual([state.group_open, state.friends, state.items.length], [true, ['Ravi'], 2]);
@@ -73,7 +86,8 @@ suite('a group order', () => {
 
   test('each dish is checked against the person who eats it, and a shared one against everyone', async () => {
     const { visitor, code } = await newGroup();
-    const free = await newFriend(code), allergic = await newFriend(code, { name: 'Asha', allergens: ['peanut'] });
+    const free = await newFriend(code);
+    const allergic = await newFriend(code, { name: 'Asha', allergens: ['peanut'] });
     assert.equal((await free.want(withPeanut.id)).status, 200);
     assert.equal((await allergic.want(withPeanut.id)).body.code, 'ALLERGEN');
     assert.equal((await free.want(withPeanut.id, 1, true)).body.code, 'NOT_FOR_ALL');
@@ -81,16 +95,21 @@ suite('a group order', () => {
     assert.equal((await host(visitor, { action: 'share', dish_id: plain.id, shared: true })).status, 200);
   });
 
-  test("a friend who joins later blocks an unsafe shared dish at the order, not only at adding", async () => {
+  test('a friend who joins later blocks an unsafe shared dish at the order, not only at adding', async () => {
     const { visitor, code } = await newGroup();
     await shop(visitor, 'add_to_cart', { dish_id: withPeanut.id });
     await host(visitor, { action: 'share', dish_id: withPeanut.id, shared: true });
     await newFriend(code, { allergens: ['peanut'] });
-    await assert.rejects(order(visitor), (refusal: any) => refusal.code === 'ALLERGEN_BLOCKED' && /Guest 1/.test(refusal.toResult().message));
+    await assert.rejects(
+      order(visitor),
+      (refusal: any) => refusal.code === 'ALLERGEN_BLOCKED' && /Guest 1/.test(refusal.toResult().message),
+    );
   });
 
   test('a friend changes only their own dishes; leaving takes them away; the host may remove any', async () => {
-    const { visitor, code } = await newGroup(), one = await newFriend(code), two = await newFriend(code, { name: 'Two' });
+    const { visitor, code } = await newGroup();
+    const one = await newFriend(code);
+    const two = await newFriend(code, { name: 'Two' });
     await one.want(plain.id, 3);
     await two.want(plain.id, 0);
     assert.equal((await two.look()).body.lines.length, 2, "one's dish is still there");
@@ -100,12 +119,17 @@ suite('a group order', () => {
     await one.want(plain.id);
     await one.leave();
     assert.equal((await one.look()).status, 404);
-    assert.deepEqual((await two.look()).body.lines.map((line: any) => line.by), ['Host']);
+    assert.deepEqual(
+      (await two.look()).body.lines.map((line: any) => line.by),
+      ['Host'],
+    );
   });
 
   test('a change by a friend cancels the total the host was shown', async () => {
-    const { visitor, code } = await newGroup(), friend = await newFriend(code);
-    const id = await userIdOf(visitor), { confirmation_id } = await previewOrder(id);
+    const { visitor, code } = await newGroup();
+    const friend = await newFriend(code);
+    const id = await userIdOf(visitor);
+    const { confirmation_id } = await previewOrder(id);
     await friend.want(plain.id);
     await assert.rejects(placeOrder(id, confirmation_id), { code: 'CART_CHANGED' });
   });
@@ -116,11 +140,14 @@ suite('who may do what', () => {
     const { visitor, code } = await newGroup({ address: 'Flat 7, Secret Street', allergens: ['soy'] });
     await newFriend(code, { name: 'Asha', allergens: ['shellfish'] });
     const seen = JSON.stringify((await (await newFriend(code)).look()).body);
-    for (const secret of ['Secret Street', visitor.email, 'shellfish', 'soy']) assert.ok(!seen.includes(secret), secret);
+    for (const secret of ['Secret Street', visitor.email, 'shellfish', 'soy'])
+      assert.ok(!seen.includes(secret), secret);
   });
   test('ten friends at most, even when twelve join at once', async () => {
     const { code } = await newGroup();
-    const statuses = (await Promise.all(Array.from({ length: 12 }, () => new Friend().join(code)))).map(answer => answer.status);
+    const statuses = (await Promise.all(Array.from({ length: 12 }, () => new Friend().join(code)))).map(
+      answer => answer.status,
+    );
     assert.equal(statuses.filter(status => status === 200).length, 10);
   });
   test('names are cleaned, and a wrong code, diet or amount is refused', async () => {
@@ -135,24 +162,38 @@ suite('who may do what', () => {
   test('the host sees who ordered what on the card, by name', async () => {
     const { visitor, code } = await newGroup();
     await (await newFriend(code, { name: 'Asha' })).want(plain.id);
-    const card = (await visitor.send(reviewRoute, '/api/order/preview', { method: 'POST', body: { id: randomUUID() } })).body.confirm;
-    assert.deepEqual(card.items.map((item: any) => item.by), [null, 'Asha']);
+    const card = (await visitor.send(reviewRoute, '/api/order/preview', { method: 'POST', body: { id: randomUUID() } }))
+      .body.confirm;
+    assert.deepEqual(
+      card.items.map((item: any) => item.by),
+      [null, 'Asha'],
+    );
   });
   test('the link of a second group opens that group, not the first', async () => {
-    const first = await newGroup(), second = await newGroup(), friend = await newFriend(first.code);
+    const first = await newGroup();
+    const second = await newGroup();
+    const friend = await newFriend(first.code);
     assert.equal((await friend.look(first.code)).status, 200);
     assert.equal((await friend.look(second.code)).status, 404);
   });
   test('the host cannot share what a friend may not eat, or switch restaurant under their dishes', async () => {
-    const { visitor, code } = await newGroup(), friend = await newFriend(code, { allergens: ['peanut'] });
+    const { visitor, code } = await newGroup();
+    const friend = await newFriend(code, { allergens: ['peanut'] });
     await shop(visitor, 'add_to_cart', { dish_id: withPeanut.id });
-    assert.equal((await host(visitor, { action: 'share', dish_id: withPeanut.id, shared: true })).body.code, 'NOT_FOR_ALL');
+    assert.equal(
+      (await host(visitor, { action: 'share', dish_id: withPeanut.id, shared: true })).body.code,
+      'NOT_FOR_ALL',
+    );
     await friend.want(plain.id);
     const elsewhere = dishes.find(dish => dish.restaurant_id === 'R002')!;
-    assert.equal((await shop(visitor, 'add_to_cart', { dish_id: elsewhere.id, replace_cart: true })).code, 'GROUP_OPEN');
+    assert.equal(
+      (await shop(visitor, 'add_to_cart', { dish_id: elsewhere.id, replace_cart: true })).code,
+      'GROUP_OPEN',
+    );
   });
   test('ten portions for each friend, over all their dishes', async () => {
-    const { code } = await newGroup(), friend = await newFriend(code);
+    const { code } = await newGroup();
+    const friend = await newFriend(code);
     assert.equal((await friend.want(plain.id, 6)).status, 200);
     assert.equal((await friend.want(withPeanut.id, 6)).body.code, 'BAD_AMOUNT');
     assert.equal((await friend.want(withPeanut.id, 4)).status, 200);
@@ -161,10 +202,18 @@ suite('who may do what', () => {
     const { code } = await newGroup();
     assert.equal((await new Friend().look()).status, 404);
     assert.equal((await (await newFriend(code)).fromAnotherSite()).status, 403);
-    assert.equal((await hostRoute(new Request(`${SITE}/api/group`, { method: 'POST', body: '{"action":"open"}', headers: { origin: SITE } }))).status, 401);
+    assert.equal(
+      (
+        await hostRoute(
+          new Request(`${SITE}/api/group`, { method: 'POST', body: '{"action":"open"}', headers: { origin: SITE } }),
+        )
+      ).status,
+      401,
+    );
   });
   test('the link stays the same until the group ends', async () => {
-    const { visitor, code } = await newGroup(), friend = await newFriend(code);
+    const { visitor, code } = await newGroup();
+    const friend = await newFriend(code);
     assert.equal((await host(visitor, { action: 'open' })).body.code, code);
     await host(visitor, { action: 'end' });
     assert.equal((await friend.look()).status, 404);

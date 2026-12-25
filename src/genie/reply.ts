@@ -3,18 +3,39 @@
 //   3. a yes or no to a waiting preview         4. only then the model
 // Steps 1 to 3 are plain code, so they work the same whatever the model does, and even when it is down.
 import {
-  type UIMessageStreamWriter, convertToModelMessages, createUIMessageStream, generateId, isStepCount, streamText, toUIMessageStream,
+  type UIMessageStreamWriter,
+  convertToModelMessages,
+  createUIMessageStream,
+  generateId,
+  isStepCount,
+  streamText,
+  toUIMessageStream,
 } from 'ai';
 import { ALLERGENS } from '../commerce/allergens.ts';
 import { shouldAsk } from './ask-hint.ts';
 import { readAllergies } from './allergy-reader.ts';
 import {
-  RENEW_BUSY_EVERY, allergyState, finishReply, setAllergyState, stayBusy, takeWaiting, waitingCard,
+  RENEW_BUSY_EVERY,
+  allergyState,
+  finishReply,
+  setAllergyState,
+  stayBusy,
+  takeWaiting,
+  waitingCard,
 } from './chat-store.ts';
 import { confirmOrder, confirmParts } from './confirm.ts';
 import { mayUseModel } from './daily-limit.ts';
 import { factsFor } from './facts.ts';
-import { type Trouble, areYouAllergic, isHindi, limitReached, modelTrouble, nothingOrdered, nowAvoiding, statusLine } from './lines.ts';
+import {
+  type Trouble,
+  areYouAllergic,
+  isHindi,
+  limitReached,
+  modelTrouble,
+  nothingOrdered,
+  nowAvoiding,
+  statusLine,
+} from './lines.ts';
 import { nudge } from './live.ts';
 import { connectAs } from './mcp-client.ts';
 import { type Models, models as configuredModels, troubleFrom } from './model.ts';
@@ -43,7 +64,14 @@ export type Request = {
   models?: Models;
 };
 type Writer = UIMessageStreamWriter<GenieMessage>;
-type Turn = Request & { text: string; past: GenieMessage[]; hindi: boolean; writer: Writer; call: CallTool; isStopped: () => boolean };
+type Turn = Request & {
+  text: string;
+  past: GenieMessage[];
+  hindi: boolean;
+  writer: Writer;
+  call: CallTool;
+  isStopped: () => boolean;
+};
 
 // ---------- Stop
 
@@ -62,7 +90,10 @@ export function streamReply(request: Request) {
 
   return createUIMessageStream<GenieMessage>({
     generateId,
-    onError: error => { console.error('reply failed:', error); return 'failed'; },
+    onError: error => {
+      console.error('reply failed:', error);
+      return 'failed';
+    },
     onEnd: async ({ responseMessage }) => {
       clearInterval(heartbeat);
       if (running.get(chatId) === stop) running.delete(chatId);
@@ -73,17 +104,26 @@ export function streamReply(request: Request) {
       }
     },
     execute: async ({ writer }) => {
-      writer.write({ type: 'start' });  // carries the message id, so it must come before any part
+      writer.write({ type: 'start' }); // carries the message id, so it must come before any part
       connection = await connectAs(userId);
-      const text = userText(history), past = history.slice(0, -1);
-      const turn: Turn = { ...request, text, past, hindi: wantsHindi(text, past), writer, call: connection.call, isStopped: () => stop.signal.aborted };
+      const text = userText(history);
+      const past = history.slice(0, -1);
+      const turn: Turn = {
+        ...request,
+        text,
+        past,
+        hindi: wantsHindi(text, past),
+        writer,
+        call: connection.call,
+        isStopped: () => stop.signal.aborted,
+      };
       // Any message takes the old buttons away.
       show(turn, 'data-confirm', null);
       show(turn, 'data-ask', null);
 
       const allergyNote = await handleAllergies(turn);
       if (await handleWaitingPreview(turn, allergyNote !== '')) return;
-      if (!await mayUseModel(userId, request.address)) {
+      if (!(await mayUseModel(userId, request.address))) {
         say(turn, limitReached(turn.hindi));
         return showStatus(turn);
       }
@@ -103,8 +143,13 @@ function say({ writer }: Turn, text: string) {
   writer.write({ type: 'text-end', id });
 }
 /** Buttons go to the page only. After a reload they come from the database. */
-const show = ({ writer }: Turn, type: 'data-confirm' | 'data-ask', data: any) => writer.write({ type, data, transient: true });
-const readCart = ({ call }: Turn) => call('view_cart').then(cart => cart.code ? null : cart as any, () => null);
+const show = ({ writer }: Turn, type: 'data-confirm' | 'data-ask', data: any) =>
+  writer.write({ type, data, transient: true });
+const readCart = ({ call }: Turn) =>
+  call('view_cart').then(
+    cart => (cart.code ? null : (cart as any)),
+    () => null,
+  );
 async function showStatus(turn: Turn) {
   const [cart, order] = await Promise.all([readCart(turn), turn.call('track_order').catch(() => ({}))]);
   turn.writer.write({ type: 'data-status', data: statusLine(cart, order) });
@@ -118,21 +163,31 @@ async function handleAllergies(turn: Turn): Promise<string> {
   let { named, asking } = await allergyState(chatId);
 
   if (asking.length) {
-    const answer = allergyAnswer(text), others = named.filter(allergen => !asking.includes(allergen));
+    const answer = allergyAnswer(text);
+    const others = named.filter(allergen => !asking.includes(allergen));
     if (answer === 'yes') {
       const inCart = await avoid(turn, asking);
       await setAllergyState(chatId, others);
-      await takeWaiting(chatId);  // the preview may hold such a dish
-      say(turn, nowAvoiding(asking, inCart.map(dish => dish.name), hindi));
-      return `note: the user is allergic to ${asking.join(', ')}. This is saved and we already told them so; do not repeat it. `
-        + (inCart.length ? `Not allowed now, still in the cart: ${list(inCart)}. ` : '')
-        + 'Carry on with what they asked before, using dishes without it';
+      await takeWaiting(chatId); // the preview may hold such a dish
+      say(
+        turn,
+        nowAvoiding(
+          asking,
+          inCart.map(dish => dish.name),
+          hindi,
+        ),
+      );
+      return (
+        `note: the user is allergic to ${asking.join(', ')}. This is saved and we already told them so; do not repeat it. ` +
+        (inCart.length ? `Not allowed now, still in the cart: ${list(inCart)}. ` : '') +
+        'Carry on with what they asked before, using dishes without it'
+      );
     }
     if (answer === 'no') {
       await setAllergyState(chatId, others);
       return `note: the user is not allergic to ${asking.join(', ')}; carry on with their request`;
     }
-    await setAllergyState(chatId, named);  // they moved on; we ask again if such a dish comes up
+    await setAllergyState(chatId, named); // they moved on; we ask again if such a dish comes up
   }
 
   const mentions = await readAllergies(text);
@@ -140,12 +195,17 @@ async function handleAllergies(turn: Turn): Promise<string> {
   if (mentions.unknown) return UNKNOWN_ALLERGY;
   if (!mentions.avoid.length) return '';
   const inCart = await avoid(turn, mentions.avoid);
-  return `note: the user just said they avoid ${mentions.avoid.join(', ')}; this is already saved`
-    + (inCart.length ? `. In the cart but not allowed now: ${list(inCart)}. Remove it, tell the user, and offer another dish` : '');
+  return (
+    `note: the user just said they avoid ${mentions.avoid.join(', ')}; this is already saved` +
+    (inCart.length
+      ? `. In the cart but not allowed now: ${list(inCart)}. Remove it, tell the user, and offer another dish`
+      : '')
+  );
 }
 
-const UNKNOWN_ALLERGY = `note: if the user just named an allergy, our menus have no label for it. Our labels are only ${ALLERGENS.join(', ')}. `
-  + 'Say that you cannot check for it, and never call a dish free of it';
+const UNKNOWN_ALLERGY =
+  `note: if the user just named an allergy, our menus have no label for it. Our labels are only ${ALLERGENS.join(', ')}. ` +
+  'Say that you cannot check for it, and never call a dish free of it';
 
 type Dish = { dish_id: string; name: string };
 const list = (dishes: Dish[]) => dishes.map(dish => `${dish.name} (${dish.dish_id})`).join(', ');
@@ -158,7 +218,7 @@ async function avoid(turn: Turn, allergens: string[]): Promise<Dish[]> {
     turn.writer.write({ type: 'data-step', data: { tool: 'avoid_allergen', outcome: allergen } });
     for (const dish of result.cart_conflicts ?? []) inCart.set(dish.dish_id, dish);
   }
-  nudge(turn.userId);  // the page shows what is avoided
+  nudge(turn.userId); // the page shows what is avoided
   return [...inCart.values()];
 }
 
@@ -194,7 +254,9 @@ async function askModel(turn: Turn, tools: Parameters<ToolGuard['wrap']>[0], not
   const { main, backup } = turn.models ?? configuredModels();
   const cartBefore = await readCart(turn);
   const guard = new ToolGuard({
-    chatId, call, isStopped: turn.isStopped,
+    chatId,
+    call,
+    isStopped: turn.isStopped,
     onPreview: async () => show(turn, 'data-confirm', await waitingCard(chatId)),
     onCartChange: () => nudge(userId),
   });
@@ -209,19 +271,25 @@ async function askModel(turn: Turn, tools: Parameters<ToolGuard['wrap']>[0], not
       const failedCalls = steps.flatMap(step => step.content).filter(part => part.type === 'tool-error').length;
       return guard.badCalls + failedCalls >= 2 ? { model: backup } : undefined;
     },
-    maxRetries: 2, timeout: TIME, abortSignal: signal,
+    maxRetries: 2,
+    timeout: TIME,
+    abortSignal: signal,
     onError: ({ error }) => console.error('model:', String((error as any)?.message ?? error).slice(0, 300)),
   });
 
   const fromModel = toUIMessageStream({
-    stream: result.stream, sendStart: false, sendReasoning: false, messageMetadata: countSpending(), onError: troubleFrom,
+    stream: result.stream,
+    sendStart: false,
+    sendReasoning: false,
+    messageMetadata: countSpending(),
+    onError: troubleFrom,
   });
   const explain = async (why: Trouble) => {
     const cart = await readCart(turn);
     return modelTrouble(why, cart, JSON.stringify(cart) !== JSON.stringify(cartBefore), hindi);
   };
   for await (const chunk of guardReply(fromModel, { explain, isStopped: turn.isStopped })) {
-    if (chunk.type === 'finish') await closingLines(turn);  // ours go in before the end mark
+    if (chunk.type === 'finish') await closingLines(turn); // ours go in before the end mark
     writer.write(chunk as any);
   }
 }
@@ -241,14 +309,18 @@ async function contextFor(turn: Turn, cart: any, note: string) {
   const facts = await factsFor(turn.userId, cart, await turn.call('track_order'), shown);
   if (note) return `${facts}\n${note}`;
   const unclear = await shouldAsk(turn.text, {
-    inCart: cart?.items.length ?? 0, shown: shown.length, genieJustAsked: genieJustAsked(turn.past),
+    inCart: cart?.items.length ?? 0,
+    shown: shown.length,
+    genieJustAsked: genieJustAsked(turn.past),
   });
-  return unclear ? `${facts}\nhint: nothing in this message says what food is wanted; if they want food, ask one short question` : facts;
+  return unclear
+    ? `${facts}\nhint: nothing in this message says what food is wanted; if they want food, ask one short question`
+    : facts;
 }
 
 /** Cut at a user message, so that a tool call is never separated from its result. */
 function lastTurns(messages: GenieMessage[]) {
-  const starts = messages.flatMap((message, at) => message.role === 'user' ? [at] : []);
+  const starts = messages.flatMap((message, at) => (message.role === 'user' ? [at] : []));
   return starts.length > TURNS_SENT ? messages.slice(starts.at(-TURNS_SENT)) : messages;
 }
 
@@ -258,7 +330,11 @@ function closeOpenCalls(message: GenieMessage): GenieMessage {
     if (part.type !== 'dynamic-tool' || part.state.startsWith('output')) return part;
     const { type, toolName, toolCallId } = part;
     return {
-      type, toolName, toolCallId, input: part.input ?? {}, state: 'output-error' as const,
+      type,
+      toolName,
+      toolCallId,
+      input: part.input ?? {},
+      state: 'output-error' as const,
       errorText: 'The user stopped this reply. This step may or may not have finished. Check with view_cart.',
     };
   });

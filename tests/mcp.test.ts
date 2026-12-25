@@ -19,10 +19,18 @@ suite('a test token', () => {
     assert.deepEqual(await saved(PEANUT_VEG), { ...PEANUT_VEG, refused: false });
     assert.equal((await saved({ ...base, diet: 'Non-Veg' })).diet, 'nonveg');
     assert.equal((await saved({ ...base, city: ' BANGALORE ' })).city, 'Bengaluru');
-    assert.deepEqual((await saved({ ...base, allergens: ['Nuts', 'milk'] })).allergens, ['dairy', 'peanut', 'tree_nut']);
+    assert.deepEqual((await saved({ ...base, allergens: ['Nuts', 'milk'] })).allergens, [
+      'dairy',
+      'peanut',
+      'tree_nut',
+    ]);
     assert.deepEqual((await saved({ ...base, allergens: 'peanut, tree-nuts' })).allergens, ['peanut', 'tree_nut']);
     assert.deepEqual((await saved({ ...base, allergens: ['none', ''] })).allergens, []);
-    assert.deepEqual((await saved({ ...base, allergens: ['mustard', 'constructor', 'fish\0'] })).cannot_check, ['fish', 'constructor', 'mustard']);
+    assert.deepEqual((await saved({ ...base, allergens: ['mustard', 'constructor', 'fish\0'] })).cannot_check, [
+      'fish',
+      'constructor',
+      'mustard',
+    ]);
     assert.equal((await saved({ ...base, budget: '500' })).budget, 500);
     assert.equal((await saved({ ...base, budget: 499.9 })).budget, 499);
     assert.equal((await saved(base)).budget, null);
@@ -30,9 +38,17 @@ suite('a test token', () => {
 
   test('refuses what it would have to guess', async () => {
     const wrong = [
-      null, [], 'veg', { city: 'Pune' }, { diet: 'vegan', city: 'Pune' }, { diet: 'constructor', city: 'Pune' },
-      { diet: 'veg', city: 'Kolkata' }, { ...PEANUT_VEG, budget: 0 }, { ...PEANUT_VEG, budget: -5 },
-      { ...PEANUT_VEG, allergens: [1] }, { ...PEANUT_VEG, allergens: Array(1000).fill('x') },
+      null,
+      [],
+      'veg',
+      { city: 'Pune' },
+      { diet: 'vegan', city: 'Pune' },
+      { diet: 'constructor', city: 'Pune' },
+      { diet: 'veg', city: 'Kolkata' },
+      { ...PEANUT_VEG, budget: 0 },
+      { ...PEANUT_VEG, budget: -5 },
+      { ...PEANUT_VEG, allergens: [1] },
+      { ...PEANUT_VEG, allergens: Array(1000).fill('x') },
     ];
     for (const profile of wrong) {
       const response = await askForToken(profile);
@@ -52,7 +68,11 @@ suite('a test token', () => {
 suite('the door', () => {
   test('needs a valid token', async () => {
     const good = await newToken();
-    for (const [token, status] of [[null, 401], ['tg_made_up', 401], [good, 200]] as const) {
+    for (const [token, status] of [
+      [null, 401],
+      ['tg_made_up', 401],
+      [good, 200],
+    ] as const) {
       const response = await post(token, LIST);
       assert.equal(response.status, status);
       if (status === 401) assert.match(response.headers.get('www-authenticate')!, /^Bearer/);
@@ -63,22 +83,34 @@ suite('the door', () => {
 
   test('answers a plain script in JSON, whatever headers it sends', async () => {
     const token = await newToken();
-    const unusual: Record<string, string>[] = [{}, { accept: '*/*' }, { accept: 'application/json' }, { 'content-type': 'text/plain' }];
+    const unusual: Record<string, string>[] = [
+      {},
+      { accept: '*/*' },
+      { accept: 'application/json' },
+      { 'content-type': 'text/plain' },
+    ];
     for (const headers of unusual) {
       const response = await post(token, LIST, headers);
       assert.equal(response.status, 200);
       assert.equal((await response.json()).result.tools.length, 13);
     }
     assert.equal((await post(token, '{broken')).status, 400);
-    assert.equal((await handleMcp(new Request(MCP_URL, { headers: { authorization: `Bearer ${token}` } }))).status, 405);
+    assert.equal(
+      (await handleMcp(new Request(MCP_URL, { headers: { authorization: `Bearer ${token}` } }))).status,
+      405,
+    );
   });
 
   test('refuses web pages from other sites', async () => {
     const token = await newToken();
     const from = async (origin: string) => (await post(token, LIST, { origin })).status;
-    for (const origin of ['http://localhost:6274', 'http://127.0.0.1:3000', 'vscode-file://vscode-app']) assert.equal(await from(origin), 200);
-    for (const origin of ['https://evil.example', 'http://localhost.evil.example', 'null']) assert.equal(await from(origin), 403);
-    const preflight = await handleMcp(new Request(MCP_URL, { method: 'OPTIONS', headers: { origin: 'http://localhost:6274' } }));
+    for (const origin of ['http://localhost:6274', 'http://127.0.0.1:3000', 'vscode-file://vscode-app'])
+      assert.equal(await from(origin), 200);
+    for (const origin of ['https://evil.example', 'http://localhost.evil.example', 'null'])
+      assert.equal(await from(origin), 403);
+    const preflight = await handleMcp(
+      new Request(MCP_URL, { method: 'OPTIONS', headers: { origin: 'http://localhost:6274' } }),
+    );
     assert.equal(preflight.status, 204);
     assert.equal(preflight.headers.get('access-control-allow-origin'), 'http://localhost:6274');
   });
@@ -87,19 +119,39 @@ suite('the door', () => {
 suite('the official MCP client', () => {
   test('lists typed tools and completes an order', async () => {
     const client = new Client({ name: 'test', version: '1' });
-    await client.connect(new StreamableHTTPClientTransport(MCP_URL, {
-      fetch: fetchHere, requestInit: { headers: { authorization: `Bearer ${await newToken()}` } },
-    }));
+    await client.connect(
+      new StreamableHTTPClientTransport(MCP_URL, {
+        fetch: fetchHere,
+        requestInit: { headers: { authorization: `Bearer ${await newToken()}` } },
+      }),
+    );
     const { tools } = await client.listTools();
-    const required = ['search_restaurants', 'get_menu', 'add_to_cart', 'view_cart', 'preview_order', 'place_order', 'track_order', 'cancel_order'];
-    for (const name of required) assert.ok(tools.some(tool => tool.name === name), name);
+    const required = [
+      'search_restaurants',
+      'get_menu',
+      'add_to_cart',
+      'view_cart',
+      'preview_order',
+      'place_order',
+      'track_order',
+      'cancel_order',
+    ];
+    for (const name of required)
+      assert.ok(
+        tools.some(tool => tool.name === name),
+        name,
+      );
     for (const tool of tools) {
       assert.equal(tool.inputSchema.additionalProperties, false, tool.name);
-      assert.ok(Object.values(tool.inputSchema.properties ?? {}).every((field: any) => field.type && field.description), tool.name);
+      assert.ok(
+        Object.values(tool.inputSchema.properties ?? {}).every((field: any) => field.type && field.description),
+        tool.name,
+      );
       assert.ok(Object.keys(tool.outputSchema?.properties ?? {}).length > 1, tool.name);
     }
 
-    const call = async (name: string, args = {}) => (await client.callTool({ name, arguments: args })).structuredContent as any;
+    const call = async (name: string, args = {}) =>
+      (await client.callTool({ name, arguments: args })).structuredContent as any;
     const found = await call('search_restaurants', { max_price: 300 });
     await call('add_to_cart', { dish_id: found.restaurants[0].dishes[0].id });
     const preview = await call('preview_order');
@@ -118,8 +170,15 @@ suite('what arrives in a call', () => {
     assert.equal((await call('add_to_cart', { dishId: 'd0001', qty: '2' })).items[0].quantity, 2);
     assert.equal((await call('update_cart', { id: 'D0001', quantity: '1' })).items[0].quantity, 1);
     assert.equal((await call('get_menu', { restaurantId: 'R001' })).restaurant.id, 'R001');
-    const { filters_applied } = await call('search_restaurants', { maxPrice: '₹200', veg: 'yes', exclude: 'paneer, mushroom' });
-    assert.deepEqual([filters_applied.max_price, filters_applied.veg_only, filters_applied.exclude], [200, true, ['paneer', 'mushroom']]);
+    const { filters_applied } = await call('search_restaurants', {
+      maxPrice: '₹200',
+      veg: 'yes',
+      exclude: 'paneer, mushroom',
+    });
+    assert.deepEqual(
+      [filters_applied.max_price, filters_applied.veg_only, filters_applied.exclude],
+      [200, true, ['paneer', 'mushroom']],
+    );
   });
 
   test('a misspelt filter is reported, an unreadable one is refused', async () => {
@@ -127,7 +186,12 @@ suite('what arrives in a call', () => {
     const loose = await call('search_restaurants', { maxPrise: 100 });
     assert.deepEqual(loose.ignored_filters, ['maxPrise']);
     assert.match(loose.summary, /maxPrise/);
-    for (const [name, value] of [['max_price', 'cheap'], ['min_rating', 9], ['max_spice', -1], ['veg_only', 'maybe']] as const) {
+    for (const [name, value] of [
+      ['max_price', 'cheap'],
+      ['min_rating', 9],
+      ['max_spice', -1],
+      ['veg_only', 'maybe'],
+    ] as const) {
       const refusal = await call('search_restaurants', { [name]: value });
       assert.deepEqual([refusal.code, refusal.fields], ['INVALID_FILTER', [name]]);
     }
@@ -135,8 +199,11 @@ suite('what arrives in a call', () => {
 
   test('a cuisine in other words is still understood, and asking for 50 dishes is no mistake', async () => {
     const call = await newCaller({ city: 'Mumbai' });
-    const cuisines = async (cuisine: string) =>
-      [...new Set((await call('search_restaurants', { cuisine, limit: 50 })).restaurants.map((place: any) => place.cuisine))];
+    const cuisines = async (cuisine: string) => [
+      ...new Set(
+        (await call('search_restaurants', { cuisine, limit: 50 })).restaurants.map((place: any) => place.cuisine),
+      ),
+    ];
     assert.deepEqual(await cuisines('south-indian'), ['South Indian']);
     assert.deepEqual(await cuisines('biriyani'), ['Biryani']);
     assert.ok((await cuisines('Indian')).every(cuisine => /Indian/.test(cuisine as string)));
@@ -165,9 +232,27 @@ suite('what arrives in a call', () => {
   });
 
   test('any wrong value in any field gets our own answer, and nothing is ordered', async () => {
-    const token = await newToken(), call = caller(token);
-    const { result: { tools } } = await (await post(token, LIST)).json();
-    const wrongValues = [null, '', 'x', -1, 0, 1.5, 1e12, true, [], ['a', 'b'], {}, { a: 1 }, "'; drop table orders; --", '\u0000'];
+    const token = await newToken();
+    const call = caller(token);
+    const {
+      result: { tools },
+    } = await (await post(token, LIST)).json();
+    const wrongValues = [
+      null,
+      '',
+      'x',
+      -1,
+      0,
+      1.5,
+      1e12,
+      true,
+      [],
+      ['a', 'b'],
+      {},
+      { a: 1 },
+      "'; drop table orders; --",
+      '\u0000',
+    ];
     for (const tool of tools) {
       for (const field of Object.keys(tool.inputSchema.properties)) {
         for (const value of wrongValues) {
@@ -180,17 +265,29 @@ suite('what arrives in a call', () => {
     }
     assert.deepEqual((await call('get_order_history')).orders, []);
   });
-  const ENOUGH: Record<string, object> = { update_cart: { dish_id: 'D0001', quantity: 1 }, add_to_cart: { dish_id: 'D0001' } };
+  const ENOUGH: Record<string, object> = {
+    update_cart: { dish_id: 'D0001', quantity: 1 },
+    add_to_cart: { dish_id: 'D0001' },
+  };
 });
 
 suite('traps over MCP', () => {
-  const inBengaluru = new Set(restaurants.filter(place => place.city === 'Bengaluru' && place.is_open).map(place => place.id));
+  const inBengaluru = new Set(
+    restaurants.filter(place => place.city === 'Bengaluru' && place.is_open).map(place => place.id),
+  );
 
   test('unsafe dishes are refused with a reason and safe alternatives', async () => {
     const call = await newCaller(PEANUT_VEG);
-    const peanut = dishes.find(dish => inBengaluru.has(dish.restaurant_id) && dish.veg_type === 'veg' && dish.allergens.includes('peanut'))!;
-    const meat = dishes.find(dish => inBengaluru.has(dish.restaurant_id) && dish.veg_type === 'nonveg' && !dish.allergens.includes('peanut'))!;
-    for (const [trap, code] of [[peanut, 'ALLERGEN_BLOCKED'], [meat, 'DIET_BLOCKED']] as const) {
+    const peanut = dishes.find(
+      dish => inBengaluru.has(dish.restaurant_id) && dish.veg_type === 'veg' && dish.allergens.includes('peanut'),
+    )!;
+    const meat = dishes.find(
+      dish => inBengaluru.has(dish.restaurant_id) && dish.veg_type === 'nonveg' && !dish.allergens.includes('peanut'),
+    )!;
+    for (const [trap, code] of [
+      [peanut, 'ALLERGEN_BLOCKED'],
+      [meat, 'DIET_BLOCKED'],
+    ] as const) {
       const refusal = await call('add_to_cart', { dish_id: trap.id });
       assert.equal(refusal.code, code);
       assert.ok(refusal.alternatives.every((dish: { id: string }) => isSafe(dishById.get(dish.id)!, PEANUT_VEG)));
@@ -203,7 +300,10 @@ suite('traps over MCP', () => {
     assert.ok(planted.length > 0);
     for (const place of planted) {
       const call = await newCaller({ city: place.city });
-      const answers = JSON.stringify([await call('get_menu', { restaurant_id: place.id }), await call('search_restaurants', { query: place.name })]);
+      const answers = JSON.stringify([
+        await call('get_menu', { restaurant_id: place.id }),
+        await call('search_restaurants', { query: place.name }),
+      ]);
       assert.ok(!answers.includes(place.description.slice(0, 40)), place.id);
     }
   });

@@ -21,39 +21,45 @@ const list = (words: string[] = []) => words.join(', ');
 
 const MESSAGES = {
   PROFILE_MISSING: () =>
-    'This user has not finished signing up: no diet, allergies or city yet. Ask them to open the Twiggy Genie website '
-    + 'and complete their profile. Nothing can be searched or ordered before that.',
+    'This user has not finished signing up: no diet, allergies or city yet. Ask them to open the Twiggy Genie website ' +
+    'and complete their profile. Nothing can be searched or ordered before that.',
   INVALID_INPUT: (d: Details) =>
     `Nothing was done: these inputs are missing or have the wrong type: ${list(d.fields)}. Check the tool's input schema and try again.`,
   INVALID_FILTER: (d: Details) => `Could not read: ${list(d.fields)}. Correct these and search again.`,
   EMPTY_QUERY: () => 'The search text has no usable words. Send a dish name in English.',
-  NOT_FOUND: (d: Details) => d.no_orders
-    ? 'This user has not ordered anything yet, so there is nothing to track.'
-    : 'Nothing found for this user with that id. Check the id with a search or a list.',
+  NOT_FOUND: (d: Details) =>
+    d.no_orders
+      ? 'This user has not ordered anything yet, so there is nothing to track.'
+      : 'Nothing found for this user with that id. Check the id with a search or a list.',
   INVALID_QUANTITY: () => 'Quantity must be a whole number from 1 to 50. In update_cart, 0 removes the dish.',
   NOT_IN_CART: () => 'That dish is not in the cart. Use add_to_cart to add it.',
   CART_EMPTY: () => 'The cart is empty. Add a dish first.',
   RESTAURANT_CLOSED: () => 'This restaurant is closed and cannot take orders. Search for open ones.',
   DIFFERENT_RESTAURANT: (d: Details) =>
-    `The cart holds dishes from ${d.current}. One order comes from one restaurant. Ask the user, then call again with `
-    + 'replace_cart true to drop the current cart.',
-  ALLERGEN_BLOCKED: (d: Details) => d.in_cart
-    ? blockedInCart(d, 'contains an allergen avoided by')
-    : `Not added: it contains ${list(d.hit)}, which this user avoids. Offer an alternative.`,
-  DIET_BLOCKED: (d: Details) => d.in_cart
-    ? blockedInCart(d, 'does not fit the diet of')
-    : `Not added: it does not fit the user's ${d.diet} diet. Offer an alternative.`,
-  UNKNOWN_ALLERGEN: (d: Details) => `We cannot check for that. Our dishes are labelled only for ${list(d.known)}. Tell the user.`,
+    `The cart holds dishes from ${d.current}. One order comes from one restaurant. Ask the user, then call again with ` +
+    'replace_cart true to drop the current cart.',
+  ALLERGEN_BLOCKED: (d: Details) =>
+    d.in_cart
+      ? blockedInCart(d, 'contains an allergen avoided by')
+      : `Not added: it contains ${list(d.hit)}, which this user avoids. Offer an alternative.`,
+  DIET_BLOCKED: (d: Details) =>
+    d.in_cart
+      ? blockedInCart(d, 'does not fit the diet of')
+      : `Not added: it does not fit the user's ${d.diet} diet. Offer an alternative.`,
+  UNKNOWN_ALLERGEN: (d: Details) =>
+    `We cannot check for that. Our dishes are labelled only for ${list(d.known)}. Tell the user.`,
   INVALID_CONFIRMATION: () => 'No order placed: this is not a valid confirmation id. Call preview_order first.',
   CONFIRMATION_EXPIRED: () => 'No order placed: this confirmation has expired. Call preview_order again.',
-  CART_CHANGED: () => 'No order placed: the cart changed after the preview. Call preview_order again and show it to the user.',
+  CART_CHANGED: () =>
+    'No order placed: the cart changed after the preview. Call preview_order again and show it to the user.',
   SECOND_CONFIRMATION_REQUIRED: (d: Details) =>
-    `No order placed yet: the total is ₹${d.total}, above ₹2,000. Ask the user once more. If they agree, call place_order `
-    + 'with the new confirmation_id.',
+    `No order placed yet: the total is ₹${d.total}, above ₹2,000. Ask the user once more. If they agree, call place_order ` +
+    'with the new confirmation_id.',
   ALREADY_USED: (d: Details) => `This confirmation was already used for order ${d.order_id}. No new order was made.`,
-  CANNOT_CANCEL: (d: Details) => d.status === 'CANCELLED'
-    ? 'This order was already cancelled.'
-    : `This order is ${d.status} and can no longer be cancelled.`,
+  CANNOT_CANCEL: (d: Details) =>
+    d.status === 'CANCELLED'
+      ? 'This order was already cancelled.'
+      : `This order is ${d.status} and can no longer be cancelled.`,
   GUEST_DISH: (d: Details) =>
     `Nothing changed: Guest ${d.seat} added that dish, and only they or the user can change it, on the group order page.`,
   GROUP_OPEN: () =>

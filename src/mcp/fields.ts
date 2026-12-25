@@ -12,9 +12,9 @@ export type Field<T, Required extends boolean = boolean> = {
 };
 export type Fields = Record<string, Field<any>>;
 type ValueOf<F> = F extends Field<infer T> ? T : never;
-export type Args<F extends Fields> =
-  { [K in keyof F as F[K]['required'] extends true ? K : never]: ValueOf<F[K]> }
-  & { [K in keyof F as F[K]['required'] extends true ? never : K]?: ValueOf<F[K]> };
+type Args<F extends Fields> = { [K in keyof F as F[K]['required'] extends true ? K : never]: ValueOf<F[K]> } & {
+  [K in keyof F as F[K]['required'] extends true ? never : K]?: ValueOf<F[K]>;
+};
 
 /** What a tool receives. Problems are reported here so that our own refusal answers them, not the library's plain text. */
 export type Reading<F extends Fields> = { args: Args<F>; unreadable: string[]; unknown: string[] };
@@ -22,7 +22,9 @@ export type Reading<F extends Fields> = { args: Args<F>; unreadable: string[]; u
 // ---------- The kinds of field
 
 export const text = (description: string, also: string[] = []): Field<string, false> => ({
-  schema: { type: 'string', description }, also, required: false,
+  schema: { type: 'string', description },
+  also,
+  required: false,
   read: value => {
     const one = Array.isArray(value) && value.length === 1 ? value[0] : value;
     return typeof one === 'string' || typeof one === 'number' ? clean(String(one)) : undefined;
@@ -39,25 +41,39 @@ export const catalogueId = (description: string, also: string[]): Field<string, 
   return { ...field, read: value => field.read(value)?.toUpperCase() };
 };
 
-export const number = (description: string, also: string[] = [], range: { min?: number; max?: number } = {}): Field<number, false> => ({
+export const number = (
+  description: string,
+  also: string[] = [],
+  range: { min?: number; max?: number } = {},
+): Field<number, false> => ({
   schema: {
-    type: 'number', description,
-    ...(range.min !== undefined && { minimum: range.min }), ...(range.max !== undefined && { maximum: range.max }),
+    type: 'number',
+    description,
+    ...(range.min !== undefined && { minimum: range.min }),
+    ...(range.max !== undefined && { maximum: range.max }),
   },
-  also, required: false,
+  also,
+  required: false,
   read: value => {
     const parsed = toNumber(value);
-    return Number.isNaN(parsed) || parsed < (range.min ?? -Infinity) || parsed > (range.max ?? Infinity) ? undefined : parsed;
+    return Number.isNaN(parsed) || parsed < (range.min ?? -Infinity) || parsed > (range.max ?? Infinity)
+      ? undefined
+      : parsed;
   },
 });
 
 /** Never "unreadable": NaN goes through, and the cart answers with INVALID_QUANTITY, which says what is allowed. */
 export const quantity = (description: string): Field<number, false> => ({
-  schema: { type: 'integer', description }, also: ['qty'], required: false, read: toNumber,
+  schema: { type: 'integer', description },
+  also: ['qty'],
+  required: false,
+  read: toNumber,
 });
 
 export const yesNo = (description: string, also: string[] = []): Field<boolean, false> => ({
-  schema: { type: 'boolean', description }, also, required: false,
+  schema: { type: 'boolean', description },
+  also,
+  required: false,
   read: value => {
     const word = String(value).trim().toLowerCase();
     if (['true', 'yes', '1', 'veg'].includes(word)) return true;
@@ -67,7 +83,9 @@ export const yesNo = (description: string, also: string[] = []): Field<boolean, 
 
 /** A list of words. "paneer, mushroom" is read as two. */
 export const words = (description: string, also: string[] = []): Field<string[], false> => ({
-  schema: { type: 'array', items: { type: 'string' }, description }, also, required: false,
+  schema: { type: 'array', items: { type: 'string' }, description },
+  also,
+  required: false,
   read: value => {
     const list = typeof value === 'string' ? value.split(',') : value;
     if (!Array.isArray(list) || list.some(word => typeof word !== 'string')) return undefined;
@@ -78,7 +96,12 @@ export const words = (description: string, also: string[] = []): Field<string[],
 export const required = <T>(field: Field<T>): Field<T, true> => ({ ...field, required: true });
 
 function toNumber(value: unknown) {
-  const plain = typeof value === 'string' ? value.replace(/^\s*(₹|rs\.?)\s*/i, '').trim() : Array.isArray(value) ? value.join() : value;
+  const plain =
+    typeof value === 'string'
+      ? value.replace(/^\s*(₹|rs\.?)\s*/i, '').trim()
+      : Array.isArray(value)
+        ? value.join()
+        : value;
   return typeof plain === 'number' || (typeof plain === 'string' && plain !== '') ? Number(plain) : NaN;
 }
 
@@ -86,17 +109,19 @@ function toNumber(value: unknown) {
 
 const isMissing = (value: unknown) => value === undefined || value === null || value === '';
 
-export function readArguments<F extends Fields>(fields: F, sent: unknown): Reading<F> {
+function readArguments<F extends Fields>(fields: F, sent: unknown): Reading<F> {
   if (sent !== undefined && (typeof sent !== 'object' || sent === null || Array.isArray(sent))) {
     return { args: {} as Args<F>, unreadable: ['arguments'], unknown: [] };
   }
   const given = Object.entries(sent ?? {}).filter(([, value]) => !isMissing(value));
-  const args: Record<string, unknown> = {}, unreadable: string[] = [], used = new Set<string>();
+  const args: Record<string, unknown> = {};
+  const unreadable: string[] = [];
+  const used = new Set<string>();
 
   for (const [name, field] of Object.entries(fields)) {
     const matches = given.filter(([key]) => key === name || field.also.includes(key));
     matches.forEach(([key]) => used.add(key));
-    const [, value] = matches.find(([key]) => key === name) ?? matches[0] ?? [];  // the official name wins
+    const [, value] = matches.find(([key]) => key === name) ?? matches[0] ?? []; // the official name wins
     if (value === undefined) {
       if (field.required) unreadable.push(name);
       continue;
@@ -118,7 +143,8 @@ export function inputSchema<F extends Fields>(fields: F): StandardSchemaWithJSON
   };
   return {
     '~standard': {
-      version: 1, vendor: 'twiggy',
+      version: 1,
+      vendor: 'twiggy',
       validate: sent => ({ value: readArguments(fields, sent) }),
       jsonSchema: { input: () => published, output: () => published },
     },

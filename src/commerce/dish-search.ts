@@ -24,9 +24,20 @@ export type Criteria = {
 };
 
 export type FoundDish = {
-  id: string; name: string; price: number; spice_level: number; veg_type: string; allergens: string[]; rating: number;
-  eta_minutes: number; exact: boolean; over_budget: boolean;
-  restaurant_id: string; restaurant: string; cuisine: string; restaurant_rating: number;
+  id: string;
+  name: string;
+  price: number;
+  spice_level: number;
+  veg_type: string;
+  allergens: string[];
+  rating: number;
+  eta_minutes: number;
+  exact: boolean;
+  over_budget: boolean;
+  restaurant_id: string;
+  restaurant: string;
+  cuisine: string;
+  restaurant_rating: number;
 };
 export type Counts = { matches: number; over_budget: number; allergen: number; diet: number; closed: number };
 

@@ -20,7 +20,7 @@ export async function connectAs(userId: string) {
     const call: CallTool = async (name, args = {}) => readResult(await client.callTool({ name, arguments: args }));
     const close = async () => {
       await client.close().catch(() => {});
-      await deleteToken(token).catch(() => {});  // it expires in five minutes anyway
+      await deleteToken(token).catch(() => {}); // it expires in five minutes anyway
     };
     return { call, tools: () => client.tools(), close };
   } catch (error) {
@@ -29,4 +29,5 @@ export async function connectAs(userId: string) {
   }
 }
 
-export const readResult = (result: any): Record<string, any> => result.structuredContent ?? JSON.parse(result.content[0].text);
+export const readResult = (result: any): Record<string, any> =>
+  result.structuredContent ?? JSON.parse(result.content[0].text);
