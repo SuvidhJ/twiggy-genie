@@ -3,7 +3,8 @@ import './helpers/database.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-const { allergyWithoutLabel, foodsNotSold, saysNoTo } = await import('../src/genie/gaps.ts');
+const { allergyWithoutLabel, cannotLeaveOut, foodsNotSold, saysItCannot, saysNoTo } =
+  await import('../src/genie/gaps.ts');
 const { onlyAsksToSee } = await import('../src/genie/follow-through.ts');
 
 test('foods that are on no menu', async () => {
@@ -38,6 +39,15 @@ test('an allergy without a label', () => {
 test('only a "no" about the food itself counts', () => {
   assert.ok(saysNoTo('There is no cake here. Try a brownie.', 'cake'));
   assert.ok(!saysNoTo('A brownie, with no peanut listed. Like cake!', 'cake'));
+  assert.ok(!saysItCannot('A dosa with no onions.', 'onions'));
+  assert.ok(!saysItCannot('Idli, no sesame listed.', 'sesame'));
+  for (const text of ["I can't leave out the onions.", 'Onion cannot be left out.', 'We have no label for onion.'])
+    assert.ok(saysItCannot(text, 'onions'), text);
+});
+
+test('what cannot be left out', async () => {
+  assert.deepEqual(await cannotLeaveOut('masala dosa with extra chutney and no onions'), ['onions']);
+  assert.deepEqual(await cannotLeaveOut('masala dosa'), []);
 });
 
 test('asking to see is not asking to order', () => {
@@ -46,6 +56,7 @@ test('asking to see is not asking to order', () => {
     'show me dosas',
     'what desserts are there?',
     'menu dikhao',
+    'any good desserts here?',
   ])
     assert.ok(onlyAsksToSee(text), text);
   for (const text of [

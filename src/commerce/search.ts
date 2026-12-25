@@ -61,8 +61,8 @@ export async function searchRestaurants(userId: string, input: SearchInput) {
   };
 
   const found = await searchDishes(criteria);
-  // Text was given, but no word of it is on any menu ("pizza"): nothing matches, whatever the filters found.
-  const nothingWeSell = !terms.length && unknown.length > 0;
+  // Text was given, but it names no food that we have ("pizza"): nothing matches, whatever the filters found.
+  const nothingWeSell = !terms.length && !understood.cuisine && unknown.length > 0;
   const counts = nothingWeSell ? NO_MATCHES : found.counts;
   const matching = nothingWeSell ? [] : found.dishes.filter(dish => dish.exact);
   const similar = nothingWeSell ? (understoodSomething ? found.dishes : []) : found.dishes.filter(dish => !dish.exact);

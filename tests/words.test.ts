@@ -23,6 +23,9 @@ test('a plain yes or no', () => {
   for (const text of ['yes but make it two', 'haan do', 'ha ha', 'yes?', 'ok thanks', 'yeah right', 'no make it yes']) {
     assert.equal(yesOrNo(text), 'other', text);
   }
+  for (const text of ['दो कर दो', 'दो मंगवा दो', 'हाँ दो', 'तीन कर दो', 'do kar do'])
+    assert.notEqual(yesOrNo(text), 'yes', `${text}: a number, so not a plain yes`);
+  for (const text of ['कर दो', 'हाँ कर दो', 'ऑर्डर कर दो', 'मंगवा दो']) assert.equal(yesOrNo(text), 'yes', text);
   assert.equal(yesOrNo('👍🏽'), 'yes');
 });
 
@@ -52,6 +55,9 @@ test("allergens in the user's own words", async () => {
     unknown: false,
   });
   assert.deepEqual(await readAllergies('seafood please'), { avoid: [], ask: [], unknown: false });
+  for (const text of ['paneer momos', 'a main dish that has paneer in it', 'egg toast'])
+    assert.deepEqual((await readAllergies(text)).ask, [], text);
+  assert.deepEqual((await readAllergies('my brother has egg issues')).ask, ['egg']);
   assert.equal((await readAllergies('I am allergic to sesame')).unknown, true);
   assert.equal((await readAllergies('paneer biryani for two')).unknown, false);
 });

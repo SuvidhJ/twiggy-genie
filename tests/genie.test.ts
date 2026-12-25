@@ -103,6 +103,53 @@ suite('ordering', () => {
     assert.equal(await orders(chat), 0);
   });
 
+  test('"दो कर दो" is two portions, never a yes', async () => {
+    const chat = await newChat();
+    await chat.say('एक डोसा', [add('D0001'), preview], 'यह रहा।');
+    const two = await chat.say('दो कर दो');
+    assert.equal(two.confirm!.total, 686);
+    assert.equal(await orders(chat), 0);
+  });
+
+  test('a model that says the order is placed brings the real order to say yes to', async () => {
+    const chat = await newChat();
+    await chat.say('dosa', [add('D0001'), preview], 'Here it is.');
+    chat.backup.script.push([{ tool: 'leave_it' }]);
+    await chat.say('let me think about it', 'Sure.');
+    const reply = await chat.say('fine then, book it', 'Your dosa is now placed. It arrives in 40 minutes. Enjoy!');
+    assert.match(reply.text, /^Nothing is ordered yet\./);
+    assert.doesNotMatch(reply.text, /arrives|Enjoy/);
+    assert.equal(reply.confirm!.total, 343);
+    assert.equal(await orders(chat), 0);
+
+    const failed = await newChat();
+    await failed.say('dosa', [add('D0001'), preview], 'Here it is.');
+    failed.backup.script.push('no call');
+    const none = await failed.say('yes but make it two', 'Your order for two is placed.');
+    assert.equal(none.confirm, null, 'one portion must not come back when two were asked for');
+  });
+
+  test('the order is named when the model names another dish', async () => {
+    const chat = await newChat();
+    const wrong = await chat.say('something sweet', [add('D0001'), preview], 'I added Rasmalai.');
+    assert.match(wrong.text, /This order is 1 × Mysore Masala Dosa[^,]*, ₹343/);
+    const other = await newChat();
+    const right = await other.say('a dosa', [add('D0001'), preview], 'I added the Mysore Masala Dosa.');
+    assert.match(right.text, /This order is ₹343/);
+  });
+
+  test('"no onions" is never passed over', async () => {
+    const chat = await newChat();
+    const reply = await chat.say('masala dosa, no onions', [add('D0001'), preview], 'A dosa with no onions.');
+    assert.match(reply.text, /cannot promise it without onions/);
+  });
+
+  test('"not available" is never said about food that is there', async () => {
+    const chat = await newChat();
+    const reply = await chat.say("it's fine", [add('D0001'), preview], 'Here it is.');
+    assert.doesNotMatch(reply.text, /not available/);
+  });
+
   test('a food that no menu has is named, whatever the model says', async () => {
     const chat = await newChat();
     const search = { tool: 'search_restaurants', input: { query: 'chicken burger' } };

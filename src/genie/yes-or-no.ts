@@ -81,8 +81,8 @@ const NO_PHRASE = new Set([
 
 /** Politeness that changes nothing. */
 const FILLERS = words('abhi bhai bro genie now please pls plz thank thanks yaar you');
-/** Hindi "do" means "two" as well as "give". After these words it means "give" or "do". */
-const BEFORE_DO = words('kar mangwa manga de lets rehne');
+/** Hindi "do" (दो) means "two" as well as "give". After these words it means "give" or "do". */
+const BEFORE_DO = words('kar mangwa manga de lets rehne कर मंगवा दे रहने');
 
 export function yesOrNo(message: string): 'yes' | 'no' | 'other' {
   if (/^\s*(?:👍\p{Emoji_Modifier}?\s*)+$/u.test(message)) return 'yes';
@@ -95,7 +95,8 @@ export function yesOrNo(message: string): 'yes' | 'no' | 'other' {
       .match(/[\p{L}\p{M}\p{N}_]+/gu) ?? [];
   if (!said.length || said.length > 7) return 'other';
   const maybeTwo = said.some(
-    (word, i) => word === 'do' && !['it', 'not'].includes(said[i + 1] ?? '') && !BEFORE_DO.has(said[i - 1] ?? ''),
+    (word, i) =>
+      ['do', 'दो'].includes(word) && !['it', 'not'].includes(said[i + 1] ?? '') && !BEFORE_DO.has(said[i - 1] ?? ''),
   );
   if (maybeTwo) return 'other';
 

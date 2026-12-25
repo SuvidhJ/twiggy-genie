@@ -19,7 +19,7 @@ const LOOKING =
   /\?|\b(?:show|list|options?|choices|compare|menu|what|which|how|dikha\w*|batao|kya|kaun\w*)\b|दिखा|बता|क्या|कौन/i;
 /** A request to see the choices, as opposed to a question about a dish they want ("can you get me a dosa?"). */
 const TO_SEE =
-  /\b(?:show|list|options?|choices|compare|menu|dikha\w*|batao|kaun\w*)\b|(?:^|\b(?:tell me|know|see|say|and)) (?:which|what)\b|^(?:which|what)\b|दिखा|बता|कौन/i;
+  /\b(?:show|list|options?|choices|compare|menu|dikha\w*|batao|kaun\w*)\b|(?:^|\b(?:tell me|know|see|say|and)) (?:which|what)\b|^(?:which|what)\b|^(?:any|got any|(?:do|have) you|are there|is there)\b.*\?|दिखा|बता|कौन/i;
 const TO_ORDER = /\b(?:order|add|get|send|buy|bring|deliver|swap|replace|mangwa\w*|bhej\w*|chahiye)\b|मंगवा|भेज|चाहिए/i;
 export const onlyAsksToSee = (message: string) => TO_SEE.test(message) && !TO_ORDER.test(message);
 const IS_LIST = /^\s*(?:[-*•]|\d[.)])\s/m;

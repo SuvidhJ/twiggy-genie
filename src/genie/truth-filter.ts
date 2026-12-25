@@ -7,7 +7,8 @@ const PRICE = /(?:₹|\brs\.?)\s?(\d[\d,]*)|(\d[\d,]*)\s?(?:rupees|rs\b|रु�
 const DIFFERENCE = /₹\s?(\d[\d,]*)\s(?:cheaper|less|more|extra|over|above|सस्ता|ज़्यादा|कम)/gi;
 const CLAIMS_AN_ORDER = new RegExp(
   [
-    '\\border\\b[^.!?]*\\b(?:is|has been|was|will be|being)\\b[^.!?]*\\b(?:placed|confirmed|sent|on its way)',
+    '\\b(?:is|are|was|were|been|being|be)(?: now| all)? (?:placed|confirmed|on (?:its|the) way)\\b',
+    '\\border\\b[^.!?]*\\b(?:is|has been|was|will be)\\b[^.!?]*\\b(?:placed|confirmed|sent)\\b',
     "\\bI(?:['’]ve| have|['’]ll| will) (?:now )?(?:(?:placed?|confirm(?:ed)?)\\b|(?:sent|send|submit(?:ted)?) (?:it|the|your) ?(?:over|order|to the)?\\b)",
     '\\b(?:placing|confirming|sending|submitting|processing)\\b[^.!?]*\\b(?:order|it)\\b',
     '\\border (?:placed|confirmed|sent)|enjoy your|ऑर्डर (?:हो गया|कन्फर्म|कर रह|भेज)',
@@ -77,11 +78,12 @@ type Options = {
   prices: KnownPrices;
   /** An order is really on its way, so the model may speak of it. */
   hasOrder: boolean;
-  /** Said when nothing true is left. */
+  /** Said when nothing true is left, and always after a false order. */
   instead: (why: 'price' | 'order') => string;
+  onFalseOrder?: () => void;
 };
 
-export function onlyTrue(stream: ReadableStream<UIMessageChunk>, { prices, hasOrder, instead }: Options) {
+export function onlyTrue(stream: ReadableStream<UIMessageChunk>, { prices, hasOrder, instead, onFalseOrder }: Options) {
   let openText: string | null = null;
   let held = '';
   let said = '';
@@ -95,10 +97,12 @@ export function onlyTrue(stream: ReadableStream<UIMessageChunk>, { prices, hasOr
     return null;
   };
   const check = (sentence: string) => {
+    if (dropped === 'order') return ''; // what follows builds on it: "It will arrive in 30 minutes. Enjoy!"
     const problem = problemWith(sentence);
     if (!problem) return sentence;
+    if (problem === 'order') onFalseOrder?.();
     console.warn(`dropped (${problem}):`, sentence.trim().slice(0, 200));
-    dropped ??= problem;
+    dropped = problem;
     return '';
   };
   /** The finished sentences so far. The rest waits for its end. */
@@ -122,6 +126,7 @@ export function onlyTrue(stream: ReadableStream<UIMessageChunk>, { prices, hasOr
         if (chunk.type === 'text-start') {
           openText = chunk.id;
           said = '';
+          dropped = null;
         }
         if (chunk.type === 'text-delta') {
           held += chunk.delta;
@@ -130,7 +135,8 @@ export function onlyTrue(stream: ReadableStream<UIMessageChunk>, { prices, hasOr
           return;
         }
         if (chunk.type === 'text-end') {
-          const last = release(true) || (dropped && !said.trim() ? instead(dropped) : '');
+          let last = release(true);
+          if (dropped === 'order' || (dropped && !said.trim())) last += instead(dropped);
           if (last) out.enqueue({ type: 'text-delta', id: chunk.id, delta: last });
           openText = null;
         }

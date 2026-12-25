@@ -3,6 +3,7 @@ import { allergensIn } from '../commerce/allergens.ts';
 import { readQuery } from '../commerce/read-query.ts';
 import { menuVocabulary } from '../commerce/search.ts';
 import { NOT_SOLD } from '../commerce/words.ts';
+import { db } from '../db.ts';
 
 const isFoodWeLack = (word: string) => NOT_SOLD.has(word) || NOT_SOLD.has(word.replace(/s$/, ''));
 
@@ -36,7 +37,37 @@ export function allergyWithoutLabel(text: string): string | null {
   return null;
 }
 
+/** "no onions": menus list no ingredients, and nobody passes a message to the kitchen. */
+export async function cannotLeaveOut(text: string): Promise<string[]> {
+  return readQuery(text, await menuVocabulary()).understood.cannot_check ?? [];
+}
+
 const DENIES = /\b(?:no|not|none|nothing|cannot|unable|unavailable|without)\b|n['’]t\b|नहीं/i;
+const CANNOT = /\b(?:cannot|unable|not (?:able|possible|list|label)|no (?:label|information|info|way))\b|n['’]t\b|नहीं/i;
+const inOneSentence = (reply: string, word: string, words: RegExp) =>
+  reply.split(/[.!?।\n]+/).some(sentence => words.test(sentence) && sentence.toLowerCase().includes(word));
 /** One sentence of the reply names it and says no. "No peanut listed" does not tell anyone that there is no cake. */
-export const saysNoTo = (reply: string, word: string) =>
-  reply.split(/[.!?।\n]+/).some(sentence => DENIES.test(sentence) && sentence.toLowerCase().includes(word));
+export const saysNoTo = (reply: string, word: string) => inOneSentence(reply, word, DENIES);
+/** "With no onions" is a promise, not a warning, so a "no" is not enough here. */
+export const saysItCannot = (reply: string, word: string) => inOneSentence(reply, word.replace(/s$/, ''), CANNOT);
+
+/** "Dal Makhani (Large)" is mostly called "Dal Makhani". */
+const plainName = (name: string) => name.replace(/\s*\(.*\)/, '').toLowerCase();
+let dishNames: Promise<string[]> | undefined;
+/** The catalogue does not change while the app runs. */
+const allDishNames = () =>
+  (dishNames ??= db
+    .query('select distinct name from dishes')
+    .then(rows => [...new Set(rows.map(({ name }) => plainName(name)))])
+    .catch(error => {
+      dishNames = undefined;
+      throw error;
+    }));
+
+/** The reply speaks of dishes, but leaves out one that is in the order: "I added Rasmalai", and it is a custard. */
+export async function namesOtherDishes(reply: string, inOrder: string[]) {
+  const text = reply.toLowerCase();
+  return (
+    inOrder.some(name => !text.includes(plainName(name))) && (await allDishNames()).some(name => text.includes(name))
+  );
+}

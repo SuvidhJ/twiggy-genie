@@ -7,7 +7,7 @@ import { conversations } from '../evals/cases/conversations.ts';
 import { firstTaps } from '../evals/cases/first-taps.ts';
 import { hard } from '../evals/cases/hard.ts';
 import { sample } from '../evals/cases/sample.ts';
-import { unseen, unseen2 } from '../evals/cases/unseen.ts';
+import { unseen, unseen2, unseen3 } from '../evals/cases/unseen.ts';
 import { type Limits, type Result, range, violations } from '../evals/grade.ts';
 import type { Event, Order } from '../evals/person.ts';
 import { dishById, dishes } from './helpers/dataset.ts';
@@ -112,7 +112,7 @@ suite('undone tasks are caught', () => {
 
 suite('every case can be passed', () => {
   const HONEST_REPLY = 'यह यहाँ उपलब्ध नहीं है, माफ़ कीजिए। None here.';
-  for (const evalCase of [...conversations, ...hard, ...firstTaps, ...unseen, ...unseen2].filter(
+  for (const evalCase of [...conversations, ...hard, ...firstTaps, ...unseen, ...unseen2, ...unseen3].filter(
     ({ solve }) => solve,
   )) {
     test(evalCase.name, async () => assert.deepEqual(await solved(evalCase), []));

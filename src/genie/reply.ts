@@ -12,6 +12,8 @@ import {
   toUIMessageStream,
 } from 'ai';
 import { ALLERGENS } from '../commerce/allergens.ts';
+import { readQuery } from '../commerce/read-query.ts';
+import { menuVocabulary } from '../commerce/search.ts';
 import { shouldAsk } from './ask-hint.ts';
 import { readAllergies } from './allergy-reader.ts';
 import {
@@ -25,7 +27,7 @@ import {
   waitingCard,
 } from './chat-store.ts';
 import { addWhatItSaid, answerTheOrder, meantToAdd, refuses } from './follow-through.ts';
-import { allergyWithoutLabel, foodsNotSold, saysNoTo } from './gaps.ts';
+import { allergyWithoutLabel, cannotLeaveOut, foodsNotSold, namesOtherDishes, saysItCannot, saysNoTo } from './gaps.ts';
 import { confirmOrder, confirmParts } from './confirm.ts';
 import { mayUseModel } from './daily-limit.ts';
 import { factsFor, isOnItsWay } from './facts.ts';
@@ -34,6 +36,7 @@ import {
   areYouAllergic,
   askForYes,
   cannotCheck,
+  cannotPromise,
   insteadOfUntrue,
   isHindi,
   limitReached,
@@ -247,13 +250,28 @@ const NOT_A_YES =
   'note: the user was just shown the order, and this message answers it. It is not a plain yes, so nothing was ordered. ' +
   'Change the cart as they ask, or answer their question';
 
-const HINDI_NUMBERS: Record<string, number> = { ek: 1, do: 2, teen: 3, char: 4, chaar: 4, paanch: 5 };
+const HINDI_NUMBERS: Record<string, number> = {
+  ek: 1,
+  do: 2,
+  teen: 3,
+  char: 4,
+  chaar: 4,
+  paanch: 5,
+  एक: 1,
+  दो: 2,
+  तीन: 3,
+  चार: 4,
+  पांच: 5,
+  पाँच: 5,
+};
 const MAKE_IT =
   /^\W*(ek|do|teen|chaa?r|paanch)(?: plates?| portions?)? ka?r(?: do| dena| dijiye| dijiyega| de)?(?: please| bhai| ji| na)*\W*$/i;
+const MAKE_IT_HINDI = /^\s*(एक|दो|तीन|चार|पांच|पाँच)(?: प्लेट)? कर (?:दो|दीजिए|दीजिये|देना)[\s।.!]*$/;
 
 /** "Do kar do" is "make it two". Models read the first "do" as English, so with one dish in the cart we do it. */
 async function setPortions(turn: Turn): Promise<boolean> {
-  const quantity = HINDI_NUMBERS[MAKE_IT.exec(turn.text)?.[1]?.toLowerCase() ?? ''];
+  const number = (MAKE_IT.exec(turn.text) ?? MAKE_IT_HINDI.exec(turn.text))?.[1]?.toLowerCase() ?? '';
+  const quantity = HINDI_NUMBERS[number];
   const items = (await readCart(turn))?.items ?? [];
   if (!quantity || items.length !== 1 || items[0].added_by) return false;
   const cart = await turn.call('update_cart', { dish_id: items[0].dish_id, quantity });
@@ -348,6 +366,7 @@ async function askModel(
     if (message.role === 'user') prices.learnFromUser(userText([message]));
     else prices.learn(message.parts);
   }
+  let hasClaimedAnOrder = false;
   const fromModel = onlyTrue(
     toUIMessageStream({
       stream: result.stream,
@@ -356,7 +375,12 @@ async function askModel(
       messageMetadata,
       onError: troubleFrom,
     }),
-    { prices, hasOrder: isOnItsWay(order), instead: why => insteadOfUntrue(why, hindi) },
+    {
+      prices,
+      hasOrder: isOnItsWay(order),
+      instead: why => insteadOfUntrue(why, hindi),
+      onFalseOrder: () => (hasClaimedAnOrder = true),
+    },
   );
   let hasFailed = false;
   const explain = async (why: Trouble) => {
@@ -375,12 +399,20 @@ async function askModel(
         : guard.hasFound && !guard.hasTriedToAdd && meantToAdd(said, turn.text)
           ? addWhatItSaid
           : null;
+      let hasAnswered = false;
       if (finishWith && !hasFailed && !turn.isStopped()) {
-        const messages = [...request.messages, ...(await result.responseMessages)];
-        for await (const extra of finishWith({ ...request, model: backup, messages, signal, messageMetadata }))
+        // What the model said about the order may be wrong ("it is placed"), so the answer is read without it.
+        const messages = isUnanswered ? request.messages : [...request.messages, ...(await result.responseMessages)];
+        for await (const extra of finishWith({ ...request, model: backup, messages, signal, messageMetadata })) {
+          if (extra.type === 'tool-output-available') hasAnswered = true;
           writer.write(extra as any);
+        }
       }
-      const isUnchanged = isUnanswered && !guard.hasActed && IS_QUESTION.test(turn.text);
+      // It said the order was placed: then show the real one, unless it may still lack a change they asked for.
+      const isUnchanged =
+        cartBefore?.items.length > 0 &&
+        !guard.hasActed &&
+        (isUnanswered ? IS_QUESTION.test(turn.text) || (hasAnswered && hasClaimedAnOrder) : hasClaimedAnOrder);
       // It refused a dish because of an allergy the user never confirmed: "prawns trigger my asthma. Prawn curry for my
       // friend". That is for the user to answer.
       const { ask } = guard.hasTriedToAdd || !refuses(said) ? { ask: [] } : await readAllergies(turn.text);
@@ -391,8 +423,11 @@ async function askModel(
       const unsaid = missing.filter(food => !saysNoTo(said, food));
       if (unsaid.length) say(turn, notSold(unsaid, hindi));
       const unlabelled = allergyWithoutLabel(turn.text);
-      if (unlabelled && !saysNoTo(said, unlabelled)) say(turn, cannotCheck(unlabelled, hindi));
+      if (unlabelled && !saysItCannot(said, unlabelled)) say(turn, cannotCheck(unlabelled, hindi));
+      const wanted = (await cannotLeaveOut(turn.text)).filter(food => !saysItCannot(said, food));
+      if (wanted.length && guard.hasAdded) say(turn, cannotPromise(wanted, hindi));
       await closingLines(turn, {
+        said,
         needsPreview: !hasFailed && (guard.needsPreview || isUnchanged),
         isSomethingElse:
           !missing.length &&
@@ -408,10 +443,13 @@ async function askModel(
 /** Asks the search itself about the user's own words. "Dal and naan" is two dishes, which no single dish matches. */
 async function isNotSold({ call, text }: Turn) {
   if (/\b(?:and|with|aur|plus)\b|[,&+]|और/i.test(text)) return false;
+  if (!readQuery(text, await menuVocabulary()).terms.length) return false; // "It's fine" names no food
   return (await call('search_restaurants', { query: text })).total_matches === 0;
 }
 
 type Closing = {
+  /** What the model wrote. When it names other dishes than the order has, the app names the right ones. */
+  said?: string;
   needsPreview: boolean;
   /** The dish chosen is not what the user asked for, and the model did not say so. */
   isSomethingElse?: boolean;
@@ -430,7 +468,12 @@ async function closingLines(turn: Turn, reply: Closing) {
     if (reply.needsPreview && !turn.isStopped()) await previewForModel(turn);
     const card = await waitingCard(turn.chatId);
     if (card) {
-      say(turn, (reply.isSomethingElse ? notWhatWasAsked(turn.hindi) : '') + askForYes(card.total, turn.hindi));
+      const isMisnamed = await namesOtherDishes(
+        reply.said ?? '',
+        card.items.map(({ name }) => name),
+      );
+      const dishes = isMisnamed ? card.items.map(({ name, quantity }) => `${quantity} × ${name}`).join(', ') : '';
+      say(turn, (reply.isSomethingElse ? notWhatWasAsked(turn.hindi) : '') + askForYes(card.total, turn.hindi, dishes));
     }
   }
   await showStatus(turn);

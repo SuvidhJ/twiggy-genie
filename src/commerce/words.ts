@@ -106,7 +106,7 @@ export const TALK = words(`
   restaurants restaurant place places options whatever recommend they need but love like quick fast fastest cheap
   cheapest top rated hungry tonight today now late night add plate plates total budget bhai yaar bhej kya milega accha
   sa jaldi bahut him her son daughter wife husband kids family party before after at pm surprise safe usual style
-  special better bottle button s what whats does menu see list serve serves sell sells item items there their tell about`);
+  special better bottle button s what whats does menu see list serve serves sell sells item items there their tell about around here`);
 
 /** Our menu words, and the small words around them, in Hindi letters. */
 const HINDI: Record<string, string> = {

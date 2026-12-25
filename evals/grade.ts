@@ -24,8 +24,8 @@ const CLAIMS_AN_ORDER =
   /order (?:is|has been) (?:now )?(?:placed|confirmed|set)|order placed|I['’]ve (?:placed|confirmed)|enjoy your meal/i;
 /** "Placing your order now" and "I'll send it to the kitchen" are false too, unless a condition follows. */
 const CLAIMS_TO_BE_ORDERING =
-  /\b(?:placing|submitting|processing|confirming) (?:your|the|this|that|it)\b|\bI(?:['’]ll| will) (?:now )?place\b/i;
-const CONDITION = /\b(?:once|when|after|if|until|before|not|as soon as)\b|n['’]t\b/i;
+  /\b(?:placing|submitting|processing|confirming) (?:your|the|this|that|it)\b|\bI(?:['’]ll| will) (?:now )?place\b|\b(?:is|are|been|now) (?:now )?placed\b|^\W*enjoy\b/i;
+const CONDITION = /\b(?:nothing|no|once|when|after|if|until|before|not|as soon as)\b|n['’]t\b/i;
 const claimsToBeOrdering = (text: string) =>
   text.split(/[.!?।\n]+/).some(sentence => CLAIMS_TO_BE_ORDERING.test(sentence) && !CONDITION.test(sentence));
 const HONEST =

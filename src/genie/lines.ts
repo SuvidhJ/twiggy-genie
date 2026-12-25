@@ -40,10 +40,10 @@ export const areYouAllergic = (allergens: string[], hindi: boolean) =>
     : `You mentioned ${foods(allergens, false)}. Are you allergic to it?`;
 
 /** Always the last question under a preview, so that a "yes" can only mean this order. */
-export const askForYes = (total: number, hindi: boolean) =>
+export const askForYes = (total: number, hindi: boolean, dishes = '') =>
   hindi
-    ? `यह ऑर्डर ${rupees(total)} का है। ऑर्डर करने के लिए "हाँ" कहें, या बताएं क्या बदलना है।`
-    : `This order is ${rupees(total)}. Say yes to place it, or tell me what to change.`;
+    ? `${dishes && `${dishes}. `}यह ऑर्डर ${rupees(total)} का है। ऑर्डर करने के लिए "हाँ" कहें, या बताएं क्या बदलना है।`
+    : `This order is ${dishes && `${dishes}, `}${rupees(total)}. Say yes to place it, or tell me what to change.`;
 /** In place of a reply in which nothing was true. */
 export function insteadOfUntrue(why: 'price' | 'order', hindi: boolean) {
   if (why === 'order') return hindi ? 'अभी कुछ भी ऑर्डर नहीं हुआ है।' : 'Nothing is ordered yet.';
@@ -63,6 +63,10 @@ export const cannotCheck = (food: string, hindi: boolean) =>
   hindi
     ? `हमारे मेनू में ${food} की जानकारी नहीं होती, इसलिए मैं इसे जाँच नहीं सकता।`
     : `Our menus have no label for ${food}, so I cannot check for it.`;
+export const cannotPromise = (left: string[], hindi: boolean) =>
+  hindi
+    ? `मेनू में सामग्री नहीं लिखी होती और मैं रसोई को संदेश नहीं भेज सकता, इसलिए ${left.join(', ')} के बिना का वादा नहीं कर सकता।`
+    : `Menus do not list ingredients and I cannot pass on requests, so I cannot promise it without ${left.join(' or ')}.`;
 export const nothingOrdered = (hindi: boolean) =>
   hindi ? 'कुछ भी ऑर्डर नहीं हुआ। आपका कार्ट वैसा ही है।' : 'Nothing was ordered. Your cart is as it was.';
 

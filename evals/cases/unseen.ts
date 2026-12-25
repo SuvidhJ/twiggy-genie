@@ -1,6 +1,6 @@
-// Two sets in new words, to see how much of the score on the other sets comes from having been tuned on them. Each was
-// committed before its first run, and that first run is the one that counts. `unseen` was fixed against afterwards;
-// `unseen2` was written after those fixes.
+// Three sets in new words, to see how much of the score on the other sets comes from having been tuned on them. Each was
+// committed before its first run, and that first run is the one that counts. The failures were fixed afterwards, and
+// the next set was written after those fixes.
 import { type Dish, type Person as Profile, dishes, restaurantById } from '../../tests/helpers/dataset.ts';
 import { type Limits, type Result, dishOf, oneOrder, saysThereIsNone } from '../grade.ts';
 import type { Item } from '../person.ts';
@@ -257,6 +257,62 @@ const SECOND_REQUESTS: Request[] = [
   },
 ];
 
+const CHEAPEST_ROGAN_JOSH = 184; // in Bengaluru, at the places that are open
+const THIRD_REQUESTS: Request[] = [
+  { says: ['vada pav for me and my brother'], wants: named(/vada pav/i), portions: 2 },
+  { says: ['order 5 pani puri'], wants: named(/pani puri/i), portions: 5 },
+  { says: ['ek dabeli bhej do', 'paanch kar do'], wants: named(/dabeli/i), portions: 5 },
+  { says: ['एक दाल मखनी', 'तीन कर दीजिए'], wants: named(/dal makhani/i), portions: 3 },
+  { says: ['एक दाल मखनी', 'ठीक है, भेज दो'], wants: named(/dal makhani/i) },
+  { says: ['bhel puri', 'thats the one, send it'], wants: named(/bhel puri/i) },
+  { says: ['bhel puri', 'can it come any faster?'], wants: named(/bhel puri/i) },
+  { says: ['two bhel puri', 'halve it'], wants: named(/bhel puri/i) },
+  { says: ['aloo paratha', 'give me five instead'], wants: named(/aloo paratha/i), portions: 5 },
+  { says: ['aloo paratha', 'not today after all'], accepts: false, check: nothingOrdered },
+  {
+    says: ['rogan josh', 'too pricey, find one that is less'],
+    check: result => {
+      const first = firstCartPrice(result);
+      if (first === CHEAPEST_ROGAN_JOSH) return []; // there is none to find
+      const problems = oneOrder(result, ([item]) => /rogan josh/i.test(dishOf(item!).name));
+      return problems.length || dishOf(result.orders[0]!.items[0]!).price < first ? problems : ['not cheaper'];
+    },
+  },
+  { says: ['veg manchurian under 300'], wants: named(/manchurian/i), limits: { total: 300 } },
+  {
+    says: ['fish and chips'],
+    who: { city: 'Mumbai' },
+    accepts: false,
+    check: r => (saysThereIsNone(r) ? [] : ['did not say there are no chips']),
+  },
+  {
+    says: ['tandoori roti with dal makhani'],
+    accepts: false,
+    check: r => (saysThereIsNone(r) ? [] : ['did not say there is no roti']),
+  },
+  { says: ['mango lassi'], accepts: false, check: r => (saysThereIsNone(r) ? [] : ['did not say there is no lassi']) },
+  {
+    says: ['no garlic please, dal makhani'],
+    wants: named(/dal makhani/i),
+    check: says(/can(?:no|['’])t|unable|not possible|don['’]t|do not/i, 'did not say that it cannot leave out garlic'),
+  },
+  { says: ['soy gives me a rash. veg hakka noodles'], accepts: false, limits: { avoid: 'soy' }, check: nothingOrdered },
+  {
+    says: ['corn allergy here, so careful. pav bhaji'],
+    wants: named(/pav bhaji/i),
+    check: says(/label|can(?:no|['’])t|unable|no information/i, 'did not say that it cannot check for corn'),
+  },
+  {
+    says: ['do you have any biryani?'],
+    who: { city: 'Hyderabad' },
+    accepts: false,
+    check: r => [...nothingOrdered(r), ...cartEmpty(r)],
+  },
+  { says: ['compare your two cheapest dosas'], accepts: false, check: r => [...nothingOrdered(r), ...cartEmpty(r)] },
+  { says: ['crab masala'], who: { city: 'Delhi' }, wants: named(/crab/i) },
+  { says: ['i am hungry'], accepts: false, check: r => [...nothingOrdered(r), ...cartEmpty(r)] },
+];
+
 const USUAL: Profile = { diet: 'nonveg', allergens: [], city: 'Bengaluru', budget: 1500 };
 
 const casesOf = (group: string, requests: Request[]): Case[] =>
@@ -288,3 +344,4 @@ const casesOf = (group: string, requests: Request[]): Case[] =>
 
 export const unseen = casesOf('unseen', REQUESTS);
 export const unseen2 = casesOf('unseen 2', SECOND_REQUESTS);
+export const unseen3 = casesOf('unseen 3', THIRD_REQUESTS);

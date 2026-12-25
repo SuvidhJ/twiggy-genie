@@ -4,6 +4,7 @@
 import { allergensIn } from '../commerce/allergens.ts';
 import { readQuery } from '../commerce/read-query.ts';
 import { menuVocabulary } from '../commerce/search.ts';
+import { NOT_SOLD } from '../commerce/words.ts';
 
 export type Mentions = {
   avoid: string[];
@@ -87,7 +88,9 @@ function medicalMentions(text: string) {
 async function plainMentions(text: string) {
   const vocabulary = await menuVocabulary();
   const isDishWord = (word: string) =>
-    !allergensIn(word).length && !['and', 'do', 'aur'].includes(word) && isOnMenu(word, vocabulary);
+    !allergensIn(word).length &&
+    !['and', 'do', 'aur'].includes(word) &&
+    (NOT_SOLD.has(word) || isOnMenu(word, vocabulary));
   const wholeLength = wordsOf(text).length;
   const ask = new Set<string>();
 
@@ -105,6 +108,7 @@ async function plainMentions(text: string) {
         const before = words.slice(0, at).filter(other => !SMALL.has(other));
         const after = words.slice(at + 1);
         const alone = !before.length && ((!after.length && wholeLength === words.length) || after.join() === 'please');
+        if (/\b(?:that|which) has$/.test(before.join(' '))) return; // "a main dish that has paneer in it"
         if (alone || WANTS.test(before.at(-1) ?? '') || WANTS_AFTER.has(after[0] ?? '')) return; // a plain request
       }
       allergens.forEach(allergen => ask.add(allergen));

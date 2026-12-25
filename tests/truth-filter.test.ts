@@ -59,6 +59,7 @@ describe('the truth filter', () => {
       'I have sent it to the kitchen.',
       'Your order is being placed.',
       'Order placed!',
+      'Your Rasmalai is now placed. It will arrive in 38 minutes. Enjoy!',
     ])
       assert.equal(await left(claim), '[order]', claim);
     for (const honest of [
