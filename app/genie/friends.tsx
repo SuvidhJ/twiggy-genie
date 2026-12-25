@@ -1,0 +1,44 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { api, messageOf } from '../ui/api.ts';
+import type { Live } from './use-live.ts';
+
+/** The host's side of a group order: the link, who joined, and the end of it. */
+export function Friends({ live }: { live: Live }) {
+  const [link, setLink] = useState(''), [note, setNote] = useState('');
+  const isOpen = live.group_open;
+
+  async function open() {
+    const answer = await api('POST', '/api/group', { action: 'open' });
+    if (!answer.ok) return setNote(messageOf(answer));
+    // After the #, so that the code never reaches a server log.
+    setLink(`${location.origin}/g#${answer.data.code}`);
+    setNote('');
+  }
+  // After a reload: opening an open group gives the same link again.
+  useEffect(() => { if (isOpen && !link) void open(); if (!isOpen) setLink(''); }, [isOpen]);
+
+  async function end() {
+    if (live.friends.length && !window.confirm('End the group order? Your friends and their dishes will be removed.')) return;
+    const answer = await api('POST', '/api/group', { action: 'end' });
+    setNote(answer.ok ? '' : messageOf(answer));
+  }
+  const copy = () => navigator.clipboard.writeText(link).then(() => setNote('Link copied.'), () => setNote('Select the link and copy it.'));
+  const undecided = live.friends.filter(name => !live.items.some(item => item.by === name));
+
+  if (!isOpen) return <div className="friends"><button type="button" onClick={open}>Order with friends</button>{note && <p className="problem" role="alert">{note}</p>}</div>;
+  return (
+    <section className="friends" aria-label="Group order">
+      <h3>Order with friends</h3>
+      <p>Send this link. Friends add their own dishes, and you pay. It works for an hour.</p>
+      <div className="copy">
+        <input readOnly value={link} aria-label="Link for your friends" onFocus={event => event.target.select()} />
+        <button type="button" onClick={copy}>Copy link</button>
+      </div>
+      <p>{live.friends.length ? `${live.friends.join(', ')} joined.` : 'Nobody has joined yet.'}
+        {undecided.length > 0 && ` No dishes yet: ${undecided.join(', ')}.`}</p>
+      {note && <p role="status">{note}</p>}
+      <button type="button" className="plain" onClick={end}>End group order</button>
+    </section>
+  );
+}

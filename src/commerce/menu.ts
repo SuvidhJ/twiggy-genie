@@ -8,7 +8,7 @@ export type MenuDish = {
   problem: 'allergen' | 'diet' | null;
 };
 
-export const readMenu = (restaurantId: string, shopper: Shopper, on: Queryable = db) => on.query(`
+export const readMenu = (restaurantId: string, shopper: Pick<Shopper, 'diet' | 'avoid'>, on: Queryable = db) => on.query(`
   select d.id, d.name, d.price, d.spice_level, d.veg_type, d.allergens, dish_problem(d, $2, $3) as problem
   from dishes d where d.restaurant_id = $1 order by d.id`,
 [restaurantId, shopper.diet, shopper.avoid]) as Promise<MenuDish[]>;

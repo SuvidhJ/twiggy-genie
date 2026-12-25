@@ -68,7 +68,7 @@ export function useGenie(saved: SavedChat | null) {
     setNotice('');
     const answer = await api('POST', '/api/order/preview', { id });
     if (answer.ok && answer.data.confirm) setConfirm(answer.data.confirm);
-    else setNotice(messageOf(answer));
+    else setNotice(answer.data?.message ?? messageOf(answer));
   };
 
   /** Sends the same id again when no answer comes: the server orders at most once for each id. */

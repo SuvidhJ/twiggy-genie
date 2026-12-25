@@ -1,12 +1,14 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-export type LiveItem = { dish_id: string; name: string; quantity: number; price: number; veg_type: string; by: string | null; shared: boolean };
+export type LiveItem = {
+  line_id: string; dish_id: string; name: string; quantity: number; price: number; veg_type: string; by: string | null; shared: boolean };
 export type LiveOrder = { id: string; total: number; status: string; restaurant: string; eta_minutes: number; placed_at: string };
 export type Live = {
   restaurant: { id: string; name: string } | null;
   items: LiveItem[];
   friends: string[];
+  group_open: boolean;
   budget: number | null;
   orders: LiveOrder[];
 };

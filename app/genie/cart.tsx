@@ -1,8 +1,9 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
-import { messageOf, rupees, shop } from '../ui/api.ts';
+import { type Answer, api, messageOf, rupees, shop } from '../ui/api.ts';
 import type { SavedProfile } from '../ui/profile-form.tsx';
+import { Friends } from './friends.tsx';
 import { VegMark } from './veg-mark.tsx';
 import type { Live, LiveItem } from './use-live.ts';
 
@@ -14,12 +15,15 @@ export function Cart({ live, profile, onReview, onClose }: Props) {
   const total = (list: LiveItem[]) => list.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const over = live?.budget ? total(own) - live.budget : 0;
 
-  async function setQuantity(item: LiveItem, quantity: number) {
-    setSaving(item.dish_id);
-    const answer = await shop('update_cart', { dish_id: item.dish_id, quantity });
+  async function change(item: LiveItem, send: () => Promise<Answer>) {
+    setSaving(item.line_id);
+    const answer = await send();
     setProblem(answer.ok && !answer.data.code ? '' : messageOf(answer));
     setSaving('');
   }
+  const setQuantity = (item: LiveItem, quantity: number) => change(item, () => shop('update_cart', { dish_id: item.dish_id, quantity }));
+  const share = (item: LiveItem) => change(item, () => api('POST', '/api/group', { action: 'share', dish_id: item.dish_id, shared: !item.shared }));
+  const remove = (item: LiveItem) => change(item, () => api('POST', '/api/group', { action: 'remove', line_id: item.line_id }));
 
   return (
     <aside className="cart" aria-label="Your cart">
@@ -30,14 +34,15 @@ export function Cart({ live, profile, onReview, onClose }: Props) {
       {live?.restaurant && <h3>{live.restaurant.name}</h3>}
       <ul className="list">
         {items.map(item => (
-          <li key={item.dish_id + (item.by ?? '') + item.shared}>
+          <li key={item.line_id}>
             <span><VegMark type={item.veg_type} />{item.name}
-              <small>{rupees(item.price)}{item.by && `, added by ${item.by}`}{item.shared && ', to share'}</small></span>
-            {item.by ? <span>x {item.quantity}</span> : (
+              <small>{rupees(item.price)}{item.by && ` x ${item.quantity}, added by ${item.by}`}{item.shared && ', to share'}
+                {live?.group_open && !item.by && <button type="button" className="plain" onClick={() => share(item)}>{item.shared ? 'Stop sharing' : 'Share with everyone'}</button>}</small></span>
+            {item.by ? <button type="button" aria-label={`Remove ${item.name}, added by ${item.by}`} onClick={() => remove(item)}>Remove</button> : (
               <span className="stepper">
-                <button type="button" disabled={saving === item.dish_id} aria-label={`One less ${item.name}`} onClick={() => setQuantity(item, item.quantity - 1)}>−</button>
+                <button type="button" disabled={saving === item.line_id} aria-label={`One less ${item.name}`} onClick={() => setQuantity(item, item.quantity - 1)}>−</button>
                 <span aria-live="polite">{item.quantity}</span>
-                <button type="button" disabled={saving === item.dish_id} aria-label={`One more ${item.name}`} onClick={() => setQuantity(item, item.quantity + 1)}>+</button>
+                <button type="button" disabled={saving === item.line_id} aria-label={`One more ${item.name}`} onClick={() => setQuantity(item, item.quantity + 1)}>+</button>
               </span>
             )}
           </li>
@@ -51,6 +56,7 @@ export function Cart({ live, profile, onReview, onClose }: Props) {
           <button type="button" className="primary" onClick={onReview}>Review order</button>
         </div>
       )}
+      {live && <Friends live={live} />}
     </aside>
   );
 }

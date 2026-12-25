@@ -1,10 +1,12 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import { dishesNamedBy } from '../../src/genie/shown-dishes.ts';
+import type { ConfirmCard as Card } from '../../src/genie/types.ts';
 import { rupees } from '../ui/api.ts';
 import type { SavedProfile } from '../ui/profile-form.tsx';
 import { Composer } from './composer.tsx';
 import { ConfirmCard } from './confirm-card.tsx';
+import { Ideas } from './ideas.tsx';
 import { Message } from './message.tsx';
 import { startersFor } from './starters.ts';
 import type { Genie } from './use-genie.ts';
@@ -28,6 +30,7 @@ export function Chat({ genie, live, profile }: { genie: Genie; live: Live | null
             <div className="starters">
               {startersFor(profile, (live?.orders.length ?? 0) > 0).map(text => <button key={text} type="button" onClick={() => send(text)}>{text}</button>)}
             </div>
+            <Ideas onPick={send} />
           </section>
         )}
         {messages.map((message, i) => <Message key={message.id} message={message} live={live} isRunning={isReplying && i === messages.length - 1} />)}
@@ -47,7 +50,9 @@ export function Chat({ genie, live, profile }: { genie: Genie; live: Live | null
             <button type="button" onClick={() => genie.answerAllergy(false)}>It's fine</button>
           </div>
         )}
-        {!busy && confirm && <ConfirmCard card={confirm} ordering={genie.ordering} onYes={genie.placeOrder} onNo={genie.keepCart} />}
+        {!busy && confirm && (isOutdated(confirm, live) && !genie.ordering
+          ? <div className="notice"><p>The cart has changed since you saw the total.</p><button type="button" onClick={genie.review}>Review order</button></div>
+          : <ConfirmCard card={confirm} ordering={genie.ordering} onYes={genie.placeOrder} onNo={genie.keepCart} />)}
         {notice && <p className="notice" role="status">{notice}</p>}
         {error && <p className="problem" role="alert">{error}</p>}
         {unanswered && (
@@ -62,6 +67,13 @@ export function Chat({ genie, live, profile }: { genie: Genie; live: Live | null
       <Composer busy={busy} isReplying={isReplying} onSend={send} onStop={genie.stop} spoken={busy ? '' : spokenLine(last)} />
     </main>
   );
+}
+
+/** The server would refuse such an order anyway; this saves the user the tap. */
+function isOutdated(card: Card, live: Live | null) {
+  const tally = (items: { quantity: number; price: number }[]) =>
+    items.map(item => `${item.quantity} x ${item.price}`).sort().join();
+  return live !== null && live.items.length > 0 && tally(card.items) !== tally(live.items);
 }
 
 type Last = Genie['messages'][number] | undefined;

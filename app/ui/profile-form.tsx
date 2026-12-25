@@ -7,8 +7,8 @@ export type SavedProfile = {
   diet: string; allergens: string[]; chat_allergens: string[]; unverified_allergens: string[];
   city: string; area: string | null; address: string; budget: number | null;
 };
-const DIETS = [['veg', 'Vegetarian'], ['jain', 'Jain'], ['eggetarian', 'Eggetarian'], ['nonveg', 'Everything']] as const;
-const ALLERGENS = [
+export const DIETS = [['veg', 'Vegetarian'], ['jain', 'Jain'], ['eggetarian', 'Eggetarian'], ['nonveg', 'Everything']] as const;
+export const ALLERGENS = [
   ['peanut', 'Peanut'], ['tree_nut', 'Tree nuts'], ['dairy', 'Dairy'], ['gluten', 'Gluten'],
   ['egg', 'Egg'], ['soy', 'Soy'], ['shellfish', 'Shellfish'],
 ] as const;

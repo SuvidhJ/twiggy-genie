@@ -28,11 +28,13 @@ const STATE = `
   select
     (select json_build_object('id', r.id, 'name', r.name) from carts c join restaurants r on r.id = c.restaurant_id
       where c.user_id = $1 and exists (select from cart_items i where i.cart_id = c.id)) as restaurant,
-    coalesce((select json_agg(json_build_object('dish_id', d.id, 'name', d.name, 'quantity', i.quantity, 'price', d.price,
+    coalesce((select json_agg(json_build_object('line_id', i.id, 'dish_id', d.id, 'name', d.name, 'quantity', i.quantity, 'price', d.price,
         'veg_type', d.veg_type, 'by', g.label, 'shared', i.shared) order by g.seat nulls first, i.dish_id)
       from carts c join cart_items i on i.cart_id = c.id join dishes d on d.id = i.dish_id
       left join guests g on g.id = i.guest_id where c.user_id = $1), '[]') as items,
     coalesce((select json_agg(g.label order by g.seat) from guests g join carts c on c.id = g.cart_id where c.user_id = $1), '[]') as friends,
+    exists (select from group_links l join carts c on c.id = l.cart_id
+      where c.user_id = $1 and l.order_id is null and l.expires_at > now()) as group_open,
     (select budget from profiles where user_id = $1) as budget,
     coalesce((select json_agg(json_build_object('id', o.id, 'total', o.total, 'status', order_status(o, now()),
         'restaurant', (select name from restaurants where id = o.snapshot->>'restaurant_id'),
