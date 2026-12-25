@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "dev": "next dev",
     "build": "next build",
+    "package": "node scripts/package.ts",
     "start": "next start"
   },
   "dependencies": {
