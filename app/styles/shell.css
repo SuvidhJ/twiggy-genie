@@ -93,6 +93,10 @@
   background: var(--field);
   color: var(--field-ink);
 }
+.brand .mark {
+  width: 30px;
+  height: 30px;
+}
 .brand {
   display: inline-flex;
   align-items: center;

@@ -550,6 +550,17 @@ p.step.refused::before {
   .log {
     padding-block: 14px 18px;
   }
+  /* One row to swipe, so that the dishes under it are in sight. */
+  .welcome .starters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: -14px;
+    padding: 3px 14px;
+    scrollbar-width: none;
+  }
+  .welcome .starters button {
+    flex: none;
+  }
   .message {
     padding-left: 0;
   }

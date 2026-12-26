@@ -31,7 +31,12 @@ export function wayDone({ status, minutes_left, eta_minutes, prep_minutes }: Liv
 export function Journey({ order }: { order: LiveOrder }) {
   const done = wayDone(order);
   return (
-    <svg className={`journey ${order.status.toLowerCase()}`} viewBox="0 0 640 182" aria-hidden="true">
+    <svg
+      className={`journey ${order.status.toLowerCase()}`}
+      viewBox="0 0 640 182"
+      preserveAspectRatio="xMaxYMid slice"
+      aria-hidden="true"
+    >
       <rect className="ground" width="640" height="182" />
       {BLOCKS.map(([x, y, width, height]) => (
         <rect key={`${x} ${y}`} className="block" x={x} y={y} width={width} height={height} rx="7" />
