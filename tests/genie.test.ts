@@ -111,6 +111,51 @@ suite('ordering', () => {
     }
   });
 
+  test('filters that only the model thought of do not hide what is there', async () => {
+    const chat = await newChat({ diet: 'jain', city: 'Mumbai' });
+    const search = (input: object) => [{ tool: 'search_restaurants', input }];
+    const output = () => JSON.stringify(chat.main.prompts.at(-1).prompt.at(-1).content[0].output);
+    await chat.say(
+      'get me a light jain lunch',
+      search({ query: 'light jain lunch', cuisine: 'North Indian', sort: 'cheapest' }),
+      'Which one?',
+    );
+    assert.doesNotMatch(output(), /"total_matches":0/, 'Mumbai has no open North Indian place');
+    assert.doesNotMatch(output(), /cheapest first/);
+    await chat.say('any north indian food?', search({ cuisine: 'North Indian', sort: 'cheapest' }), 'No.');
+    assert.match(output(), /"total_matches":0/, 'here the user asked for it');
+    await chat.say('the cheapest idli', search({ query: 'idli', sort: 'cheapest' }), 'Here.');
+    assert.match(output(), /cheapest first/);
+  });
+
+  test('a word that is searched for is not left out as well', async () => {
+    const chat = await newChat();
+    const search = { tool: 'search_restaurants', input: { query: 'paneer butter masala', exclude: ['paneer', 'dal'] } };
+    await chat.say('paneer butter masala', [search], 'Which one?');
+    assert.doesNotMatch(JSON.stringify(chat.main.prompts.at(-1).prompt.at(-1).content[0].output), /"total_matches":0/);
+  });
+
+  test('"let me switch restaurants" is done, not only said', async () => {
+    const chat = await newChat();
+    await chat.say('dosa', [add('D0001'), preview], 'Here it is.');
+    const {
+      rows: [other],
+    } = await owner.query(
+      `select d.id from dishes d join restaurants r on r.id = d.restaurant_id
+      where r.city = 'Bengaluru' and r.is_open and r.id <> $1 and d.allergens = '{}' order by d.id limit 1`,
+      [peanut.restaurant_id],
+    );
+    chat.backup.script.push(
+      [{ tool: 'other' }],
+      [{ tool: 'add_to_cart', input: { dish_id: other.id, replace_cart: true } }],
+    );
+    const search = { tool: 'search_restaurants', input: { query: 'dosa' } };
+    const said = 'It is at another place. To switch, I need to replace the cart. Let me do that.';
+    const reply = await chat.say('too pricey, find one that is less', [search], [add(other.id)], said);
+    assert.deepEqual(await cart(chat), [`1 x ${other.id}`]);
+    assert.ok(reply.confirm);
+  });
+
   test('"do idli" is told to the model as two portions', async () => {
     const chat = await newChat();
     await chat.say('do idli sambar aur jaldi', 'Which one?');

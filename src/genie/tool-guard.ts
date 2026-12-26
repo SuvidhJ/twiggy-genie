@@ -62,6 +62,8 @@ export class ToolGuard {
   hasTriedToAdd = false;
   /** It put a dish in the cart. */
   hasAdded = false;
+  /** Its dish was refused only because the cart holds another restaurant. */
+  mustReplaceCart = false;
   /** Words of its searches that are on no menu. */
   notUnderstood = new Set<string>();
 
@@ -116,6 +118,15 @@ export class ToolGuard {
       !LIMIT.test(this.options.allText) &&
       !(input.max_price <= this.options.priceInCart); // "find a cheaper one" is a limit too
     if (isOwnLimit) input = { ...input, max_price: undefined };
+    if (input.sort && !WANTS_SORTING.test(this.options.text)) input = { ...input, sort: undefined };
+    // "Paneer fried rice" without paneer finds nothing.
+    if (name === 'search_restaurants' && Array.isArray(input.exclude) && input.query) {
+      const query = String(input.query).toLowerCase();
+      input = {
+        ...input,
+        exclude: input.exclude.filter((word: unknown) => !query.includes(String(word).toLowerCase())),
+      };
+    }
     if (name === 'suggest_swaps') input = { ...input, exclude: this.unwantedIn(input.exclude) };
     const stop =
       this.reasonNotToRun(name, input) ??
@@ -124,7 +135,12 @@ export class ToolGuard {
     if (stop) return stop;
 
     // Not passing on the abort signal: a tool that has started always finishes, so we know what it did.
-    const result = { ...readResult(await tool.execute(input, { ...options, abortSignal: undefined })) };
+    const run = async (sent: Result) =>
+      ({ ...readResult(await tool.execute(sent, { ...options, abortSignal: undefined })) }) as Result;
+    let result = await run(input);
+    // "A light Jain lunch" is no North Indian lunch: a kind of food that only the model thought of must not hide the rest.
+    if (result.total_matches === 0 && input.cuisine && !this.names(input.cuisine))
+      result = await run({ ...input, cuisine: undefined });
     if (inOrder) this.options.onCartChange();
     if (BAD_INPUT.has(result.code)) this.badCalls++;
     if (result.code && inOrder) await this.markRefused(name);
@@ -135,6 +151,7 @@ export class ToolGuard {
 
     if (!result.code && (name === 'add_to_cart' || name === 'update_cart'))
       this.needsPreview = result.items?.length > 0;
+    if (name === 'add_to_cart') this.mustReplaceCart = result.code === 'DIFFERENT_RESTAURANT';
     if (result.similar_restaurants && !result.similar_restaurants.length) this.noSuchPlace = true;
     if (name === 'search_restaurants' && !result.code) this.hasSearched = true;
     for (const word of result.not_understood ?? []) this.notUnderstood.add(word);
@@ -149,6 +166,7 @@ export class ToolGuard {
       const others = result.items.filter((item: any) => item.dish_id !== String(input.dish_id).toUpperCase());
       return others.length ? { ...forModel, next: stillThere(others) } : forModel;
     }
+    if (name === 'search_restaurants' && result.together) this.hasFound = true;
     if (name !== 'search_restaurants' || !result.restaurants?.length) return forModel;
     this.hasFound = true;
     if (isOwnLimit)
@@ -174,6 +192,16 @@ export class ToolGuard {
     this.previewedInBatch = false;
     await setWaiting(this.options.chatId, null);
     await this.options.onPreview();
+  }
+
+  /** The user wrote this word, or the first part of it: "desserts" and "dessert". */
+  private names(words: unknown) {
+    const text = this.options.allText.toLowerCase();
+    return (
+      String(words)
+        .toLowerCase()
+        .match(/[a-z]{4,}/g) ?? []
+    ).some(word => text.includes(word.slice(0, 6)));
   }
 
   private reasonNotToRun(name: string, input: Result): Result | null {
@@ -244,6 +272,8 @@ export class ToolGuard {
  * and hides dishes the user may well want: going over that budget brings a warning, not a refusal.
  */
 const LIMIT = /[0-9०-९]{3}|\b(?:hundred|sau|thousand|hazaa?r)\b|सौ|हज़ार|हजार/i;
+const WANTS_SORTING =
+  /cheap|pric|expens|cost|less|afford|budget|sast|मेहंग|महंग|सस्त|fast|quick|soon|hurry|early|jaldi|time|long|जल्दी/i;
 /** "Do not add anything yet", but not "do not add onions". */
 const ONLY_LOOKING =
   /\b(?:do not|don['’]?t) (?:add|order)(?: (?:anything|it|them|that|any|yet|now))*\s*(?:[.,!]|$)|\babhi (?:mat|kuch mat)\b/i;

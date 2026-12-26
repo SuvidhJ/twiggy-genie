@@ -16,6 +16,8 @@ type Outcome = {
   /** The profile's diet, or Jain when this search asks for it. */
   diet: string;
   instead: FoundDish[];
+  /** Restaurants whose dishes have all the words between them. */
+  together: FoundDish[][];
   avoid: string[];
   sort: Sort | null;
   nothingWeSell: boolean;
@@ -29,7 +31,7 @@ export function summarise(o: Outcome): string {
   const newAllergens = (reading.understood.avoid ?? []).filter(allergen => !shopper.avoid.includes(allergen));
   const hasMatches = counts.matches > 0 || o.matching.length > 0;
 
-  const sentences: [when: unknown, say: string][] = [
+  const sentences: [when: unknown, say: string | undefined][] = [
     [
       o.cityInText && o.cityInText !== shopper.city,
       `Only ${shopper.city} was searched, the user's city. ${o.cityInText} cannot be delivered to this address.`,
@@ -65,8 +67,9 @@ export function summarise(o: Outcome): string {
       !o.nothingWeSell && !hasMatches && o.similar.length,
       'Dishes under similar are different dishes. Offer them only as alternatives.',
     ],
+    [o.together.length, togetherLine(o.together)],
     [o.instead.length, 'Dishes under instead are other food that fits this user. Offer only these.'],
-    [!hasMatches, 'First tell the user that what they asked for is not available.'],
+    [!hasMatches && !o.together.length, 'First tell the user that what they asked for is not available.'],
     ...o.closest.map(miss => [true, miss.note] as [unknown, string]),
   ];
   return sentences
@@ -74,6 +77,11 @@ export function summarise(o: Outcome): string {
     .map(([, say]) => say)
     .join(' ');
 }
+
+const togetherLine = ([menu]: FoundDish[][]) =>
+  menu &&
+  `If they asked for several dishes, ${menu[0]!.restaurant} has them: ${menu.map(dish => `${dish.name} (${dish.id})`).join(' and ')}. ` +
+    'Add each of them, in the portions they asked for; more places are under together. If they asked for one dish, first tell them that it is not available.';
 
 function headline(o: Outcome, asked: string) {
   const at = o.place ? ` at ${o.place.name}` : '';

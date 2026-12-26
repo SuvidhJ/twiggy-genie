@@ -55,6 +55,10 @@ const RESULTS = {
     not_understood: z.array(z.string()).optional().describe('Words that are on no menu, so they were not used'),
     restaurants: z.array(place),
     similar: z.array(place).describe('Different dishes; offer only as alternatives'),
+    together: z
+      .array(place)
+      .optional()
+      .describe('When no single dish matches: restaurants with several dishes that do together'),
     instead: z.array(place).optional().describe('When nothing matches: other food that fits the user'),
     hidden: z.record(z.string(), z.number()),
     ignored_filters: z.array(z.string()),

@@ -11,7 +11,7 @@ import {
 import { plainName } from './gaps.ts';
 
 const SAYS_ADDED =
-  /\b(?:added|adding|(?:let me|I(?:['’]ll| will)) (?:add|swap|switch|put)|I(?:['’]ve| have) put)\b|जोड़|डाल दि/i;
+  /\b(?:added|adding|(?:let me|I(?:['’]ll| will)) (?:add|swap|switch|put|do (?:that|it)|replace)|I(?:['’]ve| have) put)\b|जोड़|डाल दि/i;
 const DENIES = /\b(?:not|nothing|cannot|unable)\b|n['’]t\b|नहीं/i;
 
 /** The user wants to look or to know, not to order yet. */

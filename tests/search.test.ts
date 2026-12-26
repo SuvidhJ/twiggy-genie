@@ -210,6 +210,28 @@ test("menus split safe and blocked dishes correctly, and never contain the resta
   await assert.rejects(getMenu(await makePerson(), 'R999'), { code: 'NOT_FOUND' });
 });
 
+test('several dishes in one search are found at one restaurant', async () => {
+  const id = await makePerson({ diet: 'veg', allergens: [], city: 'Bengaluru', budget: 2000 });
+  const search = async (query: string) => (await searchRestaurants(id, { query })) as Record<string, any>;
+  const { total_matches, together, summary } = await search('idli with two medu vada');
+  assert.equal(total_matches, 0);
+  assert.match(summary, /If they asked for several dishes, .+ has them/);
+  for (const { id: restaurant, dishes: found } of together) {
+    assert.deepEqual(
+      found
+        .map((dish: any) => (/idli/i.test(dish.name) ? 'idli' : /medu vada/i.test(dish.name) ? 'vada' : dish.name))
+        .toSorted(),
+      ['idli', 'vada'],
+    );
+    assert.ok(
+      found.every((dish: any) => dishById.get(dish.id)!.restaurant_id === restaurant && place(dish.id).is_open),
+    );
+  }
+  const one = await search('prawn curry');
+  assert.equal(one.together, undefined, 'nothing has prawns, so no set of dishes is offered');
+  assert.match(one.summary, /First tell the user that what they asked for is not available/);
+});
+
 test('the cheapest and the fastest come first when asked for', async () => {
   const id = await makePerson({ diet: 'nonveg', allergens: [], city: 'Bengaluru', budget: 2000 });
   const first = async (input: object) => {

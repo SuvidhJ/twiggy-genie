@@ -182,7 +182,8 @@ async function askModel(
     if (chunk.type === 'text-delta') said += chunk.delta;
     if (chunk.type === 'finish') {
       // Our calls and lines go in before the end mark.
-      if (guard.hasFound && !guard.hasTriedToAdd && !hasFailed && !turn.isStopped() && meantToAdd(said, turn.text)) {
+      const hasLeftOpen = guard.hasFound && (!guard.hasTriedToAdd || guard.mustReplaceCart);
+      if (hasLeftOpen && !hasFailed && !turn.isStopped() && meantToAdd(said, turn.text)) {
         const messages = [...request.messages, ...(await result.responseMessages)];
         for await (const extra of addWhatItSaid({ ...request, model: backup, messages, signal, messageMetadata }))
           writer.write(extra as any);

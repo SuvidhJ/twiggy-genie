@@ -68,6 +68,7 @@ export async function searchRestaurants(userId: string, input: SearchInput) {
   const matching = nothingWeSell ? [] : found.dishes.filter(dish => dish.exact);
   const similar = nothingWeSell ? (understoodSomething ? found.dishes : []) : found.dishes.filter(dish => !dish.exact);
   const closest = nothingWeSell || matching.length ? [] : await closestMisses(criteria);
+  const together = !nothingWeSell && !matching.length && terms.length > 1 ? await dishesTogether(criteria) : [];
   const isEmpty = !matching.length && !similar.length && !closest.length;
   const instead = isEmpty ? await otherFood(criteria) : [];
 
@@ -82,6 +83,7 @@ export async function searchRestaurants(userId: string, input: SearchInput) {
       similar,
       closest,
       instead,
+      together,
       avoid: criteria.avoid,
       diet: criteria.diet,
       sort: criteria.sort,
@@ -93,6 +95,7 @@ export async function searchRestaurants(userId: string, input: SearchInput) {
     ...(unknown.length && { not_understood: unknown }),
     restaurants: byRestaurant(matching),
     ...(closest.length && { closest: closest.map(miss => miss.result) }),
+    ...(together.length && { together: together.map(menu => byRestaurant(menu)[0]) }),
     ...(similar.length && !matching.length && { similar: byRestaurant(similar) }),
     ...(instead.length && { instead: byRestaurant(instead) }),
     hidden: { allergen: counts.allergen, diet: counts.diet, over_budget: counts.over_budget, closed: counts.closed },
@@ -205,6 +208,31 @@ async function closestMisses(criteria: Criteria): Promise<ClosestMiss[]> {
     });
   }
   return misses;
+}
+
+const wordsOf = (dish: FoundDish) => new Set(`${dish.name} ${dish.cuisine}`.toLowerCase().match(/[a-z0-9]+/g) ?? []);
+
+/**
+ * "Idli with medu vada" is two dishes. A cart holds one restaurant, so these are the restaurants where a few dishes
+ * have all the words between them, the fewest dishes first.
+ */
+async function dishesTogether(criteria: Criteria): Promise<FoundDish[][]> {
+  const { dishes } = await searchDishes({ ...criteria, limit: 1000 });
+  const menus: FoundDish[][] = [];
+  for (const menu of Map.groupBy(dishes, dish => dish.restaurant_id).values()) {
+    const missing = new Set(criteria.terms);
+    const chosen: FoundDish[] = [];
+    const gain = (dish: FoundDish) => [...wordsOf(dish)].filter(word => missing.has(word)).length;
+    while (missing.size) {
+      const best = menu.toSorted((a, b) => gain(b) - gain(a) || b.rating - a.rating || a.price - b.price)[0]!;
+      if (!gain(best)) break;
+      chosen.push(best);
+      wordsOf(best).forEach(word => missing.delete(word));
+    }
+    if (!missing.size) menus.push(chosen);
+  }
+  const rating = (menu: FoundDish[]) => menu.reduce((sum, dish) => sum + dish.rating, 0) / menu.length;
+  return menus.toSorted((a, b) => a.length - b.length || rating(b) - rating(a)).slice(0, 3);
 }
 
 /** Well-rated food of any kind within the other limits, so that an assistant has something real to offer. */
