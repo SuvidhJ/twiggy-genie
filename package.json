@@ -13,6 +13,7 @@
     "start": "next start",
     "package": "node scripts/package.ts",
     "db": "node scripts/dev-db.ts",
+    "migrate": "node db/migrate.ts",
     "format": "prettier --write .",
     "lint": "oxlint && prettier --check .",
     "typecheck": "tsc --noEmit",
