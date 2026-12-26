@@ -759,6 +759,16 @@ suite('allergies', () => {
     assert.deepEqual(answered.tools, ['ALLERGEN_BLOCKED']);
   });
 
+  test('only named, and the dish is in the cart already: we ask, whoever makes the preview', async () => {
+    for (const steps of [[add('D0001'), preview], [add('D0001')]]) {
+      const chat = await newChat();
+      await chat.say('lemon rice', [add(peanut.id), preview], 'Here.');
+      const reply = await chat.say('no peanuts please, and add a masala dosa', ...steps.map(step => [step]), 'Here.');
+      assert.deepEqual([reply.ask, reply.confirm], [['peanut'], null], `${steps.length} steps`);
+      assert.doesNotMatch((await chat.say('ok')).text, /order is placed/);
+    }
+  });
+
   test('the question answered in a sentence of their own', async () => {
     const askedAbout = async () => {
       const chat = await newChat();

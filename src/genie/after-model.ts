@@ -4,6 +4,7 @@ import { readQuery } from '../commerce/read-query.ts';
 import { menuVocabulary } from '../commerce/search.ts';
 import { readAllergies } from './allergy-reader.ts';
 import type { Answer } from './answer-reader.ts';
+import { askFirst } from './ask-first.ts';
 import { allergyState, setAllergyState, setWaiting, takeWaiting, waitingCard } from './chat-store.ts';
 import { refuses, saidAnotherDish, saidToBeRemoved, withoutOffers } from './follow-through.ts';
 import {
@@ -177,12 +178,14 @@ type Closing = {
  * the order to say yes to; and the true state of the cart.
  */
 export async function closingLines(turn: Turn, reply: Closing) {
-  const { asking } = await allergyState(turn.chatId);
+  const canPreview = reply.needsPreview && !turn.isStopped();
+  let { asking } = await allergyState(turn.chatId);
+  if (canPreview && !asking.length) asking = await askFirst(turn.chatId, turn.call);
   if (asking.length) {
     say(turn, areYouAllergic(asking, turn.hindi));
     show(turn, 'data-ask', asking);
   } else {
-    if (reply.needsPreview && !turn.isStopped()) await previewForModel(turn);
+    if (canPreview) await previewForModel(turn);
     const card = await waitingCard(turn.chatId);
     if (card) {
       const said = reply.said ?? '';

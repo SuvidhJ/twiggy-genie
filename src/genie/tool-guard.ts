@@ -2,9 +2,9 @@
 // what only the chat knows: which calls came together, what the user named, and what the model must not see.
 import type { ToolSet } from 'ai';
 import { allergensMeantBy } from '../commerce/allergens.ts';
-import { db } from '../db.ts';
 import { onlyWantsToEat, readAllergies } from './allergy-reader.ts';
-import { allergyState, setAllergyState, setWaiting } from './chat-store.ts';
+import { askFirst } from './ask-first.ts';
+import { setWaiting } from './chat-store.ts';
 import { sortIn } from '../commerce/read-query.ts';
 import { onlyAsksToSee } from './follow-through.ts';
 import { readResult } from './mcp-client.ts';
@@ -270,23 +270,10 @@ export class ToolGuard {
   private async askAboutAllergyFirst(name: string, input: Result): Promise<Result | null> {
     if (name !== 'add_to_cart' && name !== 'preview_order') return null;
     const { chatId, call } = this.options;
-    const { named } = await allergyState(chatId);
-    if (!named.length) return null;
-    const dishes =
-      name === 'add_to_cart'
-        ? [String(input.dish_id)]
-        : ((await call('view_cart')).items ?? [])
-            .filter((item: any) => !item.added_by || item.to_share)
-            .map((item: any) => item.dish_id);
-    const [{ found }] = (await db.query(
-      `select array(select distinct allergen from dishes d, unnest($2::text[]) allergen
-        where d.id = any($1) and has_allergen(d.allergens, d.name, array[allergen]) order by allergen) as found`,
-      [dishes, named],
-    )) as [{ found: string[] }];
+    const found = await askFirst(chatId, call, name === 'add_to_cart' ? String(input.dish_id) : undefined);
     if (!found.length) return null;
     this.notAdded = 'held';
     await this.markRefused(name);
-    await setAllergyState(chatId, named, found);
     return {
       code: 'ASK_FIRST',
       message: `Not done. The app is now asking the user about ${found.join(', ')}. End your turn; do not ask it yourself.`,
