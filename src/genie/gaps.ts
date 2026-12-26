@@ -4,6 +4,7 @@ import { readQuery } from '../commerce/read-query.ts';
 import { menuVocabulary } from '../commerce/search.ts';
 import { NOT_SOLD } from '../commerce/words.ts';
 import { db } from '../db.ts';
+import type { CallTool } from './types.ts';
 
 const isFoodWeLack = (word: string) => NOT_SOLD.has(word) || NOT_SOLD.has(word.replace(/s$/, ''));
 
@@ -32,6 +33,13 @@ export async function foodsNotSold(text: string, searched: Iterable<string>): Pr
 export async function foodPart(text: string): Promise<string | undefined> {
   const vocabulary = await menuVocabulary();
   return text.split(/[.,;!?।\n]+/).findLast(part => readQuery(part, vocabulary).terms.length);
+}
+
+/** The food they want is on the menus here, and all of it is hidden for this user: then what the search says. */
+export async function searchIfBlocked(call: CallTool, wanted: string) {
+  const query = await foodPart(wanted);
+  const result: Record<string, any> = query ? await call('search_restaurants', { query }) : {};
+  return result.total_matches === 0 && result.hidden?.allergen + result.hidden?.diet > 0 ? result : null;
 }
 
 const NAMED_ALLERGY = [

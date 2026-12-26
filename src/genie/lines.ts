@@ -36,6 +36,13 @@ export function nowAvoiding(allergens: string[], takenOut: string[], stillInCart
   );
 }
 
+/** They are allergic, and everything they asked for has it. */
+export function noneWithout(allergens: string[], others: { name: string; price: number }[], hindi: boolean) {
+  const list = others.map(({ name, price }) => `${name} (${rupees(price)})`).join(', ');
+  return hindi
+    ? `यहाँ ${foods(allergens, true)} के बिना ऐसी कोई डिश नहीं है।${list && ` ये मिल सकते हैं: ${list}।`}`
+    : `None of those comes without ${foods(allergens, false)} here.${list && ` You could have ${list}.`}`;
+}
 export const whatInstead = (hindi: boolean) => (hindi ? 'इसकी जगह क्या मंगाना चाहेंगे?' : 'What would you like instead?');
 export const nowPortions = (quantity: number, name: string) => `${quantity} × ${name}.`;
 
@@ -56,6 +63,7 @@ export const onlyAfterYes = (hindi: boolean) =>
 export function insteadOfUntrue(why: Dropped, hindi: boolean) {
   if (why === 'internal') return hindi ? 'पहले एक बात।' : 'One thing first.';
   if (why === 'held') return hindi ? 'इसे जोड़ने से पहले एक सवाल।' : 'One question before I add it.';
+  if (why === 'cut') return hindi ? 'अभी की स्थिति यह है।' : 'This is where we are.';
   if (why === 'refused') return notAdded(hindi);
   if (why === 'order') return hindi ? 'अभी कुछ भी ऑर्डर नहीं हुआ है।' : 'Nothing is ordered yet.';
   return hindi

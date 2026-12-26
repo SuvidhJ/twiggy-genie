@@ -16,7 +16,7 @@ const SAYS_ADDED =
 const DENIES = /\b(?:not|nothing|cannot|unable)\b|n['’]t\b|नहीं/i;
 
 const HAS_ADDED = /\badded\b|\bI(?:['’]ve| have) put\b|जोड़ (?:दि|दी)|डाल दि/i;
-const CART_HAS = /\bcart (?:now |still )*(?:has|holds|contains|includes)\b/i;
+const CART_HAS_OR_ADDING = /\badding\b|\bcart (?:now |still )*(?:has|holds|contains|includes)\b/i;
 /** "I swapped the dosa for the idli": what follows is the new dish. */
 const HAS_SWAPPED = /^.*\b(?:swapped|switched|replaced)\b.*?\b(?:for|with|to)\b/i;
 const BY_THE_USER = /\byou(?:['’]ve| have)? added\b/i;
@@ -64,7 +64,7 @@ export function dishesItSaid(reply: string, known: ShownDish[], inCart: { dish_i
 export async function saidAnotherDish(reply: string, inOrder: string[]) {
   const names = (await allDishNames()).toSorted((a, b) => b.length - a.length); // "masala dosa" is in "mysore masala dosa"
   const holds = new Set(inOrder.map(plainName));
-  return [...claimsOfAdding(reply), ...claimsWith(CART_HAS, reply)].some(claim => {
+  return [...claimsOfAdding(reply), ...claimsWith(CART_HAS_OR_ADDING, reply)].some(claim => {
     let rest = claim.toLowerCase().replace(/\s+/g, ' ');
     return names.some(name => {
       if (!rest.includes(name)) return false;

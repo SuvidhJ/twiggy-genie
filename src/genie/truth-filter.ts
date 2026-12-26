@@ -83,7 +83,7 @@ export class KnownPrices {
 /** An offer that is said to cost less than what was chosen. */
 const CHEAPER = /\b(?:cheaper|less expensive|lower[- ](?:cost|priced?))\b/i;
 
-export type Dropped = 'price' | 'order' | 'internal' | 'held' | 'refused';
+export type Dropped = 'price' | 'order' | 'internal' | 'held' | 'refused' | 'cut';
 
 type Options = {
   prices: KnownPrices;
@@ -106,6 +106,12 @@ export function onlyTrue(stream: ReadableStream<UIMessageChunk>, options: Option
   let dropped: Dropped | null = null;
   /** The end of a text that stops in mid-sentence. When a call or a new text follows, the model gave it up. */
   let unfinished: { id: string; text: string } | null = null;
+  const words = new Set<string>();
+  /** "Added another Mas": the last word is only the start of one that the menu has. */
+  const isCutOff = (text: string) => {
+    const last = /(\p{L}+)\s*$/u.exec(text.toLowerCase())?.[1];
+    return last !== undefined && !words.has(last) && [...words].some(word => word.startsWith(last));
+  };
 
   const problemWith = (sentence: string): Dropped | null => {
     if (INTERNAL.test(sentence)) return 'internal';
@@ -149,11 +155,19 @@ export function onlyTrue(stream: ReadableStream<UIMessageChunk>, options: Option
         if (unfinished) {
           const { id, text } = unfinished;
           const isGivenUp = chunk.type.startsWith('tool-') || chunk.type === 'text-start';
-          if (!isGivenUp) out.enqueue({ type: 'text-delta', id, delta: text });
+          if (!isGivenUp && !isCutOff(text)) out.enqueue({ type: 'text-delta', id, delta: text });
+          else if (!isGivenUp && said.trim() === text.trim())
+            out.enqueue({ type: 'text-delta', id, delta: instead('cut') });
           out.enqueue({ type: 'text-end', id });
           unfinished = null;
         }
-        if (chunk.type === 'tool-output-available') prices.learn(chunk.output);
+        if (chunk.type === 'tool-output-available') {
+          prices.learn(chunk.output);
+          for (const [word] of JSON.stringify(chunk.output)
+            .toLowerCase()
+            .matchAll(/\p{L}+/gu))
+            words.add(word);
+        }
         if (chunk.type === 'text-start') {
           openText = chunk.id;
           said = '';

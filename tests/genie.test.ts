@@ -435,12 +435,21 @@ suite('ordering', () => {
     assert.match(reply.text, /What you asked for is not available/);
   });
 
-  test('after the answer about an allergy, the dish they wanted is still what counts', async () => {
+  test('after "I am allergic", the app itself says that there is none, and names what there is', async () => {
     const chat = await newChat();
     await chat.say('peanuts and I are enemies. Get me lemon rice', [add(peanut.id)], 'One moment.');
-    const reply = await chat.say("I'm allergic", [add('D0001'), preview], 'The Mysore Masala Dosa is in your cart.');
-    assert.match(JSON.stringify(chat.main.prompts.at(-1).prompt[0]), /rules out the food they name/);
-    assert.match(reply.text, /What you asked for is not available/);
+    const calls = chat.main.prompts.length;
+    const reply = await chat.say("I'm allergic");
+    assert.equal(chat.main.prompts.length, calls, 'a model said "Adding Lemon Rice"');
+    assert.match(reply.text, /None of those comes without peanut here\. You could have .+ \(₹\d+\)/);
+    assert.deepEqual(await cart(chat), []);
+    for (const [name] of reply.text.matchAll(/Lemon Rice/g)) assert.fail(name);
+
+    const fine = await newChat();
+    await fine.say('something without peanuts please', 'Sure.');
+    await fine.say('ok, masala dosa', [add(peanut.id)], 'One moment.');
+    const dosa = await fine.say("I'm allergic", [add('D0001'), preview], 'Here is your dosa.');
+    assert.deepEqual(dosa.tools, ['ok', 'ok'], 'there is one without, so the model carries on');
   });
 
   test('the dish they asked for is never called something else', async () => {

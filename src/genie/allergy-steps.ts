@@ -3,10 +3,10 @@ import { ALLERGENS } from '../commerce/allergens.ts';
 import { closingLines } from './after-model.ts';
 import { readAllergies } from './allergy-reader.ts';
 import { allergyState, setAllergyState, takeWaiting } from './chat-store.ts';
-import { foodPart } from './gaps.ts';
-import { nowAvoiding, whatInstead } from './lines.ts';
+import { foodPart, plainName, searchIfBlocked } from './gaps.ts';
+import { noneWithout, nowAvoiding, whatInstead } from './lines.ts';
 import { nudge } from './live.ts';
-import { userText } from './shown-dishes.ts';
+import { dishesInResult, userText } from './shown-dishes.ts';
 import { type Turn, say, showStatus } from './turn.ts';
 import { allergyAnswer } from './yes-or-no.ts';
 
@@ -24,6 +24,13 @@ export async function handleAllergies(turn: Turn): Promise<string | null> {
       await setAllergyState(chatId, others);
       await takeWaiting(chatId); // the preview may hold such a dish
       say(turn, nowAvoiding(asking, inCart.out, inCart.left, hindi));
+      const blocked = await searchIfBlocked(turn.call, turn.wanted);
+      if (blocked) {
+        const instead = new Map(dishesInResult(blocked).map(dish => [plainName(dish.name), dish]));
+        say(turn, noneWithout(asking, [...instead.values()].slice(0, 3), hindi));
+        await showOrder(turn);
+        return null;
+      }
       return (
         `note: the user is allergic to ${asking.join(', ')}. This is saved and we already told them so; do not repeat it. ` +
         (inCart.out.length ? `We also took ${inCart.out.join(', ')} out of the cart. ` : '') +
@@ -49,13 +56,16 @@ export async function handleAllergies(turn: Turn): Promise<string | null> {
   await takeWaiting(chatId);
   say(turn, nowAvoiding(mentions.avoid, out, left, hindi));
   if (await foodPart(text)) return `${saved}, and we took ${out.join(', ')} out of the cart and told them`;
-  const cart = await turn.call('view_cart');
-  if (cart.items?.length) await closingLines(turn, { needsPreview: true });
-  else {
-    say(turn, whatInstead(hindi));
-    await showStatus(turn);
-  }
+  if (!(await showOrder(turn))) say(turn, whatInstead(hindi));
   return null;
+}
+
+/** What is left in the cart, to say yes to. False when nothing is. */
+async function showOrder(turn: Turn) {
+  const hasItems = (await turn.call('view_cart')).items?.length > 0;
+  if (hasItems) await closingLines(turn, { needsPreview: true });
+  else await showStatus(turn);
+  return hasItems;
 }
 
 const justNamed = (allergens: string[]) =>

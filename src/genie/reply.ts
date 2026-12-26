@@ -19,7 +19,7 @@ import { mayUseModel } from './daily-limit.ts';
 import { factsFor, isOnItsWay } from './facts.ts';
 import { addWhatItSaid, claimsOfAdding, dishesItSaid, meantToAdd } from './follow-through.ts';
 import { type Trouble, insteadOfUntrue, limitReached, modelTrouble } from './lines.ts';
-import { foodPart } from './gaps.ts';
+import { searchIfBlocked } from './gaps.ts';
 import { nudge } from './live.ts';
 import { connectAs } from './mcp-client.ts';
 import { models as configuredModels, troubleFrom } from './model.ts';
@@ -216,7 +216,7 @@ async function contextFor(turn: Turn, cart: any, order: Record<string, any>, not
   const language = turn.hindi ? 'Hindi, in Devanagari' : 'English, or Hinglish if the user writes Hinglish';
   const facts = `${await factsFor(turn.userId, cart, order, shown)}\nreply in: ${language}`;
   const portions = await hindiPortions(turn.text);
-  const searchFirst = (await isBlocked(turn)) ? SEARCH_FIRST : '';
+  const searchFirst = (await searchIfBlocked(turn.call, turn.wanted)) ? SEARCH_FIRST : '';
   if (note || portions || searchFirst) return [facts, portions, note, searchFirst].filter(Boolean).join('\n');
   const unclear = await shouldAsk(turn.text, {
     inCart: cart?.items.length ?? 0,
@@ -231,14 +231,6 @@ async function contextFor(turn: Turn, cart: any, order: Record<string, any>, not
 /** Refusing from the profile alone, the model offered a "fish curry" that no menu has. */
 const SEARCH_FIRST =
   'hint: their profile rules out the food they name. Call search_restaurants with it anyway: it returns what is there instead. Offer nothing else';
-/** The food they want is on the menus here, and all of it is hidden for this user. */
-async function isBlocked({ call, wanted }: Turn) {
-  const food = await foodPart(wanted);
-  if (!food) return false;
-  const { total_matches, hidden } = (await call('search_restaurants', { query: food })) as Record<string, any>;
-  return total_matches === 0 && hidden?.allergen + hidden?.diet > 0;
-}
-
 /** Cut at a user message, so that a tool call is never separated from its result. */
 function lastTurns(messages: GenieMessage[]) {
   const starts = messages.flatMap((message, at) => (message.role === 'user' ? [at] : []));

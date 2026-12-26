@@ -106,6 +106,7 @@ test('another dish than the order holds', async () => {
   assert.ok(await other('I swapped the Rasmalai for the Medu Vada.', 'Rasmalai (Large)'));
   assert.ok(!(await other('I swapped the Rasmalai for the Medu Vada.', 'Medu Vada')));
   assert.ok(await other('Now your cart has the Rasmalai and the Medu Vada.', 'Medu Vada'), 'one of them is gone');
+  assert.ok(await other('Adding the Rasmalai for you.', 'Medu Vada'));
   assert.ok(!(await other('Your cart now has the Medu Vada.', 'Medu Vada')));
   assert.ok(!(await other('Medu Vada is ₹341.', 'Rasmalai (Large)')), 'says nothing about adding');
 });
