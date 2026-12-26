@@ -58,6 +58,7 @@ function Shop({ profile, chat, onNewChat }: Loaded & { onNewChat: () => void }) 
   const genie = useGenie(chat);
   /** On a phone, one of these covers the chat. */
   const [open, setOpen] = useState<'chat' | 'cart' | 'menu'>('chat');
+  const [asked, setAsked] = useState({ query: '' });
   const count = live?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0;
 
   const startNew = () => {
@@ -91,7 +92,10 @@ function Shop({ profile, chat, onNewChat }: Loaded & { onNewChat: () => void }) 
         </nav>
       </header>
       <Chat genie={genie} live={live} profile={profile} />
-      <Menu isOpen={open === 'menu'} onClose={() => setOpen('chat')} />
+      {open === 'menu' && (
+        // A new key when the diet or the allergies change: the old list has dishes that no longer fit.
+        <Menu key={`${live?.diet} ${live?.avoid}`} asked={asked} onAsk={setAsked} onClose={() => setOpen('chat')} />
+      )}
       <Cart live={live} onReview={review} onClose={() => setOpen('chat')} />
       <button type="button" className="cart-bar" onClick={() => setOpen('cart')} hidden={!count || open !== 'chat'}>
         <span>

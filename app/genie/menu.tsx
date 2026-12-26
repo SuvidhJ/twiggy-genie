@@ -15,23 +15,28 @@ type Dish = {
 type Place = { id: string; name: string; cuisine: string; rating: number; dishes: Dish[] };
 type Found = { summary: string; restaurants: Place[]; similar?: Place[] };
 
+type Props = { asked: { query: string }; onAsk: (asked: { query: string }) => void; onClose: () => void };
+
 /** Browse and add without Genie: the shop works even when the model does not. */
-export function Menu({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+export function Menu({ asked, onAsk, onClose }: Props) {
   const [found, setFound] = useState<Found | null>(null);
   const [problem, setProblem] = useState('');
   const [added, setAdded] = useState('');
   /** A dish from another restaurant: adding it would empty the cart, so ask. */
   const [switching, setSwitching] = useState<{ dish: Dish; current: string } | null>(null);
 
-  async function search(query: string) {
-    const answer = await shop('search_restaurants', { query, limit: 20 });
-    const isGood = answer.ok && !answer.data.code;
-    setProblem(isGood ? '' : messageOf(answer));
-    if (isGood) setFound(answer.data);
-  }
   useEffect(() => {
-    if (isOpen && !found) void search('');
-  }, [isOpen, found]);
+    let isOld = false;
+    void shop('search_restaurants', { query: asked.query, limit: 20 }).then(answer => {
+      if (isOld) return; // a newer search is on its way
+      const isGood = answer.ok && !answer.data.code;
+      setProblem(isGood ? '' : messageOf(answer));
+      if (isGood) setFound(answer.data);
+    });
+    return () => {
+      isOld = true;
+    };
+  }, [asked]);
 
   async function add(dish: Dish, replace = false) {
     setSwitching(null);
@@ -43,10 +48,9 @@ export function Menu({ isOpen, onClose }: { isOpen: boolean; onClose: () => void
   }
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    void search(String(new FormData(event.currentTarget).get('query') ?? ''));
+    onAsk({ query: String(new FormData(event.currentTarget).get('query') ?? '') });
   };
 
-  if (!isOpen) return null;
   const places = found?.restaurants.length ? found.restaurants : (found?.similar ?? []);
   return (
     <section className="menu" aria-label="Menu">
@@ -59,7 +63,7 @@ export function Menu({ isOpen, onClose }: { isOpen: boolean; onClose: () => void
       <form onSubmit={submit} className="row">
         <label>
           Dish, cuisine or restaurant
-          <input name="query" placeholder="masala dosa under 200" maxLength={200} />
+          <input name="query" defaultValue={asked.query} placeholder="masala dosa under 200" maxLength={200} />
         </label>
         <button className="primary">Search</button>
       </form>

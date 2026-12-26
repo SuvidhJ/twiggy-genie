@@ -28,7 +28,9 @@ export function OrderTracker({ orderId, live }: { orderId: string; live: Live | 
   }
   async function speedUp() {
     setFast(true);
-    await api('POST', '/api/order/speed', { order_id: orderId });
+    const answer = await api('POST', '/api/order/speed', { order_id: orderId });
+    setFast(answer.ok);
+    setProblem(answer.ok ? '' : messageOf(answer));
   }
 
   return (
