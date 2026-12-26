@@ -1,4 +1,5 @@
 // Saves and reads a person's profile. Their one cart is made with it, so a person who can shop always has a cart.
+import { AVOIDABLE } from '../commerce/allergens.ts';
 import { type Queryable, db, transaction } from '../db.ts';
 import type { Profile } from './profile-input.ts';
 
@@ -14,13 +15,21 @@ const COLUMNS = [
   'lng',
 ] as const;
 
+type Options = {
+  on?: Queryable;
+  /** The allergens heard in chat that the form showed. One told after the page was opened is kept. */
+  seen?: readonly string[];
+};
+
 /** The form shows every allergen the user avoids, so what is saved replaces the ones Genie heard in chat too. */
-export async function saveProfile(userId: string, profile: Profile, on?: Queryable): Promise<void> {
-  if (!on) return transaction(tx => saveProfile(userId, profile, tx));
+export async function saveProfile(userId: string, profile: Profile, options: Options = {}): Promise<void> {
+  const { on, seen = AVOIDABLE } = options;
+  if (!on) return transaction(tx => saveProfile(userId, profile, { on: tx, seen }));
   await on.query(
-    `insert into profiles (user_id, ${COLUMNS.join(', ')}) values ($1, ${COLUMNS.map((_, i) => `$${i + 2}`).join(', ')})
-    on conflict (user_id) do update set chat_allergens = '{}', ${COLUMNS.map(name => `${name} = excluded.${name}`).join(', ')}`,
-    [userId, ...COLUMNS.map(name => profile[name])],
+    `insert into profiles (user_id, ${COLUMNS.join(', ')}) values ($1, ${COLUMNS.map((_, i) => `$${i + 3}`).join(', ')})
+    on conflict (user_id) do update set ${COLUMNS.map(name => `${name} = excluded.${name}`).join(', ')},
+      chat_allergens = array(select unnest(profiles.chat_allergens::text[]) except select unnest($2::text[]))`,
+    [userId, seen, ...COLUMNS.map(name => profile[name])],
   );
   await on.query('insert into carts (user_id) values ($1) on conflict (user_id) do nothing', [userId]);
 }

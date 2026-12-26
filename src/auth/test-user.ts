@@ -23,7 +23,7 @@ export async function handleTestToken(request: Request): Promise<Response> {
       'Test user',
       `${id}@eval.invalid`,
     ]);
-    await saveProfile(id, profile, tx);
+    await saveProfile(id, profile, { on: tx });
     return createTestToken(id, tx);
   });
   return Response.json({ token }, { headers: { 'cache-control': 'no-store' } });

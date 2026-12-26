@@ -74,6 +74,21 @@ test('saving the profile page replaces allergies heard in chat', async () => {
   assert.deepEqual((await caller(body.token)('get_profile')).allergens, []);
 });
 
+test('a profile page opened before an allergy was told does not erase it', async () => {
+  const asha = await newVisitor();
+  const { body } = await asha.send(postToken, '/api/tokens', { method: 'POST', body: {} });
+  const call = caller(body.token);
+  await call('avoid_allergen', { allergen: 'egg' });
+  const { chat_allergens } = (await asha.send(getProfile, '/api/profile')).body.profile; // the page is open now
+  await call('avoid_allergen', { allergen: 'soy' });
+  await asha.saveProfile({ allergens: [], seen: chat_allergens });
+  assert.deepEqual((await call('get_profile')).allergens, ['soy'], 'egg was shown and unticked, soy was never shown');
+  await asha.saveProfile({ allergens: ['soy'], seen: ['soy'] });
+  assert.deepEqual((await asha.send(getProfile, '/api/profile')).body.profile.chat_allergens, []);
+  await asha.saveProfile({ allergens: [], seen: 'soy' }); // unreadable: as if nothing was said about it
+  assert.deepEqual((await call('get_profile')).allergens, []);
+});
+
 test('personal tokens: shown once, at most ten, gone at once when removed', async () => {
   const asha = await newVisitor();
   const bala = await newVisitor();

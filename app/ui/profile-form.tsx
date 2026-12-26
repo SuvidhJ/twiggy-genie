@@ -58,6 +58,7 @@ export function ProfileForm({ saved, short = false, button, before, onSaved }: P
       : await api('PUT', '/api/profile', {
           ...Object.fromEntries(form),
           allergens: [...form.getAll('allergens'), ...other],
+          seen: saved?.chat_allergens ?? [], // one told to Genie since this page was opened must not be lost
         });
     if (answer?.ok) return onSaved();
     setProblem(failed ?? messageOf(answer!));

@@ -7,8 +7,9 @@ export const GET = route(async request => Response.json({ profile: await readOwn
 
 export const PUT = route(async request => {
   const userId = await userOf(request);
-  const profile = readProfile(await readJson(request));
+  const body = await readJson(request);
+  const profile = readProfile(body);
   if ('problem' in profile) throw new Problem(400, profile.problem);
-  await saveProfile(userId, profile);
+  await saveProfile(userId, profile, { seen: Array.isArray(body.seen) ? body.seen.map(String) : undefined });
   return Response.json({ profile: await readOwnProfile(userId) });
 });
