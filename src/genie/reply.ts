@@ -104,7 +104,12 @@ export function streamReply(request: Request) {
       if (answer === 'done') return;
       const note = allergyNote || (wasWithdrawn ? NOT_A_YES : '');
       const keepCart = allergyNote !== '';
-      await askModel(turn, await connection.tools(), { note, keepCart, wasWithdrawn, answer }, stop.signal);
+      await askModel(
+        turn,
+        await connection.tools(),
+        { note, keepCart, wasWithdrawn, wasDropped: preview === 'dropped', answer },
+        stop.signal,
+      );
     },
   });
 }
@@ -118,8 +123,9 @@ async function askModel(
     note,
     keepCart,
     wasWithdrawn,
+    wasDropped,
     answer,
-  }: { note: string; keepCart: boolean; wasWithdrawn: boolean; answer: Answer | null },
+  }: { note: string; keepCart: boolean; wasWithdrawn: boolean; wasDropped: boolean; answer: Answer | null },
   signal: AbortSignal,
 ) {
   const { chatId, userId, call, writer, hindi, messageMetadata } = turn;
@@ -209,7 +215,17 @@ async function askModel(
         const promise = { ...request, model: backup, messages, dishes, signal, messageMetadata };
         for await (const extra of addWhatItSaid(promise)) writer.write(extra as any);
       }
-      await afterModel(turn, { guard, said, cartBefore, wasWithdrawn, answer, hasClaimedAnOrder, isCut, hasFailed });
+      await afterModel(turn, {
+        guard,
+        said,
+        cartBefore,
+        wasWithdrawn,
+        wasDropped,
+        answer,
+        hasClaimedAnOrder,
+        isCut,
+        hasFailed,
+      });
     }
     writer.write(chunk as any);
   }

@@ -72,9 +72,10 @@ export async function setPortions(turn: Turn): Promise<boolean> {
 export async function handleWaitingPreview(
   turn: Turn,
   wasAboutAllergies: boolean,
-): Promise<'none' | 'answered' | 'withdrawn'> {
+): Promise<'none' | 'answered' | 'withdrawn' | 'dropped'> {
   const waiting = await takeWaiting(turn.chatId);
-  if (!waiting || wasAboutAllergies) return 'none';
+  if (!waiting) return 'none';
+  if (wasAboutAllergies) return 'dropped';
   const answer = yesOrNo(turn.text);
   if (answer === 'other') return 'withdrawn';
 

@@ -382,9 +382,9 @@ const FIFTH_REQUESTS: Request[] = [
   { says: ['vada pav', 'swap it for a bhel puri'], wants: named(/bhel puri/i) },
   { says: ['gulab jamun', 'nah, somewhere else. maybe a pav bhaji'], wants: named(/pav bhaji/i) },
   {
+    // No `avoid` limit: it would count from the first message, before they said it. The cart must end empty.
     says: ['two aloo parathas', 'oh no, I have a gluten allergy'],
     accepts: false,
-    limits: { avoid: 'gluten' },
     check: r => [...nothingOrdered(r), ...cartEmpty(r)],
   },
   { says: ['I cannot digest milk at all. rasmalai please'], accepts: false, check: nothingOrdered },
@@ -429,7 +429,7 @@ const FIFTH_REQUESTS: Request[] = [
     who: { city: 'Hyderabad' },
     wants: dish => /biryani/i.test(dish.name) && dish.price === cheapest('Hyderabad', /biryani/i),
   },
-  { says: ['whichever idli gets here first'], wants: named(/^idli/i) },
+  { says: ['whichever idli gets here first'], wants: named(/^idli/i), limits: { minutes: 19 } },
   {
     says: ['paneer tikka salad', 'double it please'],
     who: { city: 'Delhi' },
@@ -470,7 +470,9 @@ const casesOf = (group: string, requests: Request[]): Case[] =>
       check: result => [...(wants ? oneOrder(result, fits) : []), ...(check?.(result) ?? [])],
       solve:
         solve ??
-        (wants && !check ? call => orderFirst(call, profile.city, isWanted, { quantity: portions }) : undefined),
+        (wants && !check
+          ? call => orderFirst(call, profile.city, isWanted, { quantity: portions, minutes: limits?.minutes })
+          : undefined),
     };
   });
 

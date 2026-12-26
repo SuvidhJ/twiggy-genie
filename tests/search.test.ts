@@ -243,6 +243,13 @@ test('the cheapest and the fastest come first when asked for', async () => {
   for (const input of [{ query: 'cheapest dosa' }, { query: 'sabse sasta dosa' }, { query: 'dosa', sort: 'price' }])
     assert.equal((await first(input)).dish!.price, cheapest, JSON.stringify(input));
 
+  for (const query of ['whichever idli gets here first', 'idli asap', 'an idli, make it quick']) {
+    const { dish: idli, summary: how } = await first({ query });
+    assert.match(how, /fastest first/, query);
+    assert.equal((await first({ query: 'idli', max_eta_minutes: idli!.eta_minutes - 1 })).total_matches, 0, query);
+  }
+  assert.doesNotMatch((await first({ query: 'what is the price of a dosa' })).summary, /sorted/);
+
   const { dish, summary } = await first({ sort: 'fastest' });
   assert.match(summary, /fastest first/);
   const faster = await first({ max_eta_minutes: dish!.eta_minutes - 1 });

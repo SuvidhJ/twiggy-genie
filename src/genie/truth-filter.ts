@@ -81,6 +81,9 @@ export class KnownPrices {
     [1, ...this.portions].some(portions => [...this.known].some(price => this.known.has(price + sum / portions)));
 }
 
+/** A model once wrote "Your", 120 invisible characters, " Mas", and an apology for it. */
+const GARBLED = /(?:[\u200b\u2060\ufeff]\s*){3}/;
+const APOLOGY = /\bsomething went wrong\b/i;
 /** An offer that is said to cost less than what was chosen. */
 const CHEAPER = /\b(?:cheaper|less expensive|lower[- ](?:cost|priced?))\b/i;
 
@@ -116,7 +119,7 @@ export function onlyTrue(stream: ReadableStream<UIMessageChunk>, options: Option
 
   const problemWith = (sentence: string): Dropped | null => {
     if (INTERNAL.test(sentence)) return 'internal';
-    if (isCutOff(sentence)) return 'cut';
+    if (isCutOff(sentence) || GARBLED.test(sentence) || (dropped === 'cut' && APOLOGY.test(sentence))) return 'cut';
     if (!hasOrder && CLAIMS_AN_ORDER.test(sentence) && !DENIES.test(sentence)) return 'order';
     const notAdded = options.notAdded?.();
     if (notAdded && claimsOfAdding(sentence).length) return notAdded;

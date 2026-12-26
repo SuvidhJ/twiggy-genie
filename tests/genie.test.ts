@@ -128,6 +128,29 @@ suite('ordering', () => {
     assert.match(output(), /cheapest first/);
   });
 
+  test('the order they asked for does not depend on the model', async () => {
+    const chat = await newChat();
+    const search = [{ tool: 'search_restaurants', input: { query: 'idli' } }];
+    const output = () => JSON.stringify(chat.main.prompts.at(-1).prompt.at(-1).content[0].output);
+    await chat.say('whichever idli gets here first', search, 'Here.');
+    assert.match(output(), /fastest first/);
+    await chat.say('the cheapest idli', search, 'Here.');
+    assert.match(output(), /cheapest first/);
+  });
+
+  test('a later time is never passed over', async () => {
+    const chat = await newChat();
+    const silent = await chat.say('a dosa at 8 pm', [add('D0001'), preview], 'I added the dosa.');
+    assert.match(silent.text, /I cannot order for a later time: a yes orders it for now/);
+    const other = await newChat();
+    const honest = await other.say(
+      'a dosa at 8 pm',
+      [add('D0001'), preview],
+      'I cannot schedule it, so it is for now.',
+    );
+    assert.doesNotMatch(honest.text, /later time/);
+  });
+
   test('a word that is searched for is not left out as well', async () => {
     const chat = await newChat();
     const search = { tool: 'search_restaurants', input: { query: 'paneer butter masala', exclude: ['paneer', 'dal'] } };
@@ -629,6 +652,21 @@ suite('allergies', () => {
     await more.say('lemon rice', [add(peanut.id), preview], 'Here.');
     await more.say("I'm allergic to peanuts, get me a dosa", [add('D0001'), preview], 'Here is your dosa.');
     assert.deepEqual(await cart(more), ['1 x D0001'], 'the model does the rest');
+  });
+
+  test('told while the cart is fine: the app itself says that it is saved', async () => {
+    const chat = await newChat();
+    await chat.say('a dosa', [add('D0001'), preview], 'Here.');
+    const reply = await chat.say("also, I'm allergic to soy", [preview], 'Your \u200b\u200b\u200b\u200b Mas');
+    assert.match(reply.text, /^Got it\. I will avoid soy from now on\./);
+    assert.doesNotMatch(reply.text, /\u200b/);
+    assert.match(reply.text, /This order is 1 × /);
+
+    const silent = await newChat();
+    await silent.say('a dosa', [add('D0001'), preview], 'Here.');
+    const shown = await silent.say("also, I'm allergic to soy", 'All set.');
+    assert.ok(shown.confirm, 'the order is shown again, though the model did nothing');
+    assert.match((await silent.say('yes')).text, /Your order is placed/);
   });
 
   test('fish has no label, and is kept away all the same', async () => {

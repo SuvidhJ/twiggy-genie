@@ -69,6 +69,20 @@ export async function cannotLeaveOut(text: string): Promise<string[]> {
   return readQuery(text, await menuVocabulary()).understood.cannot_check ?? [];
 }
 
+const LATER = new RegExp(
+  [
+    '(?<!\\b(?:since|from|until|till) )(?<!\\d)\\d{1,2}(?:[:.]\\d\\d)? ?(?:(?:am|pm|baje|o.?clock)\\b|बजे)',
+    '\\b(?:tomorrow|schedule|pre-?order|for later|after an hour|kal (?:ke liye|subah|dopahar|shaam|raat))\\b',
+    '\\b(?:in|after) (?:\\d+|two|three|four|a few|a couple of) hours\\b',
+    'कल (?:के लिए|सुबह|दोपहर|शाम|रात)',
+  ].join('|'),
+  'i',
+);
+/** "One dal makhani at 8 pm". We only order for now, and a yes would bring it at the wrong time. */
+export const wantsItLater = (text: string) => LATER.test(text);
+export const saysOnlyNow = (reply: string) =>
+  /\bschedul|\b(?:later|in advance|pre-?order\w*|for now|right now|only now)\b|बाद में|अभी के लिए/i.test(reply);
+
 const DENIES = /\b(?:no|not|none|nothing|cannot|unable|unavailable|without)\b|n['’]t\b|नहीं/i;
 const CANNOT = /\b(?:cannot|unable|not (?:able|possible|list|label)|no (?:label|information|info|way))\b|n['’]t\b|नहीं/i;
 const inOneSentence = (reply: string, word: string, words: RegExp) =>

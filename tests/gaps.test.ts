@@ -3,7 +3,7 @@ import './helpers/database.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-const { allergyWithoutLabel, cannotLeaveOut, foodsNotSold, saysItCannot, saysNoTo } =
+const { allergyWithoutLabel, cannotLeaveOut, foodsNotSold, saysItCannot, saysNoTo, saysOnlyNow, wantsItLater } =
   await import('../src/genie/gaps.ts');
 const { readQuery } = await import('../src/commerce/read-query.ts');
 const { menuVocabulary } = await import('../src/commerce/search.ts');
@@ -68,6 +68,28 @@ test('what cannot be left out', async () => {
   assert.deepEqual(await cannotLeaveOut('masala dosa'), []);
 });
 
+test('a later time', () => {
+  for (const text of [
+    'bring me one dal makhani at 8 pm tonight',
+    'biryani for tomorrow',
+    'dosa at 7:30pm',
+    'kal subah idli bhej dena',
+    'रात 8 बजे एक बिरयानी',
+    'in two hours, a pizza',
+    'schedule a dosa',
+  ])
+    assert.ok(wantsItLater(text), text);
+  for (const text of [
+    'two dosas',
+    'I have not eaten since 2 pm, a dosa',
+    'under 30 minutes',
+    'kal wala order',
+    'jaldi',
+  ])
+    assert.ok(!wantsItLater(text), text);
+  assert.ok(saysOnlyNow('I cannot schedule it.') && !saysOnlyNow('I added the dosa. It arrives in 30 minutes.'));
+});
+
 test('asking to see is not asking to order', () => {
   for (const text of [
     'just tell me which biryanis you have',
@@ -75,6 +97,9 @@ test('asking to see is not asking to order', () => {
     'what desserts are there?',
     'menu dikhao',
     'any good desserts here?',
+    'what can I get under 100?',
+    'what should we order?',
+    'anything with egg in it?',
   ])
     assert.ok(onlyAsksToSee(text), text);
   for (const text of [
@@ -84,6 +109,8 @@ test('asking to see is not asking to order', () => {
     'a curry which is mild',
     'masala dosa',
     'something spicy',
+    'anything with egg',
+    'what a day. get me a dosa',
   ])
     assert.ok(!onlyAsksToSee(text), text);
 });

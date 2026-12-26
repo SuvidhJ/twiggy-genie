@@ -5,6 +5,7 @@ import { allergensMeantBy } from '../commerce/allergens.ts';
 import { db } from '../db.ts';
 import { onlyWantsToEat, readAllergies } from './allergy-reader.ts';
 import { allergyState, setAllergyState, setWaiting } from './chat-store.ts';
+import { sortIn } from '../commerce/read-query.ts';
 import { onlyAsksToSee } from './follow-through.ts';
 import { readResult } from './mcp-client.ts';
 import { type ShownDish, dishesInResult } from './shown-dishes.ts';
@@ -130,7 +131,9 @@ export class ToolGuard {
       !LIMIT.test(this.options.allText) &&
       !(input.max_price <= this.options.priceInCart); // "find a cheaper one" is a limit too
     if (isOwnLimit) input = { ...input, max_price: undefined };
-    if (input.sort && !WANTS_SORTING.test(this.options.text)) input = { ...input, sort: undefined };
+    const sort = sortIn(this.options.text);
+    if (name === 'search_restaurants' && sort) input = { ...input, sort };
+    else if (input.sort && !WANTS_SORTING.test(this.options.text)) input = { ...input, sort: undefined };
     // "Paneer fried rice" without paneer finds nothing.
     if (name === 'search_restaurants' && Array.isArray(input.exclude) && input.query) {
       const query = String(input.query).toLowerCase();

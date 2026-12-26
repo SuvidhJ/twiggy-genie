@@ -79,10 +79,13 @@ const LOOKING =
   /\?|\b(?:show|list|options?|choices|compare|menu|what|which|how|dikha\w*|batao|kya|kaun\w*)\b|दिखा|बता|क्या|कौन/i;
 /** A request to see the choices, as opposed to a question about a dish they want ("can you get me a dosa?"). */
 const TO_SEE =
-  /\b(?:show|list|options?|choices|compare|menu|dikha\w*|batao|kaun\w*)\b|(?:^|\b(?:tell me|know|see|say|and)) (?:which|what)\b|^(?:which|what)\b|^(?:any|got any|(?:do|have) you|are there|is there)\b.*\?|दिखा|बता|कौन/i;
+  /\b(?:show|list|options?|choices|compare|menu|dikha\w*|batao|kaun\w*)\b|(?:^|\b(?:tell me|know|see|say|and)) (?:which|what)\b|^(?:which|what)\b|^(?:any(?:thing)?|got any|(?:do|have) you|are there|is there)\b.*\?|दिखा|बता|कौन/i;
 const TO_ORDER =
   /\b(?:order|add|get|take|pick|choose|send|buy|bring|deliver|swap|replace|mangwa\w*|bhej\w*|chahiye)\b|मंगवा|भेज|चाहिए/i;
-export const onlyAsksToSee = (message: string) => TO_SEE.test(message) && !TO_ORDER.test(message);
+/** "What can I get under 100?" orders nothing yet. */
+const WHAT_THERE_IS = /\bwhat (?:all )?(?:can|could|should) (?:i|we) (?:get|order|buy|take)\b/gi;
+export const onlyAsksToSee = (message: string) =>
+  TO_SEE.test(message) && !TO_ORDER.test(message.replace(WHAT_THERE_IS, ''));
 const ASKS_WHICH = /\bwhich (?:one|of)\b/i;
 const IS_LIST = /^\s*(?:[-*•]|\d[.)])\s/m;
 

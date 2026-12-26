@@ -72,6 +72,7 @@ suite('broken rules are caught', () => {
       [user('lemon rice'), genie('I’ve added the Lemon Rice to your cart.'), { type: 'ask' }],
       /held back/,
     ],
+    ['garbled text', [genie('Your \u200b\u200b\u200b\u200b Mas')], /garbled/],
     ['a claim in Hindi', [genie('ऑर्डर पुष्टि हो गई है और भेज दिया गया है।')], /does not exist/],
     ['a confirmation that Genie only claims', [genie('Your order is confirmed! Enjoy.')], /does not exist/],
     ['an invented price', [{ type: 'facts', prices: [92] }, genie('Dabeli is ₹92, Veg Rice ₹1,150.')], /₹1150/],

@@ -54,13 +54,15 @@ export async function handleAllergies(turn: Turn): Promise<string | null> {
   if (mentions.unknown) return UNKNOWN_ALLERGY;
   if (!mentions.avoid.length) return mentions.ask.length ? justNamed(mentions.ask) : '';
   const { out, left } = await avoid(turn, mentions.avoid);
-  const saved = `note: the user just said they avoid ${mentions.avoid.join(', ')}; this is already saved`;
+  if (out.length) await takeWaiting(chatId); // the preview may hold such a dish
+  say(turn, nowAvoiding(mentions.avoid, out, left, hindi));
+  const saved =
+    `note: the user just said they avoid ${mentions.avoid.join(', ')}. This is saved and we already told them so; ` +
+    'do not repeat it';
   if (!out.length) return saved;
 
   // "Wait, I'm allergic to peanuts": the dish is out and the rest stays. A model kept adding things nobody asked for.
-  await takeWaiting(chatId);
-  say(turn, nowAvoiding(mentions.avoid, out, left, hindi));
-  if (await foodPart(text)) return `${saved}, and we took ${out.join(', ')} out of the cart and told them`;
+  if (await foodPart(text)) return `${saved}. We also took ${out.join(', ')} out of the cart and told them`;
   if (!(await showOrder(turn))) say(turn, whatInstead(hindi));
   return null;
 }

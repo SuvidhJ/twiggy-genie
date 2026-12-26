@@ -65,10 +65,15 @@ export function readQuery(text: string, vocabulary: Vocabulary): Reading {
   };
 }
 
-/** "The cheapest dosa", "sabse sasta", "jaldi". */
+/** "The cheapest dosa", "sabse sasta", "jaldi", "whichever gets here first". Models also send "price" or "eta". */
 export function sortIn(text: string): Sort | null {
-  if (/\b(?:cheap\w*|lowest price|least expensive|price|sast[aei])\b|सस्त/i.test(text)) return 'cheapest';
-  if (/\b(?:fast\w*|quick\w*|soonest|earliest|eta|jaldi)\b|जल्दी/i.test(text)) return 'fastest';
+  if (/\b(?:cheap\w*|lowest price|least expensive|sast[aei])\b|^(?:by )?price|सस्त/i.test(text)) return 'cheapest';
+  if (
+    /\b(?:fast\w*|quick\w*|soonest|earliest|jaldi|asap|as soon as possible|in a hurry)\b|^(?:by )?eta\b|\b(?:here|arrives?|comes?|reaches|delivered) first\b|जल्दी/i.test(
+      text,
+    )
+  )
+    return 'fastest';
   return null;
 }
 

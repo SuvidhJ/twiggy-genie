@@ -14,7 +14,9 @@ import {
   misstatesOrder,
   namesOtherDishes,
   saysItCannot,
+  saysOnlyNow,
   saysNoTo,
+  wantsItLater,
 } from './gaps.ts';
 import {
   areYouAllergic,
@@ -25,6 +27,7 @@ import {
   notWhatWasAsked,
   notAdded,
   nothingFound,
+  onlyForNow,
   placeNotFound,
 } from './lines.ts';
 import { nudge } from './live.ts';
@@ -49,6 +52,8 @@ type AfterModel = {
   cartBefore: any;
   /** The message answered an order that was shown, so that order is gone. */
   wasWithdrawn: boolean;
+  /** The message was about an allergy, so the order that was shown is gone. It is shown again if nothing replaced it. */
+  wasDropped: boolean;
   /** How the small reader understood it. */
   answer: Answer | null;
   hasClaimedAnOrder: boolean;
@@ -58,7 +63,7 @@ type AfterModel = {
 };
 
 export async function afterModel(turn: Turn, reply: AfterModel) {
-  const { guard, said, cartBefore, wasWithdrawn, answer, hasClaimedAnOrder, hasFailed } = reply;
+  const { guard, said, cartBefore, wasWithdrawn, wasDropped, answer, hasClaimedAnOrder, hasFailed } = reply;
   const isFinished = !hasFailed && !turn.isStopped();
   const hasRemoved = isFinished && (await removeWhatItSaid(turn, said, cartBefore?.items ?? []));
   await askAboutRefusal(turn, reply);
@@ -68,10 +73,11 @@ export async function afterModel(turn: Turn, reply: AfterModel) {
   const isWaiting = wasWithdrawn && (answer?.kind === 'asks' || IS_QUESTION.test(turn.text));
   const isClaimed = hasClaimedAnOrder && (!wasWithdrawn || answer !== null);
   const isUnchanged = (isWaiting || isClaimed) && !guard.hasActed && cartBefore?.items.length > 0;
+  const isMissing = wasDropped && !(await waitingCard(turn.chatId));
   await closingLines(turn, {
     said,
     nameDishes: hasClaimedAnOrder || reply.isCut,
-    needsPreview: !hasFailed && (guard.needsPreview || hasRemoved || isUnchanged),
+    needsPreview: !hasFailed && (guard.needsPreview || hasRemoved || isUnchanged || isMissing),
     isSomethingElse: !hasGap && guard.hasAdded && !admitsIt(said) && (await isSomethingElse(turn, reply)),
   });
 }
@@ -101,6 +107,7 @@ async function sayWhatIsMissing(turn: Turn, { guard, said }: AfterModel): Promis
   if (unlabelled && !saysItCannot(said, unlabelled)) say(turn, cannotCheck(unlabelled, hindi));
   const wanted = (await cannotLeaveOut(text)).filter(food => !saysItCannot(said, food));
   if (wanted.length && guard.hasAdded) say(turn, cannotPromise(wanted, hindi));
+  if (guard.hasAdded && wantsItLater(text) && !saysOnlyNow(said)) say(turn, onlyForNow(hindi));
   return missing.length > 0;
 }
 

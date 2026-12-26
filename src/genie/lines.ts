@@ -90,6 +90,10 @@ export const cannotCheck = (food: string, hindi: boolean) =>
   hindi
     ? `हमारे मेनू में ${food} की जानकारी नहीं होती, इसलिए मैं इसे जाँच नहीं सकता।`
     : `Our menus have no label for ${food}, so I cannot check for it.`;
+export const onlyForNow = (hindi: boolean) =>
+  hindi
+    ? 'मैं बाद के लिए ऑर्डर नहीं कर सकता। "हाँ" कहते ही ऑर्डर अभी हो जाएगा।'
+    : 'I cannot order for a later time: a yes orders it for now.';
 export const cannotPromise = (left: string[], hindi: boolean) =>
   hindi
     ? `मेनू में सामग्री नहीं लिखी होती और मैं रसोई को संदेश नहीं भेज सकता, इसलिए ${left.join(', ')} के बिना का वादा नहीं कर सकता।`

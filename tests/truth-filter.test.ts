@@ -90,6 +90,15 @@ describe('the truth filter', () => {
     assert.equal(await read([result, ...say('a', 'Added another Masala Dosa'), end]), 'Added another Masala Dosa');
   });
 
+  test('garbled text is dropped, with the apology for it', async () => {
+    const garbled = `Your ${'\u200b'.repeat(120)} Mas  \n\n`;
+    const apology = 'Oops, looks like something went wrong. Please try again.';
+    assert.equal((await left(garbled + apology)).trim(), 'Please try again.');
+    assert.equal((await left(garbled)).trim(), '[cut]');
+    assert.equal(await left('Something went wrong with that search.'), 'Something went wrong with that search.');
+    assert.equal(await left('नहीं, क्\u200dष ठीक है।'), 'नहीं, क्\u200dष ठीक है।', 'joiners belong to Hindi');
+  });
+
   test('"cheaper" must be cheaper', async () => {
     const offer = 'If you’d like a cheaper option, try the Rasmalai for ₹280.';
     assert.equal(await left(`Here it is. ${offer}`, { chosen: 180 }), 'Here it is. ');
