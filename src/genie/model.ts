@@ -17,6 +17,7 @@ const BACKUP = process.env.BACKUP_MODEL ?? 'gpt-4.1-mini';
 export type Models = { main: LanguageModel; backup: LanguageModel };
 
 type Streamed = Awaited<ReturnType<ReturnType<ReturnType<typeof createOpenAICompatible>>['doStream']>>;
+type Model = ReturnType<typeof wrapLanguageModel>;
 type Part = Streamed['stream'] extends ReadableStream<infer P> ? P : never;
 /** Passes a stream on. When it ends without a word or a call, another one takes its place. */
 const orElse = (stream: Streamed['stream'], instead: () => PromiseLike<{ stream: Streamed['stream'] }>) => {
@@ -32,6 +33,49 @@ const orElse = (stream: Streamed['stream'], instead: () => PromiseLike<{ stream:
     }),
   );
 };
+
+/** Holds the words of a step back until its end. When it made no call, `instead` may make one, and the words go. */
+const orCall = (stream: Streamed['stream'], instead: () => PromiseLike<{ stream: Streamed['stream'] }>) => {
+  let hasCalled = false;
+  let words: Part[] = [];
+  const callInstead = async () => {
+    const parts: Part[] = [];
+    for await (const part of (await instead()).stream) if (part.type !== 'stream-start') parts.push(part);
+    return parts.some(({ type }) => type === 'tool-call') ? parts : null;
+  };
+  return stream.pipeThrough(
+    new TransformStream<Part, Part>({
+      async transform(part, out) {
+        const release = (parts: Part[]) => parts.forEach(next => out.enqueue(next));
+        if (part.type.startsWith('text-')) return void words.push(part);
+        if (part.type === 'tool-call') hasCalled = true;
+        if (part.type === 'error') release(words.splice(0));
+        if (part.type !== 'finish') return out.enqueue(part);
+        const call = hasCalled ? [part] : await callInstead().catch(() => null);
+        release(call ?? [...words, part]);
+        words = [];
+      },
+      flush: out => words.forEach(word => out.enqueue(word)), // it broke off
+    }),
+  );
+};
+
+/**
+ * For a first step that must look at the menu. Asked for "jain food, gluten free", the main model sometimes says "any
+ * dish in mind?". It cannot be made to call a tool, but the backup can, so then the backup takes this one step.
+ */
+export const looksFirst = ({ main, backup }: Models): LanguageModel =>
+  wrapLanguageModel({
+    model: main as Model,
+    middleware: {
+      specificationVersion: 'v4',
+      wrapStream: async ({ doStream, params }) => {
+        const result = await doStream();
+        const instead = () => (backup as Model).doStream({ ...params, toolChoice: { type: 'required' } });
+        return { ...result, stream: orCall(result.stream, instead) };
+      },
+    },
+  });
 
 /** `main` moves to the backup by itself when it cannot start, or writes nothing. `backup` is for when the main model answers badly. */
 export function models(): Models {

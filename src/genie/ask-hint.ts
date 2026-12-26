@@ -25,3 +25,9 @@ export async function shouldAsk(message: string, { inCart, shown, genieJustAsked
   const onlyOneMeant = inCart === 1 || (inCart === 0 && shown === 1);
   return !onlyOneMeant;
 }
+
+/** A plain request, such as "jain food, gluten free". A question may have an answer that needs no menu. */
+export async function namesFood(message: string): Promise<boolean> {
+  const { terms, understood } = readQuery(message, await menuVocabulary());
+  return !message.includes('?') && (terms.length > 0 || Boolean(understood.cuisine ?? understood.jain));
+}

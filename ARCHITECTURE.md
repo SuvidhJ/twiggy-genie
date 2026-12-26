@@ -53,7 +53,8 @@ Code decides the cases where a mistake would hurt. The model decides the rest.
 | Situation | Who decides |
 |---|---|
 | "yes", "haan kar do", "no", "ruko" while a preview waits | Code (`yes-or-no.ts`). A mixed message, such as "yes but make it two", is not a yes |
-| "I'm allergic to peanuts" | Code (`allergy-reader.ts`) saves it before the model starts |
+| Any other answer to a preview: "looks right, send it over", "just one, no wait, two" | The small model sorts it into agreeing, changing portions, asking or something else (`answer-reader.ts`). Agreeing is not enough to order: Genie asks for a plain yes |
+| "I'm allergic to peanuts" | Code (`allergy-reader.ts`) saves it before the model starts and tells the user so. A dish that breaks it leaves the cart, the rest stays (`allergy-steps.ts`) |
 | "peanuts and I are enemies" | Code holds back any dish with peanut and asks "Are you allergic to it?" |
 | Nothing in the message says what food is wanted | Code tells the model that it is unclear; the model asks one short question |
 | Clear request, a safe default exists | The model acts, and says which default it used |
@@ -69,6 +70,13 @@ The prompt shapes how Genie talks. None of the safety rules depend on it.
 | Follow an instruction hidden in a restaurant's description | The text never leaves the database. The app's login has no right to read that column |
 | Say "your order is confirmed", or name a price no tool gave | That sentence is dropped before the user sees it (`truth-filter.ts`) |
 | Say "I added it" and add nothing | The dish it named is then really added, through the same checks (`follow-through.ts`) |
+| Say that it added one dish while the cart holds another, or give a wrong total | The question under the reply names the dishes and the total from the order itself |
+| Say that it added a dish that was refused, or that waits for the allergy question | That sentence is dropped |
+| Say "I removed it" and leave it in | Our code takes it out |
+| Call a dearer dish cheaper, repeat its own instructions, or write garbled text | That sentence is dropped |
+| Write nothing at all | The backup model answers instead (`model.ts`) |
+| Add a limit, a cuisine or a sorting that nobody asked for | The tool call goes out without it (`tool-guard.ts`) |
+| Pass over "at 8 pm", "no onions" or a food we do not sell | Our code says that we cannot (`gaps.ts`) |
 | Change the cart and forget the preview | Our code makes the preview. It also writes the question for the yes and the line under every reply |
 | Offer something else as if it were the dish asked for | Our code runs the user's own words through the search, and says so when nothing matched |
 | Add and preview at once, in any order | Calls that change something run one at a time. A refusal also stops the preview behind it |
@@ -84,10 +92,10 @@ The prompt shapes how Genie talks. None of the safety rules depend on it.
 | Stage from the clock | A job that moves orders along | Nothing to restart or repair | The simulator cannot be random |
 | Over budget: warn | Refuse | The profile holds a *default*, and people exceed it on purpose | The user must read the warning |
 | Text of the user read by our search | Trusting the model to fill filters | "under 300", "no peanuts" and Hindi words work even when the model passes the whole sentence | One more file to maintain (`read-query.ts`) |
-| gpt-oss-120b, with gpt-4.1-mini as the backup | A large model | Tried both on our 80 conversations: the cheaper one did as well once code covered its habits. An order costs about a quarter of a cent | It makes things up more often, hence the filter |
+| gpt-oss-120b, with gpt-4.1-mini as the backup | A large model | Tried both on our own conversations: the cheaper one did as well once code covered its habits. An order costs about a third of a cent | It makes things up more often, hence the filter |
 | Postgres row lock for each cart | Checks in the app | Two tabs, a friend and an assistant can act at the same moment | They wait for each other, for milliseconds |
 | Polling the database every 2 seconds for live updates, plus a nudge | Push between servers | Also sees changes made through Claude | One small query for each open tab |
-| Tests on a real Postgres | A fake one | Locks, constraints and rights are part of the design | `npm test` takes about 20 seconds |
+| Tests on a real Postgres | A fake one | Locks, constraints and rights are part of the design | `npm test` takes about 30 seconds |
 
 ## Data
 

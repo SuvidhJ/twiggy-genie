@@ -138,6 +138,29 @@ suite('ordering', () => {
     assert.match(output(), /cheapest first/);
   });
 
+  test('a clear first request is looked up, also when the main model only asks back', async () => {
+    const search = [{ tool: 'search_restaurants', input: { query: 'jain' } }];
+    const chat = await newChat();
+    chat.backup.script.push(search);
+    const reply = await chat.say('jain food, gluten free', 'Any dish in mind?', [add('D0001'), preview], 'Here.');
+    assert.doesNotMatch(reply.text, /in mind/);
+    assert.deepEqual(chat.backup.prompts[0].toolChoice, { type: 'required' });
+    assert.deepEqual([reply.tools, reply.confirm?.step], [['ok', 'ok', 'ok'], 1]);
+
+    for (const text of ['something nice', 'is the butter chicken halal?', 'thanks']) {
+      const other = await newChat();
+      assert.match((await other.say(text, 'Tell me more.')).text, /Tell me more/, text);
+      assert.equal(other.backup.prompts.length, 0, text);
+    }
+    const down = await newChat();
+    down.backup.script.push({ error: new Error('down') });
+    assert.match(
+      (await down.say('masala dosa', 'Any size?')).text,
+      /Any size/,
+      'its words are kept if nobody can call',
+    );
+  });
+
   test('a later time is never passed over', async () => {
     const chat = await newChat();
     const silent = await chat.say('a dosa at 8 pm', [add('D0001'), preview], 'I added the dosa.');

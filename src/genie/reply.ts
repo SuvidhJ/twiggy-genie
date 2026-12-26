@@ -13,7 +13,7 @@ import {
 import { afterModel, closingLines } from './after-model.ts';
 import { handleAllergies } from './allergy-steps.ts';
 import type { Answer } from './answer-reader.ts';
-import { shouldAsk } from './ask-hint.ts';
+import { namesFood, shouldAsk } from './ask-hint.ts';
 import { RENEW_BUSY_EVERY, finishReply, stayBusy, waitingCard } from './chat-store.ts';
 import { mayUseModel } from './daily-limit.ts';
 import { factsFor, isOnItsWay } from './facts.ts';
@@ -22,7 +22,7 @@ import { type Trouble, insteadOfUntrue, limitReached, modelTrouble } from './lin
 import { searchIfBlocked } from './gaps.ts';
 import { nudge } from './live.ts';
 import { connectAs } from './mcp-client.ts';
-import { models as configuredModels, troubleFrom } from './model.ts';
+import { looksFirst, models as configuredModels, troubleFrom } from './model.ts';
 import { NOT_A_YES, answerToOrder, handleWaitingPreview, hindiPortions, setPortions } from './order-answer.ts';
 import { PROMPT } from './prompt.ts';
 import { guardReply } from './reply-guard.ts';
@@ -129,8 +129,10 @@ async function askModel(
   signal: AbortSignal,
 ) {
   const { chatId, userId, call, writer, hindi, messageMetadata } = turn;
-  const { main, backup } = turn.models ?? configuredModels();
+  const configured = turn.models ?? configuredModels();
+  const { main, backup } = configured;
   const [cartBefore, order] = await Promise.all([readCart(turn), turn.call('track_order')]);
+  const mustLook = !turn.past.length && !cartBefore?.items.length && (await namesFood(turn.text));
   const context = await contextFor(turn, cartBefore, order, note);
   const guard = new ToolGuard({
     chatId,
@@ -155,7 +157,8 @@ async function askModel(
     stopWhen: isStepCount(MOST_STEPS),
     prepareStep: ({ steps }) => {
       const failedCalls = steps.flatMap(step => step.content).filter(part => part.type === 'tool-error').length;
-      return guard.badCalls + failedCalls >= 2 ? { model: backup } : undefined;
+      if (guard.badCalls + failedCalls >= 2) return { model: backup };
+      return mustLook && !steps.length ? { model: looksFirst(configured) } : undefined;
     },
     temperature: 0,
     maxOutputTokens: 2000, // our limit per minute is charged for the longest possible answer
