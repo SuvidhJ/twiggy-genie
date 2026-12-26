@@ -18,7 +18,14 @@ export const metadata: Metadata = {
   description,
   openGraph: { title, description, type: 'website', siteName: title },
 };
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#ffc52e' };
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#fff9ea' },
+    { media: '(prefers-color-scheme: dark)', color: '#180b1c' },
+  ],
+};
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (

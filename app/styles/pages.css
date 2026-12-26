@@ -171,6 +171,51 @@ small button.plain {
   content: '▾' / '';
 }
 
+/* Assistants */
+.lead {
+  display: grid;
+  gap: 10px;
+}
+.lead p {
+  max-width: 60ch;
+  font-size: 1.15rem;
+  color: var(--quiet);
+}
+.assistants {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+}
+.assistants > li {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 8px;
+  padding: 20px 22px 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.assistants > .wide {
+  grid-column: 1 / -1;
+}
+.assistants .button {
+  margin-top: 6px;
+}
+.assistants .copy {
+  width: 100%;
+}
+.ask {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.ask li {
+  padding: 9px 18px;
+  border-radius: 20px 20px 20px 5px;
+  background: var(--raised);
+}
+
 /* First page */
 .hero {
   background: var(--field);
@@ -230,7 +275,7 @@ footer {
   color: var(--ink);
   box-shadow: var(--lifted);
 }
-main > section > h2,
+.steps > h2,
 .refusal h2,
 .elsewhere h2 {
   font-size: clamp(1.9rem, 4vw, 2.9rem);
