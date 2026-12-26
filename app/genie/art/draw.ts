@@ -1,8 +1,13 @@
 // Path strings for the pictures of dishes. A plate of rice is a hundred grains, so grains, peas and leaves share one
 // path each: the picture stays under about a hundred elements, and a page can hold sixty of them.
-export type Point = [x: number, y: number];
+export type Point = [x: number, y: number, turn?: number];
+
+/** Places given by hand: "40 36, 55 50 -20" is a point, and a point with a turn in degrees. */
+export const spots = (text: string) => text.split(', ').map(spot => spot.split(' ').map(Number) as Point);
 
 const round = (value: number) => Math.round(value * 10) / 10;
+/** Sines differ in the last digit from one browser to the next, and React wants the server's numbers back. */
+const same = (value: number) => Math.round(value * 1000) / 1000;
 const at = ([x, y]: Point) => `${round(x)} ${round(y)}`;
 
 /** The same numbers for the same seed, so the server and the browser draw the same grains. */
@@ -16,7 +21,7 @@ export function dice(seed: number) {
 
 export function turned([x, y]: Point, degrees: number): Point {
   const angle = (degrees * Math.PI) / 180;
-  return [x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle)];
+  return [same(x * Math.cos(angle) - y * Math.sin(angle)), same(x * Math.sin(angle) + y * Math.cos(angle))];
 }
 
 /** Points spread evenly over an oval, like the seeds of a sunflower, but not as neat. */
@@ -25,7 +30,7 @@ export function scatter(count: number, x: number, y: number, rx: number, ry = rx
   return Array.from({ length: count }, (_, i) => {
     const far = Math.sqrt((i + 0.2 + roll() * 0.6) / count);
     const angle = i * 2.39996 + roll() * 0.9 + seed;
-    return [x + rx * far * Math.cos(angle), y + ry * far * Math.sin(angle)];
+    return [same(x + rx * far * Math.cos(angle)), same(y + ry * far * Math.sin(angle))];
   });
 }
 

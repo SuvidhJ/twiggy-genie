@@ -1,6 +1,6 @@
 // What the food is served in. Everything is lit from the top left: rims are bright there and dark at the bottom right.
 import type { ReactNode } from 'react';
-import { arc, box, dash, each, scatter, slice } from './draw.ts';
+import { arc, box, dash, slice, turned } from './draw.ts';
 
 /** What lies on the table: soft, and the same for every dish. */
 export const Shadow = ({ d, by = 2 }: { d: string; by?: number }) => (
@@ -69,8 +69,8 @@ export const Handles = ({ fill, light, y = 50 }: { fill: string; light: string; 
 
 export const Kadai = () => (
   <>
-    <Handles fill="#2f2a33" light="#77707f" />
-    <Bowl rim="#4a4450" wall="#262129" light="#a49daa" r={41} />
+    <Handles fill="#3d3742" light="#8f8799" />
+    <Bowl rim="#5a5362" wall="#29242d" light="#c0b9c8" r={41} />
   </>
 );
 
@@ -80,11 +80,13 @@ export const Copper = ({ handles = true }: { handles?: boolean }) => (
     {handles && <Handles fill="#b0672a" light="#f1b67c" />}
     <Bowl rim="#d98444" wall="#8e4a1f" light="#ffd9ad" r={handles ? 41 : 45} />
     <path
-      d={each(scatter(26, 50, 50, 1, 1, 3), (_, i) => {
-        const angle = (i / 26) * 2 * Math.PI;
-        const far = handles ? 38.6 : 42.6;
-        return dash(50 + far * Math.cos(angle), 50 + far * Math.sin(angle), 2, (i / 26) * 360);
-      })}
+      d={[...Array(26).keys()]
+        .map(i => {
+          const angle = (i / 26) * 360;
+          const [dx, dy] = turned([handles ? 38.6 : 42.6, 0], angle);
+          return dash(50 + dx, 50 + dy, 2, angle);
+        })
+        .join('')}
       stroke="#a9602a"
       strokeWidth="1.3"
       strokeLinecap="round"
@@ -111,8 +113,8 @@ export const BananaLeaf = () => {
     <>
       <Shadow d={edge} by={2.4} />
       <path d={edge} fill="#2f7a3c" />
-      <path d="M3 48C3 27 14 13 34 11C56 9 78 10 95 13C96 26 96.500 38 96.500 49Z" fill="#4d9f4b" />
-      <path d="M4 48.500L96.500 49.500" stroke="#b9dd84" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M3 48C3 27 14 13 34 11C56 9 78 10 95 13C96 26 96.5 38 96.5 49Z" fill="#4d9f4b" />
+      <path d="M4 48.5L96.500 49.5" stroke="#b9dd84" strokeWidth="2.6" strokeLinecap="round" />
       <g fill="none" strokeWidth=".9">
         <path d={veins.map(x => `M${x} 48q5 -16 12 -33`).join('')} stroke="#7fc26a" />
         <path d={veins.map(x => `M${x} 50q5 16 12 33`).join('')} stroke="#4f9a4e" />
@@ -138,7 +140,7 @@ export const LeafLining = () => (
       stroke="#4f9a4e"
       strokeWidth=".9"
     />
-    <path d="M12 55.300L88 44.700" stroke="#b9dd84" strokeWidth="2.2" strokeLinecap="round" />
+    <path d="M12 55.3L88 44.7" stroke="#b9dd84" strokeWidth="2.2" strokeLinecap="round" />
   </>
 );
 
@@ -159,24 +161,53 @@ export const Newsprint = ({ degrees = -8 }: { degrees?: number }) => (
   </>
 );
 
-/** A clay handi, tilted towards us so that the pile on top shows. `children` is what is heaped in it. */
-export const Handi = ({ children }: { children: ReactNode }) => (
+/** A clay handi, tilted towards us so that the pile on top shows. `seal` adds the lid and the dough that make it "dum". */
+export const Handi = ({ seal = false, children }: { seal?: boolean; children: ReactNode }) => (
   <>
-    <ellipse cx="52" cy="92.500" rx="36" ry="5" fill="#2b1230" opacity=".22" />
+    <ellipse cx="52" cy="92.5" rx="36" ry="5" fill="#2b1230" opacity=".22" />
+    {seal && (
+      <>
+        <ellipse cx="70" cy="25" rx="29" ry="21" fill="#7a3418" transform="rotate(38 70 25)" />
+        <ellipse cx="69" cy="24" rx="27.5" ry="19.5" fill="#c9683a" transform="rotate(38 69 24)" />
+        <ellipse cx="67" cy="25.5" rx="22" ry="14.5" fill="#a24a23" transform="rotate(38 67 25.5)" />
+      </>
+    )}
     <path d="M8 45C2 70 20 94 50 94C80 94 98 70 92 45Z" fill="#8d3f1d" />
     <path d="M8 45C2 70 20 92 46 93C70 92 84 72 84 47Z" fill="#b9582b" />
-    <path d="M12 52C10 68 20 82 34 87" fill="none" stroke="#e08f5c" strokeWidth="3" strokeLinecap="round" />
+    <path d="M12 54C10 68 20 82 34 87" fill="none" stroke="#e08f5c" strokeWidth="3" strokeLinecap="round" />
     <path
-      d={[...Array(13).keys()].map(i => `M${14 + i * 6} ${64 + Math.sin((i / 12) * Math.PI) * 10}l3 4l3 -4`).join('')}
+      d={[...Array(13).keys()]
+        .map(i => `M${14 + i * 5.5} ${(68 + Math.sin((i / 12) * Math.PI) * 9).toFixed(1)}l2.750 4l2.750 -4`)
+        .join('')}
       fill="none"
       stroke="#f6d9a8"
-      strokeWidth="1.500"
+      strokeWidth="1.5"
       strokeLinejoin="round"
     />
-    <ellipse cx="50" cy="45" rx="45" ry="17.500" fill="#a24a23" />
-    <ellipse cx="49.700" cy="43.800" rx="44.500" ry="16.800" fill="#d67741" />
-    <ellipse cx="50" cy="43.500" rx="39.500" ry="13.600" fill="#5a2412" />
+    <ellipse cx="50" cy="45" rx="45" ry="17.5" fill="#a24a23" />
+    <ellipse cx="49.7" cy="43.8" rx="44.5" ry="16.8" fill="#d67741" />
+    <ellipse cx="50" cy="43.5" rx="39.5" ry="13.6" fill="#5a2412" />
     {children}
+    {/* The near half of the rim, in front of the food. */}
+    <g fill="none" strokeLinecap="round">
+      <path d={arc(50, 45, 42.5, 8, 172, 16.5)} stroke="#a24a23" strokeWidth="6" />
+      <path d={arc(49.7, 43.8, 42, 4, 176, 15.4)} stroke="#d67741" strokeWidth="5" />
+      <path d={arc(49.7, 43, 42, 100, 165, 15.4)} stroke="#f2ab7c" strokeWidth="1.5" />
+      {seal && (
+        <>
+          <path
+            d={`${arc(50, 44.5, 42.5, -12, 62, 16)}${arc(50, 44.5, 42.5, 100, 192, 16)}`}
+            stroke="#b98d4c"
+            strokeWidth="7"
+          />
+          <path
+            d={`${arc(49.8, 43.5, 42.5, -12, 62, 16)}${arc(49.8, 43.5, 42.5, 100, 192, 16)}`}
+            stroke="#f8e3b4"
+            strokeWidth="5.4"
+          />
+        </>
+      )}
+    </g>
   </>
 );
 
@@ -191,7 +222,7 @@ export const Board = ({ degrees = 0 }: { degrees?: number }) => (
       transform={`rotate(${degrees} 50 50)`}
       fill="none"
       stroke="#a96c36"
-      strokeWidth="1.100"
+      strokeWidth="1.1"
     />
   </>
 );
@@ -199,27 +230,27 @@ export const Board = ({ degrees = 0 }: { degrees?: number }) => (
 /** A bowl of dried leaves, stitched with splinters: what chaat comes in. */
 export const Pattal = () => {
   const petals = [...Array(9).keys()].map(i => {
-    const angle = (i / 9) * 2 * Math.PI;
-    return [50 + 27 * Math.cos(angle), 50 + 27 * Math.sin(angle), (i / 9) * 360] as const;
+    const [dx, dy] = turned([27, 0], i * 40);
+    return [50 + dx, 50 + dy, i * 40] as const;
   });
   return (
     <>
-      <circle cx="51.400" cy="53" r="45.500" fill="#2b1230" opacity=".2" />
-      {petals.map(([x, y, degrees], i) => (
+      <circle cx="51.4" cy="53" r="45.5" fill="#2b1230" opacity=".2" />
+      {petals.map(([x, y, degrees = 0], i) => (
         <g key={degrees} transform={`rotate(${degrees} ${x} ${y})`}>
           <ellipse
             cx={x}
             cy={y}
-            rx="20.500"
+            rx="20.5"
             ry="17"
-            fill={i % 2 ? '#8f8a3c' : '#a39a48'}
-            stroke="#676426"
+            fill={i % 2 ? '#94803a' : '#ad9850'}
+            stroke="#6b5520"
             strokeWidth=".9"
           />
-          <path d={`M${x} ${y}H${x + 19}`} stroke="#cfc77c" strokeWidth="1" />
+          <path d={`M${x} ${y}H${x + 19}`} stroke="#d9c988" strokeWidth="1" />
         </g>
       ))}
-      <Disc r={33.5} fill="#6b6428" />
+      <Disc r={33.5} fill="#6b5a24" />
     </>
   );
 };

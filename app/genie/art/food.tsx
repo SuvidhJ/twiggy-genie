@@ -1,6 +1,6 @@
 // Food that many dishes share. Everything has a shade below, its own colour, and light from the top left.
 import type { ReactNode } from 'react';
-import { arc, blob, box, dash, dashes, dice, dot, each, scatter, type Point } from './draw.ts';
+import { arc, blob, box, dash, dashes, dice, dot, each, scatter, spots, turned, type Point } from './draw.ts';
 
 export type Tones = { shade: string; fill: string; light: string };
 
@@ -102,8 +102,8 @@ export const Rice = ({
   seed?: number;
 }) => (
   <>
-    <path d={blob(x, y, rx, ry, seed, 0.05, 16)} fill={shade} transform="translate(.5 1.200)" />
-    <path d={blob(x, y, rx, ry, seed, 0.05, 16)} fill={base} />
+    <path d={blob(x, y, rx, ry, seed, 0.03, 16)} fill={shade} transform="translate(.5 1.2)" />
+    <path d={blob(x, y, rx, ry, seed, 0.03, 16)} fill={base} />
     <g fill="none" strokeLinecap="round" strokeWidth={width}>
       {grains.map(([count, colour], i) => {
         const d = dashes(scatter(count, x, y, rx * 0.98, ry * 0.98, seed + i * 5), length, seed + i, 0.12);
@@ -173,31 +173,28 @@ export const Paneer = ({
   spiced = false,
   charred = false,
 }: {
-  at: [x: number, y: number, degrees: number][];
+  at: Point[];
   size?: number;
   spiced?: boolean;
   charred?: boolean;
 }) => {
-  const [side, top, gleam] = spiced ? ['#b5561a', '#f0a03c', '#ffd58a'] : ['#d3ae72', '#fff4da', '#ffffff'];
-  return at.map(([x, y, degrees]) => (
+  const [side, top, gleam] = spiced ? ['#a3400f', '#ee8428', '#ffd58a'] : ['#d3ae72', '#fff4da', '#ffffff'];
+  return at.map(([x, y, degrees = 0]) => (
     <g key={`${x} ${y}`}>
       <path d={box(x + size * 0.12, y + size * 0.3, size * 1.04, size * 1.04, degrees)} fill="#2b1230" opacity=".28" />
       <path d={box(x + size * 0.04, y + size * 0.16, size, size, degrees)} fill={side} />
       <path d={box(x, y, size, size * 0.96, degrees)} fill={top} />
       {charred ? (
+        // Two bars of the grill, and a corner that caught fire.
         <path
-          d={[-0.26, 0.02, 0.3]
-            .map(off =>
-              dash(
-                x + off * size * Math.cos(rad(degrees)),
-                y + off * size * Math.sin(rad(degrees)),
-                size * 0.66,
-                degrees + 78,
-              ),
-            )
+          d={spots('-.24 .02 .7, .16 -.04 .55, .4 .3 .1')
+            .map(([across, down, long = 0]) => {
+              const [dx, dy] = turned([across * size, down * size], degrees);
+              return dash(x + dx, y + dy, size * long, degrees + 72);
+            })
             .join('')}
-          stroke="#5f260f"
-          strokeWidth={size * 0.12}
+          stroke="#5a1f0c"
+          strokeWidth={size * 0.13}
           strokeLinecap="round"
         />
       ) : (
@@ -211,7 +208,6 @@ export const Paneer = ({
     </g>
   ));
 };
-const rad = (degrees: number) => (degrees * Math.PI) / 180;
 
 /** Turned, and mirrored where needed so that the light stays on top. Food inside is drawn around 0 0. */
 export const Put = ({
@@ -238,68 +234,83 @@ export const ChickenLeg = ({
   fill,
   light,
 }: Tones & { x: number; y: number; turn?: number; s?: number }) => {
-  const meat = 'M-8 -2.600C-3 -3.500 0 -9 7 -9C14 -9 16.500 -4 16 1C15.500 7 9 10 2 7.500C-2 6 -5 3 -8 2.600Z';
+  const meat = 'M-8 -2.6C-3 -3.5 0 -9 7 -9C14 -9 16.5 -4 16 1C15.500 7 9 10 2 7.5C-2 6 -5 3 -8 2.6Z';
   return (
     <Put x={x} y={y} turn={turn} s={s}>
       <path d={meat} fill="#2b1230" opacity=".3" transform="translate(.6 2)" />
       <path d="M-15 0H-6" stroke="#c9a876" strokeWidth="4" strokeLinecap="round" />
       <path d={dot(-15.5, -1.8, 2.3) + dot(-15.5, 1.9, 2.3)} fill="#e4caa0" />
-      <path d="M-15.500 -1H-6" stroke="#fff3d9" strokeWidth="2.200" strokeLinecap="round" />
+      <path d="M-15.5 -1H-6" stroke="#fff3d9" strokeWidth="2.2" strokeLinecap="round" />
       <path d={meat} fill={shade} />
-      <path
-        d="M-8 -2.600C-3 -3.500 0 -9 7 -9C13 -9 15.500 -5 15 -1C13 4 7 6 1 4.500C-3 3.500 -5 1 -8 .6Z"
-        fill={fill}
-      />
-      <path d="M1 -4C4 -7 8 -7.500 11 -5.500" fill="none" stroke={light} strokeWidth="1.800" strokeLinecap="round" />
-      <path d="M4 1.500l4 -1M9 3l3.500 -2" fill="none" stroke={shade} strokeWidth="1.300" strokeLinecap="round" />
+      <path d="M-8 -2.6C-3 -3.5 0 -9 7 -9C13 -9 15.5 -5 15 -1C13 4 7 6 1 4.5C-3 3.5 -5 1 -8 .6Z" fill={fill} />
+      <path d="M1 -4C4 -7 8 -7.5 11 -5.5" fill="none" stroke={light} strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M4 1.5l4 -1M9 3l3.500 -2" fill="none" stroke={shade} strokeWidth="1.3" strokeLinecap="round" />
     </Put>
   );
 };
 
-/** A piece of mutton around its bone. */
+/** A piece of mutton on the bone. The bone sticks out at `turn`. */
 export const Mutton = ({
   x,
   y,
   r = 9,
   seed = 1,
-  bone = true,
+  turn,
   shade,
   fill,
   light,
-}: Tones & { x: number; y: number; r?: number; seed?: number; bone?: boolean }) => (
-  <>
-    <Lump d={blob(x, y, r, r * 0.82, seed, 0.16, 8)} x={x} y={y} shade={shade} fill={fill} light={light} />
-    <path
-      d={dashes(scatter(4, x + r * 0.1, y + r * 0.25, r * 0.6, r * 0.4, seed), r * 0.5, seed, 0.2)}
-      stroke={shade}
-      strokeWidth={r * 0.1}
-      strokeLinecap="round"
-      fill="none"
-    />
-    {bone && (
-      <>
-        <ellipse cx={x + r * 0.2} cy={y + r * 0.12} rx={r * 0.44} ry={r * 0.38} fill="#c9a06a" />
-        <ellipse cx={x + r * 0.16} cy={y + r * 0.06} rx={r * 0.41} ry={r * 0.34} fill="#fff0d2" />
-        <ellipse cx={x + r * 0.17} cy={y + r * 0.08} rx={r * 0.2} ry={r * 0.16} fill="#9c3d2a" />
-      </>
-    )}
-  </>
-);
-
-/** Half a boiled egg. */
-export const Egg = ({ x, y, r = 10, turn = 0 }: { x: number; y: number; r?: number; turn?: number }) => {
-  const place = `rotate(${turn} ${x} ${y})`;
+}: Tones & { x: number; y: number; r?: number; seed?: number; turn?: number }) => {
+  const meat = blob(x, y, r, r * 0.84, seed, 0.16, 8);
+  const [dx, dy] = turned([r * 1.35, 0], turn ?? 0);
+  const [ex, ey] = [x + dx, y + dy];
   return (
     <>
-      <ellipse cx={x + r * 0.1} cy={y + r * 0.2} rx={r * 1.24} ry={r} fill="#2b1230" opacity=".3" transform={place} />
-      <ellipse cx={x} cy={y} rx={r * 1.24} ry={r} fill="#dccfb8" transform={place} />
-      <ellipse cx={x - r * 0.05} cy={y - r * 0.06} rx={r * 1.16} ry={r * 0.92} fill="#fffdf6" transform={place} />
-      <circle cx={x} cy={y} r={r * 0.58} fill="#d98310" />
-      <circle cx={x - r * 0.04} cy={y - r * 0.05} r={r * 0.52} fill="#ffb727" />
-      <ellipse cx={x - r * 0.2} cy={y - r * 0.24} rx={r * 0.17} ry={r * 0.11} fill="#fff0b8" />
+      {turn !== undefined && (
+        <>
+          <path d={`M${x} ${y}L${ex} ${ey}`} stroke="#b98d58" strokeWidth={r * 0.52} strokeLinecap="round" />
+          <path
+            d={`M${x} ${y - 0.7}L${ex} ${ey - 0.7}`}
+            stroke="#fbe8c6"
+            strokeWidth={r * 0.36}
+            strokeLinecap="round"
+          />
+          <circle cx={ex} cy={ey} r={r * 0.3} fill="#fff6e2" stroke="#b98d58" strokeWidth=".7" />
+          <circle cx={ex} cy={ey} r={r * 0.13} fill="#a8503a" />
+        </>
+      )}
+      <Lump d={meat} x={x} y={y} shade={shade} fill={fill} light={light} />
+      <path
+        d={spots('-.35 .2 .7, .1 .42 .8, .38 -.02 .5')
+          .map(([across, down, long = 0]) => dash(x + across * r, y + down * r, r * long, 14 + seed * 7, 0.18))
+          .join('')}
+        stroke={shade}
+        strokeWidth={r * 0.1}
+        strokeLinecap="round"
+        fill="none"
+      />
     </>
   );
 };
+
+const HALF_EGG = 'M-1.15 0C-1.15 -.62 -.65 -1 0 -1C.75 -1 1.4 -.5 1.4 0C1.400 .5 .75 1 0 1C-.65 1 -1.15 .62 -1.15 0Z';
+/** Half a boiled egg. The yolk is pale and dry, or it would pass for a fried one. */
+export const Egg = ({ x, y, r = 10, turn = 0 }: { x: number; y: number; r?: number; turn?: number }) => (
+  <g transform={`translate(${x} ${y}) rotate(${turn}) scale(${r})`}>
+    <path d={HALF_EGG} fill="#2b1230" opacity=".3" transform="translate(.1 .36)" />
+    <path d={HALF_EGG} fill="#c98a3e" transform="translate(.02 .16)" />
+    <path d={HALF_EGG} fill="#efe0c2" transform="translate(0 .05)" />
+    <path d={HALF_EGG} fill="#fffdf6" transform="translate(-.02 -.06) scale(.95 .92)" />
+    <circle cx="-.12" cy="-.04" r=".55" fill="#e0a02c" />
+    <circle cx="-.13" cy="-.06" r=".5" fill="#fbd05c" />
+    <path
+      d="M-.35 -.2h.01M-.02 -.32h.01M.12 -.02h.01M-.2 .18h.01M-.38 .06h.01"
+      stroke="#e3a637"
+      strokeWidth=".09"
+      strokeLinecap="round"
+    />
+    <path d="M.62 -.3l.2 .12M.7 .3l.16 -.06M-.86 .3l.12 .14" stroke="#d9731f" strokeWidth=".09" strokeLinecap="round" />
+  </g>
+);
 
 /** A flat bread with the brown spots of the tawa. */
 export const Bread = ({
@@ -318,7 +329,7 @@ export const Bread = ({
     <path d={blob(x - 0.4, y - 0.8, r * 0.97, r * 0.96, seed, 0.03, 14)} fill={fill} />
     <path d={blob(x - r * 0.1, y - r * 0.12, r * 0.76, r * 0.74, seed + 3, 0.08)} fill={light} opacity=".7" />
     <path
-      d={each(scatter(13, x, y, r * 0.84, r * 0.84, seed), ([sx, sy], i) =>
+      d={each(scatter(17, x, y, r * 0.84, r * 0.84, seed), ([sx, sy], i) =>
         blob(sx, sy, r * (0.05 + (i % 4) * 0.025), r * (0.04 + (i % 3) * 0.025), seed + i, 0.25, 7),
       )}
       fill={spot}

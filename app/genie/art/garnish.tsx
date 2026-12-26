@@ -24,15 +24,15 @@ export const Leaves = ({
   fill = '#3b8c3a',
   rib = '#9fd07a',
 }: {
-  at: [x: number, y: number, degrees: number][];
+  at: Point[];
   length?: number;
   fat?: number;
   dark?: string;
   fill?: string;
   rib?: string;
 }) => {
-  const d = at.map(([x, y, degrees]) => leaf(x, y, length, degrees, fat)).join('');
-  const ribs = at.map(([x, y, degrees]) => {
+  const d = at.map(([x, y, degrees = 0]) => leaf(x, y, length, degrees, fat)).join('');
+  const ribs = at.map(([x, y, degrees = 0]) => {
     const [dx, dy] = turned([length * 0.5, 0], degrees);
     return dash(x + dx, y + dy, length * 0.8, degrees);
   });
@@ -44,7 +44,7 @@ export const Leaves = ({
     </>
   );
 };
-export const Mint = ({ at, length = 9 }: { at: [x: number, y: number, degrees: number][]; length?: number }) => (
+export const Mint = ({ at, length = 9 }: { at: Point[]; length?: number }) => (
   <Leaves at={at} length={length} fat={0.52} fill="#4fae47" dark="#2a7a34" rib="#b4e08e" />
 );
 
@@ -62,15 +62,14 @@ export const Lemon = ({
   half?: boolean;
   turn?: number;
 }) => {
-  const [from, to] = half ? [0, 180] : [0, 359.9];
+  const round = (size: number) => (half ? `${arc(x, y, size, 0, 180)}Z` : dot(x, y, size));
   const spokes = half ? [30, 60, 90, 120, 150] : [0, 45, 90, 135, 180, 225, 270, 315];
-  const close = half ? 'Z' : '';
   return (
     <g transform={`rotate(${turn} ${x} ${y})`}>
-      <path d={arc(x, y, r, from, to) + close} fill="#2b1230" opacity=".25" transform="translate(.8 1.400)" />
-      <path d={arc(x, y, r, from, to) + close} fill="#e3a90f" />
-      <path d={arc(x, y, r * 0.93, from, to) + close} fill="#fff6c9" />
-      <path d={arc(x, y, r * 0.78, from, to) + close} fill="#f7d633" />
+      <path d={round(r)} fill="#2b1230" opacity=".25" transform="translate(.8 1.4)" />
+      <path d={round(r)} fill="#e3a90f" />
+      <path d={round(r * 0.93)} fill="#fff6c9" />
+      <path d={round(r * 0.78)} fill="#f7d633" />
       <path
         d={spokes.map(angle => dash(...along(x, y, r * 0.4, angle), r * 0.76, angle)).join('')}
         stroke="#fff6c9"
@@ -79,7 +78,7 @@ export const Lemon = ({
     </g>
   );
 };
-const along = (x: number, y: number, r: number, degrees: number): Point => {
+const along = (x: number, y: number, r: number, degrees: number): [number, number] => {
   const [dx, dy] = turned([r, 0], degrees);
   return [x + dx, y + dy];
 };
@@ -113,18 +112,18 @@ export const Chilli = ({
   return (
     <g transform={`translate(${x} ${y}) rotate(${turn}) scale(${length / 20} ${(length / 20) * flip})`}>
       <path
-        d="M-9 -2C-2 -4 6 -2 11 4C3 4 -4 5 -9 2.400C-11 1 -11 -1 -9 -2Z"
+        d="M-9 -2C-2 -4 6 -2 11 4C3 4 -4 5 -9 2.4C-11 1 -11 -1 -9 -2Z"
         fill="#2b1230"
         opacity=".25"
-        transform="translate(1 1.600)"
+        transform="translate(1 1.6)"
       />
-      <path d="M-9 -2C-2 -4 6 -2 11 4C3 4 -4 5 -9 2.400C-11 1 -11 -1 -9 -2Z" fill={dark} />
-      <path d="M-9 -2C-2 -4 6 -2 11 4C4 2.600 -3 3.600 -8.500 1.200C-10 .5 -10.500 -1 -9 -2Z" fill={fill} />
-      <path d="M-7 -1C-2 -2.300 2 -1.300 5 .4" stroke={light} strokeWidth=".9" strokeLinecap="round" fill="none" />
+      <path d="M-9 -2C-2 -4 6 -2 11 4C3 4 -4 5 -9 2.4C-11 1 -11 -1 -9 -2Z" fill={dark} />
+      <path d="M-9 -2C-2 -4 6 -2 11 4C4 2.6 -3 3.6 -8.5 1.2C-10 .5 -10.5 -1 -9 -2Z" fill={fill} />
+      <path d="M-7 -1C-2 -2.3 2 -1.3 5 .4" stroke={light} strokeWidth=".9" strokeLinecap="round" fill="none" />
       <path
-        d="M-9.500 0C-12 -.5 -13 -2 -14.500 -4"
+        d="M-9.5 0C-12 -.5 -13 -2 -14.5 -4"
         stroke={red ? '#7a5a20' : '#2f6b22'}
-        strokeWidth="1.700"
+        strokeWidth="1.7"
         strokeLinecap="round"
         fill="none"
       />
@@ -133,8 +132,8 @@ export const Chilli = ({
 };
 
 /** Whole cashews, curled as they are. */
-export const Cashews = ({ at, size = 3 }: { at: [x: number, y: number, degrees: number][]; size?: number }) => {
-  const d = at.map(([x, y, degrees]) => arc(x, y, size, degrees, degrees + 165)).join('');
+export const Cashews = ({ at, size = 3 }: { at: Point[]; size?: number }) => {
+  const d = at.map(([x, y, degrees = 0]) => arc(x, y, size, degrees, degrees + 165)).join('');
   return (
     <g fill="none" strokeLinecap="round">
       <path d={d} stroke="#a8682c" strokeWidth={size * 1.15} transform="translate(.4 .8)" />
@@ -148,7 +147,7 @@ export const Cashews = ({ at, size = 3 }: { at: [x: number, y: number, degrees: 
 export const Peanuts = ({ at, size = 2.4, seed = 1 }: { at: Point[]; size?: number; seed?: number }) => {
   const roll = dice(seed);
   const turns = at.map(() => roll() * 180);
-  const d = at.map(([x, y], i) => dash(x, y, size * 1.1, turns[i]!)).join('');
+  const d = at.map(([x, y], i) => dash(x, y, size * 0.85, turns[i]!)).join('');
   return (
     <g fill="none" strokeLinecap="round">
       <path d={d} stroke="#8c4d1c" strokeWidth={size * 1.35} transform="translate(.4 .8)" />
@@ -160,9 +159,9 @@ export const Peanuts = ({ at, size = 2.4, seed = 1 }: { at: Point[]; size?: numb
 
 /** Cream poured in a spiral. */
 export const Cream = ({ x, y, r, turn = 0 }: { x: number; y: number; r: number; turn?: number }) => {
-  const points = [...Array(30).keys()].map((i): Point => {
-    const far = r * (0.12 + (0.88 * i) / 29);
-    return along(x, y, far, turn + i * 24);
+  const points = [...Array(49).keys()].map((i): Point => {
+    const far = r * (0.12 + (0.88 * i) / 48);
+    return along(x, y, far, turn + i * 15);
   });
   const d = points.map(([px, py], i) => `${i ? 'L' : 'M'}${px.toFixed(1)} ${py.toFixed(1)}`).join('');
   return (
@@ -176,22 +175,18 @@ export const Cream = ({ x, y, r, turn = 0 }: { x: number; y: number; r: number; 
 /** A pat of butter that has started to melt. */
 export const Butter = ({ x, y, s = 1, turn = -14 }: { x: number; y: number; s?: number; turn?: number }) => (
   <g transform={`translate(${x} ${y}) scale(${s}) rotate(${turn})`}>
-    <path
-      d="M-9 2C-11 7 -4 10 2 8.500C8 10 12 6 9 1C10 -5 4 -8 -2 -7C-8 -8 -11 -3 -9 2Z"
-      fill="#ffd34f"
-      opacity=".75"
-    />
-    <path d="M-6 -3.500L4 -5.500L6.500 0L6.500 3L-3.500 5.500L-6 0Z" fill="#dba21f" />
-    <path d="M-6 -3.500L4 -5.500L6.500 .2L-3.500 2.600Z" fill="#ffe892" />
-    <path d="M-4.500 -2.800L2.500 -4.200" stroke="#fffbe0" strokeWidth="1.200" strokeLinecap="round" />
+    <path d="M-9 2C-11 7 -4 10 2 8.5C8 10 12 6 9 1C10 -5 4 -8 -2 -7C-8 -8 -11 -3 -9 2Z" fill="#ffd34f" opacity=".75" />
+    <path d="M-6 -3.5L4 -5.5L6.500 0L6.500 3L-3.5 5.5L-6 0Z" fill="#dba21f" />
+    <path d="M-6 -3.5L4 -5.5L6.500 .2L-3.5 2.6Z" fill="#ffe892" />
+    <path d="M-4.5 -2.8L2.500 -4.2" stroke="#fffbe0" strokeWidth="1.2" strokeLinecap="round" />
   </g>
 );
 
 /** Fried onions, dark and crisp: what makes a rice dish a biryani. */
 export const FriedOnions = ({ at, seed = 1, size = 5 }: { at: Point[]; seed?: number; size?: number }) => (
   <g fill="none" strokeLinecap="round">
-    <path d={dashes(at, size, seed, 0.6)} stroke="#4a1c0c" strokeWidth="1.900" transform="translate(.3 .7)" />
-    <path d={dashes(at, size, seed, 0.6)} stroke="#96471b" strokeWidth="1.300" />
+    <path d={dashes(at, size, seed, 0.6)} stroke="#4a1c0c" strokeWidth="1.9" transform="translate(.3 .7)" />
+    <path d={dashes(at, size, seed, 0.6)} stroke="#96471b" strokeWidth="1.3" />
   </g>
 );
 
