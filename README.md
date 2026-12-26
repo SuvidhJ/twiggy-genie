@@ -152,7 +152,7 @@ Needs [Node 24](https://nodejs.org). Postgres is included as a package; nothing 
 
 ```bash
 npm install
-npm run check                 # lint, types and tests; the tests start their own database, about 30 seconds
+npm run check                 # lint, types and tests; the tests start their own database, up to a minute
 
 npm run db                    # a development database; leave it running
 cp .env.example .env.local    # then set BETTER_AUTH_SECRET, AI_URL and AI_KEY for Genie's words
