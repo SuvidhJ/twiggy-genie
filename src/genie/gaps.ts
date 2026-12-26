@@ -78,7 +78,9 @@ export const saysItCostsMore = (reply: string) => /\b(?:over|above|exceed\w*|mor
 
 const LATER = new RegExp(
   [
-    '(?<!\\b(?:since|from|until|till) )(?<!\\d)\\d{1,2}(?:[:.]\\d\\d)? ?(?:(?:am|pm|baje|o.?clock)\\b|बजे)',
+    '(?<!\\b(?:since|from|until|till|its|it.s|it is|already) )(?<!\\d)\\d{1,2}(?:[:.]\\d\\d)? ?(?:(?:am|pm|baje|o.?clock)\\b|बजे)',
+    '\\b(?:at|by|around|before|after) \\d{1,2}(?:[:.]\\d\\d)?(?= *(?:$|[.,!?]|in the|tonight|today|sharp|please))',
+    '\\b(?:in|for|by) the (?:morning|afternoon|evening)|\\b(?:at|by|for) (?:noon|midnight)|\\bhalf past\\b',
     '\\b(?:tomorrow|schedule|pre-?order|for later|after an hour|kal (?:ke liye|subah|dopahar|shaam|raat))\\b',
     '\\b(?:in|after) (?:\\d+|two|three|four|a few|a couple of) hours\\b',
     'कल (?:के लिए|सुबह|दोपहर|शाम|रात)',

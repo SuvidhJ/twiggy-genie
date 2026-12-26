@@ -77,11 +77,20 @@ test('a later time', () => {
     'रात 8 बजे एक बिरयानी',
     'in two hours, a pizza',
     'schedule a dosa',
+    'a dosa, deliver by 9',
+    'around 9 in the evening',
+    'in the evening please, a dosa',
+    'by midnight',
+    'half past seven',
+    'not now, send it at 6',
   ])
     assert.ok(wantsItLater(text), text);
   for (const text of [
     'two dosas',
     'I have not eaten since 2 pm, a dosa',
+    'it is 8 pm and I am hungry, dosa',
+    'dosa for around 200',
+    'around 2 dosas',
     'under 30 minutes',
     'kal wala order',
     'jaldi',

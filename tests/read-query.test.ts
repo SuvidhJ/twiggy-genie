@@ -49,6 +49,18 @@ test('a "not" flips the meaning, in English, Hinglish and Hindi', () => {
   });
 });
 
+test('the highest price, in other words than "under"', () => {
+  for (const [text, max_price] of Object.entries({
+    'nothing above 180, biryani': 180,
+    'biryani between 200 and 300': 300,
+    'biryani between ₹150 to ₹250 rupees': 250,
+    "biryani, don't go over 200": 200,
+    'biryani at most 220': 220,
+    'biryani cheaper than 190': 190,
+  }))
+    assert.deepEqual(readQuery(text, vocabulary), { terms: ['biryani'], understood: { max_price }, unknown: [] }, text);
+});
+
 test('reads the example from the brief', () => {
   assert.deepEqual(
     readQuery("order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I'm vegetarian", vocabulary),

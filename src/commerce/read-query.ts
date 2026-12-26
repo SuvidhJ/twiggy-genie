@@ -106,7 +106,13 @@ function takeNumbers(text: string, limits: Understood) {
     limits.min_rating = Number(before ?? after);
   });
   take(
-    /(?:(?:not?|no) more than|less than|under|below|up ?to|within|max(?:imum)?(?: budget)?|budget|around|about) ?(?:₹|rs\.?|inr)? ?(\d{2,5})(?: ?(?:rs|rupees|bucks)\b)?/g,
+    /between (?:₹|rs\.?)? ?\d{2,5} ?(?:and|to|-) ?(?:₹|rs\.?)? ?(\d{2,5})(?: ?(?:rs|rupees|bucks)\b)?/g,
+    ([, highest]) => {
+      limits.max_price = Number(highest);
+    },
+  );
+  take(
+    /(?:(?:not?|no|nothing) (?:more than|above|over|beyond|exceeding)|(?:dont|do not) (?:go|spend) (?:more than|above|over|beyond)|at most|cheaper than|less than|under|below|up ?to|within|max(?:imum)?(?: budget)?|budget|around|about) ?(?:₹|rs\.?|inr)? ?(\d{2,5})(?: ?(?:rs|rupees|bucks)\b)?/g,
     ([, rupees]) => {
       limits.max_price = Number(rupees);
     },
