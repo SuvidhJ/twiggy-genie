@@ -443,7 +443,11 @@ suite('ordering', () => {
     assert.equal(chat.main.prompts.length, calls, 'a model said "Adding Lemon Rice"');
     assert.match(reply.text, /None of those comes without peanut here\. You could have .+ \(₹\d+\)/);
     assert.deepEqual(await cart(chat), []);
-    for (const [name] of reply.text.matchAll(/Lemon Rice/g)) assert.fail(name);
+    assert.doesNotMatch(reply.text, /Lemon Rice/);
+    assert.deepEqual(reply.tools, ['ok'], 'the search behind it is shown');
+    const first = /You could have (.+?) \(₹/.exec(reply.text)![1]!;
+    await chat.say('the first one', 'Which one?');
+    assert.match(JSON.stringify(chat.main.prompts.at(-1).prompt[0]), new RegExp(`1\\) ${RegExp.escape(first)} \\(D`));
 
     const fine = await newChat();
     await fine.say('something without peanuts please', 'Sure.');

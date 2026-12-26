@@ -7,7 +7,7 @@ import { foodPart, plainName, searchIfBlocked } from './gaps.ts';
 import { noneWithout, nowAvoiding, whatInstead } from './lines.ts';
 import { nudge } from './live.ts';
 import { dishesInResult, userText } from './shown-dishes.ts';
-import { type Turn, say, showStatus } from './turn.ts';
+import { type Turn, say, showSearch, showStatus } from './turn.ts';
 import { allergyAnswer } from './yes-or-no.ts';
 
 /** Returns a note for the model, '' when this message was not about allergies, or null when nothing is left to do. */
@@ -26,7 +26,8 @@ export async function handleAllergies(turn: Turn): Promise<string | null> {
       say(turn, nowAvoiding(asking, inCart.out, inCart.left, hindi));
       const blocked = await searchIfBlocked(turn.call, turn.wanted);
       if (blocked) {
-        const instead = new Map(dishesInResult(blocked).map(dish => [plainName(dish.name), dish]));
+        showSearch(turn, blocked.query.trim(), blocked.result);
+        const instead = new Map(dishesInResult(blocked.result).map(dish => [plainName(dish.name), dish]));
         say(turn, noneWithout(asking, [...instead.values()].slice(0, 3), hindi));
         await showOrder(turn);
         return null;

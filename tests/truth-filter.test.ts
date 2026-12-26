@@ -77,10 +77,16 @@ describe('the truth filter', () => {
     assert.equal(await read([...say('a', 'Added another Mas'), ...say('b', 'Masala Dosa, two.')]), 'Masala Dosa, two.');
     assert.equal(await read([...say('a', 'Let me look.'), call]), 'Let me look.');
     assert.equal(await read([...say('a', 'No full stop'), { type: 'finish' }]), 'No full stop');
-    const result = { type: 'tool-output-available', toolCallId: 'c', output: { name: 'Masala Dosa' } };
+    const result = {
+      type: 'tool-output-available',
+      toolCallId: 'c',
+      output: { items: [{ dish_id: 'D1', name: 'Masala Dosa', price: 272 }] },
+    };
     const end = { type: 'finish' };
     assert.equal(await read([result, ...say('a', 'Here it is. Added another Mas'), end]), 'Here it is. ');
     assert.equal(await read([result, ...say('a', 'Added another Mas'), end]), '[cut]');
+    assert.equal(await read([result, ...say('a', 'Added another Mas\n\nTwo dosas.'), end]), 'Two dosas.');
+    assert.equal(await read([result, ...say('a', 'One more for me\nDone.'), end]), 'One more for me\nDone.');
     assert.equal(await read([result, ...say('a', 'Added another Masala Dosa'), end]), 'Added another Masala Dosa');
   });
 

@@ -41,8 +41,9 @@ export function dishesInResult(result: unknown): ShownDish[] {
   const collect = (value: any, restaurant?: string): void => {
     if (!value || typeof value !== 'object') return;
     const { id, name, price } = value;
-    if (typeof name === 'string' && typeof price === 'number' && /^D\d+$/.test(id))
-      dishes.set(id, { id, name, price, restaurant });
+    const dish = id ?? value.dish_id; // carts call it dish_id
+    if (typeof name === 'string' && typeof price === 'number' && /^D\d+$/.test(dish))
+      dishes.set(dish, { id: dish, name, price, restaurant });
     const place = Array.isArray(value.dishes) ? (name ?? value.restaurant?.name) : restaurant;
     for (const inside of Object.values(value)) collect(inside, place);
   };

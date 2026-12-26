@@ -38,8 +38,10 @@ export async function foodPart(text: string): Promise<string | undefined> {
 /** The food they want is on the menus here, and all of it is hidden for this user: then what the search says. */
 export async function searchIfBlocked(call: CallTool, wanted: string) {
   const query = await foodPart(wanted);
-  const result: Record<string, any> = query ? await call('search_restaurants', { query }) : {};
-  return result.total_matches === 0 && result.hidden?.allergen + result.hidden?.diet > 0 ? result : null;
+  if (!query) return null;
+  const result: Record<string, any> = await call('search_restaurants', { query });
+  const isBlocked = result.total_matches === 0 && result.hidden?.allergen + result.hidden?.diet > 0;
+  return isBlocked ? { query, result } : null;
 }
 
 const NAMED_ALLERGY = [

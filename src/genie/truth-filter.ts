@@ -2,6 +2,7 @@
 // The text is held back sentence by sentence, so the reply still streams.
 import type { UIMessageChunk } from 'ai';
 import { claimsOfAdding } from './follow-through.ts';
+import { dishesInResult } from './shown-dishes.ts';
 
 const PRICE = /(?:₹|\brs\.?)\s?(\d[\d,]*)|(\d[\d,]*)\s?(?:rupees|rs\b|रुपये|रुपए)/gi;
 /** "₹70 cheaper" is a sum the model did, not a price. It must be the difference of two known prices. */
@@ -106,15 +107,16 @@ export function onlyTrue(stream: ReadableStream<UIMessageChunk>, options: Option
   let dropped: Dropped | null = null;
   /** The end of a text that stops in mid-sentence. When a call or a new text follows, the model gave it up. */
   let unfinished: { id: string; text: string } | null = null;
-  const words = new Set<string>();
-  /** "Added another Mas": the last word is only the start of one that the menu has. */
-  const isCutOff = (text: string) => {
-    const last = /(\p{L}+)\s*$/u.exec(text.toLowerCase())?.[1];
-    return last !== undefined && !words.has(last) && [...words].some(word => word.startsWith(last));
+  const menuWords = new Set<string>();
+  /** "Added another Mas": the last word is only the start of one in the name of a dish. */
+  const isCutOff = (sentence: string) => {
+    const last = /(\p{L}{3,})\s*$/u.exec(sentence.toLowerCase())?.[1];
+    return last !== undefined && !menuWords.has(last) && [...menuWords].some(word => word.startsWith(last));
   };
 
   const problemWith = (sentence: string): Dropped | null => {
     if (INTERNAL.test(sentence)) return 'internal';
+    if (isCutOff(sentence)) return 'cut';
     if (!hasOrder && CLAIMS_AN_ORDER.test(sentence) && !DENIES.test(sentence)) return 'order';
     const notAdded = options.notAdded?.();
     if (notAdded && claimsOfAdding(sentence).length) return notAdded;
@@ -155,18 +157,14 @@ export function onlyTrue(stream: ReadableStream<UIMessageChunk>, options: Option
         if (unfinished) {
           const { id, text } = unfinished;
           const isGivenUp = chunk.type.startsWith('tool-') || chunk.type === 'text-start';
-          if (!isGivenUp && !isCutOff(text)) out.enqueue({ type: 'text-delta', id, delta: text });
-          else if (!isGivenUp && said.trim() === text.trim())
-            out.enqueue({ type: 'text-delta', id, delta: instead('cut') });
+          if (!isGivenUp) out.enqueue({ type: 'text-delta', id, delta: text });
           out.enqueue({ type: 'text-end', id });
           unfinished = null;
         }
         if (chunk.type === 'tool-output-available') {
           prices.learn(chunk.output);
-          for (const [word] of JSON.stringify(chunk.output)
-            .toLowerCase()
-            .matchAll(/\p{L}+/gu))
-            words.add(word);
+          for (const { name } of dishesInResult(chunk.output))
+            for (const word of name.toLowerCase().split(/[^\p{L}]+/u)) menuWords.add(word);
         }
         if (chunk.type === 'text-start') {
           openText = chunk.id;
