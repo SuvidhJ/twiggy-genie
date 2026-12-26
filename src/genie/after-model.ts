@@ -76,7 +76,9 @@ export async function afterModel(turn: Turn, reply: AfterModel) {
   // A question leaves the order waiting. When the model says that it is placed, the real order is shown, by name.
   const isWaiting = wasWithdrawn && (answer?.kind === 'asks' || IS_QUESTION.test(turn.text));
   const isClaimed = hasClaimedAnOrder && (!wasWithdrawn || answer !== null);
-  const isUnchanged = (isWaiting || isClaimed) && !guard.hasActed && cartBefore?.items.length > 0;
+  // After a search it comes back too, unless the reply asks something: a yes must not have two meanings.
+  const hasChanged = guard.hasTriedToAdd || guard.hasTakenOut || (guard.hasActed && said.includes('?'));
+  const isUnchanged = (isWaiting || isClaimed) && !hasChanged && cartBefore?.items.length > 0;
   const isMissing = wasDropped && !(await waitingCard(turn.chatId));
   await closingLines(turn, {
     said,

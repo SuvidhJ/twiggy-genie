@@ -76,6 +76,13 @@ suite('ordering', () => {
     assert.equal((await chat.say('yes, switch', 'It is switched.')).confirm!.step, 1);
     assert.match((await chat.say('yes')).text, /Your order is placed/);
     assert.equal(await orders(chat), 1);
+
+    const other = await newChat();
+    const search = [{ tool: 'search_restaurants', input: { query: 'dosa' } }];
+    await other.say('dosa', [add('D0001'), preview], 'Here it is.');
+    assert.ok((await other.say('why so expensive?', search, 'The menu does not say.')).confirm, 'also after a search');
+    const asked = await other.say('is there a cheaper one?', search, 'Yes, for ₹272. Shall I swap it?');
+    assert.equal(asked.confirm, null, 'but not under another question: a yes must not have two meanings');
   });
 
   test('an answer to the order is read by a small call first, and is never an order', async () => {
@@ -379,6 +386,7 @@ suite('ordering', () => {
     const search = { tool: 'search_restaurants', input: { query: 'Spice House 9999' } };
     const reply = await chat.say('order from Spice House 9999', [search], 'What would you like to eat?');
     assert.match(reply.text, /The restaurant you named is not available/);
+    assert.match(JSON.stringify(chat.main.prompts.at(-1).prompt), /Add nothing until the user picks one/);
   });
 
   test('a price limit counts only when the user named a price', async () => {

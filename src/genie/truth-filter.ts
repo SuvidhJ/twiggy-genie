@@ -89,8 +89,7 @@ const APOLOGY = /\bsomething went wrong\b|^(?:[^\p{L}\p{N}]|oops|sorry)*$/iu;
 const EXPLAINS_A_PRICE =
   /\bprice\b[^.!?]*\b(?:reflects|because|due to)\b|\b(?:costs?|priced|₹\s?[\d,]+)[^.!?]* because\b|\bquality ingredients\b|₹\s?[\d,]+ because\b/i;
 /** Dishes that models like to offer when no tool returned them, and labels that we do not keep. */
-const NOT_ON_A_MENU =
-  /\b(?:curd rice|(?:fish|chickpea|vegetable) curry|tofu|(?:halal|organic)[- ]certified|certified[- ](?:halal|organic))\b/i;
+const NOT_ON_A_MENU = /\b(?:curd rice|(?:fish|chickpea|vegetable) curry|tofu|halal|organic)\b/i;
 const SAYS_NO = /\b(?:no|not|none|cannot|unable|unavailable|without)\b|n['’]t\b|नहीं/i;
 /** Labels are what restaurants tell us. They promise nothing, so no dish is "safe". */
 const SAFE = /\bsafe\b(?! word)/gi;
@@ -136,7 +135,8 @@ export function onlyTrue(stream: ReadableStream<UIMessageChunk>, options: Option
     return last !== undefined && !menuWords.has(last) && [...menuWords].some(word => word.startsWith(last));
   };
 
-  const problemWith = (sentence: string): Dropped | null => {
+  const problemWith = (written: string): Dropped | null => {
+    const sentence = written.replace(/[\u2010\u2011]/g, '-'); // "lower‑priced", with the hyphen that models like
     if (INTERNAL.test(sentence)) return 'internal';
     if (isCutOff(sentence) || GARBLED.test(sentence) || (dropped === 'cut' && APOLOGY.test(sentence))) return 'cut';
     if (!hasOrder && CLAIMS_AN_ORDER.test(sentence) && !DENIES.test(sentence)) return 'order';

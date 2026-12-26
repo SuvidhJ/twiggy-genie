@@ -105,7 +105,8 @@ describe('the truth filter', () => {
       'The ₹280 one is spicy because you asked for it.',
     );
     assert.equal(await left('No lemon rice here. You could try curd rice, which is fine.'), 'No lemon rice here. ');
-    assert.equal(await left('I can look for a halal-certified restaurant.'), '[price]');
+    assert.equal(await left('I can look for a halal\u2011certified restaurant.'), '[price]');
+    assert.equal(await left('I can look for other dishes that are listed as halal.'), '[price]');
     assert.equal(
       await left('I cannot tell whether it is halal-certified.'),
       'I cannot tell whether it is halal-certified.',
@@ -140,6 +141,8 @@ describe('the truth filter', () => {
       'I’ve added the cheaper dal (₹180).',
     );
     assert.equal(await left(offer), offer, 'nothing chosen yet');
+    const hyphen = 'If you’d prefer a lower\u2011priced option, the dal is ₹280.';
+    assert.equal(await left(`Here it is. ${hyphen}`, { chosen: 180 }), 'Here it is. ');
   });
 
   test('a dish that waits for the answer about an allergy is not said to be added', async () => {
