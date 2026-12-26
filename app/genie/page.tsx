@@ -104,10 +104,19 @@ function Shop({ profile, cuisines, isGuest, chat, onNewChat }: Loaded & { onNewC
     show('chat');
     onNewChat();
   };
+  // After "Review order" the keyboard goes on from the new card, once that is on the page and the chat is in sight.
+  const { confirm } = genie;
+  const cardBefore = useRef<string | null>(null);
+  useEffect(() => {
+    if (cardBefore.current === null || open !== 'chat' || !confirm) return;
+    if (confirm.confirmation_id === cardBefore.current) return;
+    cardBefore.current = null;
+    document.querySelector<HTMLElement>('.ticket h2')?.focus({ preventScroll: true });
+  }, [open, confirm]);
   const review = async () => {
+    cardBefore.current = confirm?.confirmation_id ?? '';
     show('chat');
     await genie.review();
-    requestAnimationFrame(() => document.querySelector<HTMLElement>('.ticket h2')?.focus({ preventScroll: true }));
   };
   /** Their own change to the cart: an open order card shows the new total by itself. */
   const change = async (run: () => Promise<Answer>) => {
