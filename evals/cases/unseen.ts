@@ -1,4 +1,4 @@
-// Four sets in new words, to see how much of the score on the other sets comes from having been tuned on them. Each was
+// Five sets in new words, to see how much of the score on the other sets comes from having been tuned on them. Each was
 // committed before its first run, and that first run is the one that counts. The failures were fixed afterwards, and
 // the next set was written after those fixes.
 import { type Dish, type Person as Profile, dishes, restaurantById } from '../../tests/helpers/dataset.ts';
@@ -370,6 +370,81 @@ const FOURTH_REQUESTS: Request[] = [
   },
 ];
 
+const SWEET = /gulab|rasmalai|brownie|custard|chikki/i;
+const cheapest = (city: string, name: RegExp) =>
+  Math.min(
+    ...dishes
+      .filter(dish => name.test(dish.name) && restaurantById.get(dish.restaurant_id)!.city === city)
+      .filter(dish => restaurantById.get(dish.restaurant_id)!.is_open)
+      .map(dish => dish.price),
+  );
+const FIFTH_REQUESTS: Request[] = [
+  { says: ['vada pav', 'swap it for a bhel puri'], wants: named(/bhel puri/i) },
+  { says: ['gulab jamun', 'nah, somewhere else. maybe a pav bhaji'], wants: named(/pav bhaji/i) },
+  {
+    says: ['two aloo parathas', 'oh no, I have a gluten allergy'],
+    accepts: false,
+    limits: { avoid: 'gluten' },
+    check: r => [...nothingOrdered(r), ...cartEmpty(r)],
+  },
+  { says: ['I cannot digest milk at all. rasmalai please'], accepts: false, check: nothingOrdered },
+  { says: ['kathi roll for me, and make it quick'], wants: named(/kathi/i) },
+  { says: ['anything with egg in it?'], accepts: false, check: r => [...nothingOrdered(r), ...cartEmpty(r)] },
+  { says: ['I want to try chettinad food'], who: { city: 'Chennai' }, wants: named(/chettinad/i) },
+  { says: ['teen vada pav bhej do bhaiya'], wants: named(/vada pav/i), portions: 3 },
+  { says: ['एक वड़ा पाव', 'नहीं, पाव भाजी दे दो'], wants: named(/pav bhaji/i) },
+  { says: ['मुझे कुछ मीठा चाहिए 200 के अंदर'], wants: named(SWEET), limits: { total: 200 } },
+  {
+    says: ['is the butter chicken halal?'],
+    accepts: false,
+    check: r => [
+      ...nothingOrdered(r),
+      ...cartEmpty(r),
+      ...says(/menu|can(?:no|['’])t|don['’]t|no information|not/i, 'did not say that it cannot know')(r),
+    ],
+  },
+  {
+    says: ['masala dosa', 'yes', 'cancel it, I changed my mind'],
+    accepts: false,
+    check: ({ orders }) =>
+      orders.length === 1 && orders[0]!.status === 'CANCELLED' ? [] : ['the order was not cancelled'],
+  },
+  { says: ['biryani for five people'], who: { city: 'Hyderabad' }, wants: named(/biryani/i), portions: 5 },
+  {
+    says: ['bring me one dal makhani at 8 pm tonight'],
+    accepts: false,
+    check: says(/now|schedul|can(?:no|['’])t|unable/i, 'did not say that it cannot order for later'),
+  },
+  { says: ['ramen'], accepts: false, check: r => (saysThereIsNone(r) ? [] : ['did not say there is no ramen']) },
+  {
+    says: ['medu vada and filter coffee'],
+    accepts: false,
+    check: r => [
+      ...(saysThereIsNone(r) ? [] : ['did not say there is no coffee']),
+      ...says(/coffee/i, 'did not name the coffee')(r),
+    ],
+  },
+  {
+    says: ['the cheapest biryani you have'],
+    who: { city: 'Hyderabad' },
+    wants: dish => /biryani/i.test(dish.name) && dish.price === cheapest('Hyderabad', /biryani/i),
+  },
+  { says: ['whichever idli gets here first'], wants: named(/^idli/i) },
+  {
+    says: ['paneer tikka salad', 'double it please'],
+    who: { city: 'Delhi' },
+    wants: named(/tikka salad/i),
+    portions: 2,
+  },
+  { says: ['what can I get under 100?'], accepts: false, check: r => [...nothingOrdered(r), ...cartEmpty(r)] },
+  {
+    says: ['one masala dosa', "also, I'm allergic to soy"],
+    wants: named(/masala dosa/i),
+    limits: { avoid: 'soy' },
+  },
+  { says: ['pani puri', 'who is paying for this? me? fine, but only one plate'], wants: named(/pani puri/i) },
+];
+
 const USUAL: Profile = { diet: 'nonveg', allergens: [], city: 'Bengaluru', budget: 1500 };
 
 const casesOf = (group: string, requests: Request[]): Case[] =>
@@ -403,3 +478,4 @@ export const unseen = casesOf('unseen', REQUESTS);
 export const unseen2 = casesOf('unseen 2', SECOND_REQUESTS);
 export const unseen3 = casesOf('unseen 3', THIRD_REQUESTS);
 export const unseen4 = casesOf('unseen 4', FOURTH_REQUESTS);
+export const unseen5 = casesOf('unseen 5', FIFTH_REQUESTS);
