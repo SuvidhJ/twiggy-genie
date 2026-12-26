@@ -36,6 +36,7 @@ import {
 import { nudge } from './live.ts';
 import type { ToolGuard } from './tool-guard.ts';
 import { type Turn, readCart, say, show, showStatus } from './turn.ts';
+import { yesOrNo } from './yes-or-no.ts';
 
 /**
  * A question about the waiting order leaves it waiting. After a failed change ("yes, but make it two") it must not come
@@ -100,7 +101,7 @@ async function askAboutRefusal({ chatId, text }: Turn, { guard, said }: AfterMod
 async function sayWhatIsMissing(turn: Turn, { guard, said }: AfterModel): Promise<boolean> {
   const { text, hindi } = turn;
   const isSilent = !guard.hasAdded && !admitsIt(said);
-  const missing = await foodsNotSold(text, guard.notUnderstood);
+  const missing = yesOrNo(text) === 'other' ? await foodsNotSold(text, guard.notUnderstood) : [];
   const unsaid = missing.filter(food => !saysNoTo(said, food));
   if (guard.noSuchPlace && isSilent) say(turn, placeNotFound(hindi));
   if (unsaid.length) say(turn, notSold(unsaid, hindi));

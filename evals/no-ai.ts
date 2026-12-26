@@ -24,7 +24,7 @@ function answer(messages: Message[]): Answer {
   const last = results.at(-1);
 
   if (!last) {
-    if (/hint:/.test(facts)) return { say: 'What would you like to eat?' };
+    if (/hint: nothing in this message/.test(facts)) return { say: 'What would you like to eat?' };
     if (/^no\b/i.test(request)) return { say: 'No problem. Nothing was ordered.' };
     return { tool: 'search_restaurants', args: { query: request } };
   }

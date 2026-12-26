@@ -27,7 +27,6 @@ export async function searchRestaurants(userId: string, input: SearchInput) {
   const shopper = await loadShopper(userId);
   const text = input.query ?? '';
   const named = await findPlace(text, shopper.city);
-  if (named.kind === 'problem') return placeProblem(named.reason, named.similar, shopper, input);
   const place = named.kind === 'found' ? named.place : null;
 
   const words = await menuVocabulary();
@@ -60,6 +59,11 @@ export async function searchRestaurants(userId: string, input: SearchInput) {
     sort: sortIn(input.sort ?? '') ?? sortIn(text),
     limit: Math.floor(input.limit ?? 10),
   };
+
+  if (named.kind === 'problem') {
+    const others = named.similar.length ? [] : byRestaurant(await otherFood({ ...criteria, exclude: [] }));
+    return placeProblem(named.reason, named.similar, others, shopper, input);
+  }
 
   const found = await searchDishes(criteria);
   // Text was given, but it names no food that we have ("pizza"): nothing matches, whatever the filters found.
@@ -265,11 +269,15 @@ function byRestaurant(dishes: FoundDish[]) {
   }));
 }
 
-const placeProblem = (reason: string, similar: unknown[], shopper: Shopper, input: SearchInput) => ({
-  summary: reason,
+/** Told only that a place is not there, a model made one up. `others` are real dishes from other places. */
+const placeProblem = (reason: string, similar: unknown[], others: unknown[], shopper: Shopper, input: SearchInput) => ({
+  summary: others.length
+    ? `${reason} The dishes under instead are from other restaurants here: offer only those.`
+    : reason,
   total_matches: 0,
   restaurants: [],
   similar_restaurants: similar,
+  ...(others.length && { instead: others }),
   hidden: { allergen: 0, diet: 0, over_budget: 0, closed: 0 },
   filters_applied: { city: shopper.city, diet: shopper.diet, avoid: shopper.avoid, ...withoutQuery(input) },
 });

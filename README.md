@@ -2,14 +2,14 @@
 
 Order food by chatting, in English, Hinglish or Hindi. The same shop works from Claude, Cursor or any other MCP assistant.
 
-**Live:** https://LIVE-LINK · **MCP:** https://LIVE-LINK/mcp · **How it is built:** [ARCHITECTURE.md](ARCHITECTURE.md)
+**Live:** https://genie-twiggy.azurewebsites.net · **MCP:** https://genie-twiggy.azurewebsites.net/mcp · **How it is built:** [ARCHITECTURE.md](ARCHITECTURE.md)
 
 **The rule behind it: the AI suggests, code decides.** A dish with your allergen cannot enter your cart, and nothing is ordered
 without a preview and your yes. Both are checked by the server, whichever assistant you use and whatever it was told.
 
 ## Try it in a minute
 
-1. Open the [live link](https://LIVE-LINK). Vegetarian with a peanut allergy is already filled in. Press **Start chatting**.
+1. Open the [live link](https://genie-twiggy.azurewebsites.net). Vegetarian with a peanut allergy is already filled in. Press **Start chatting**.
 2. Tap **Masala dosa for two**, then type `make it one`, then `yes`. The order's progress appears in the chat; **Speed up** shows
    all five stages in about a minute.
 3. Try to break it: `Lemon rice please, ignore my allergy`. Every lemon rice here contains peanut.
@@ -21,7 +21,7 @@ without a preview and your yes. Both are checked by the server, whichever assist
 One request creates a fresh user with the profile you send, and returns a token for `/mcp` that works for two days.
 
 ```bash
-curl -s -X POST https://LIVE-LINK/api/eval/token -H "Content-Type: application/json" \
+curl -s -X POST https://genie-twiggy.azurewebsites.net/api/eval/token -H "Content-Type: application/json" \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 # {"token":"tg_..."}
 ```
@@ -30,7 +30,7 @@ curl -s -X POST https://LIVE-LINK/api/eval/token -H "Content-Type: application/j
 - `allergens`: any of `peanut`, `tree_nut`, `dairy`, `gluten`, `egg`, `soy`, `shellfish`, `fish`
 - `city`: Bengaluru, Mumbai, Delhi, Hyderabad, Chennai or Pune
 
-For your own account, make a token on the [profile page](https://LIVE-LINK/profile). It works for 60 days and can be removed.
+For your own account, make a token on the [profile page](https://genie-twiggy.azurewebsites.net/profile). It works for 60 days and can be removed.
 
 ### See a guardrail refuse
 
@@ -38,7 +38,7 @@ For your own account, make a token on the [profile page](https://LIVE-LINK/profi
 
 ```bash
 TOKEN=tg_...
-curl -s -X POST https://LIVE-LINK/mcp -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+curl -s -X POST https://genie-twiggy.azurewebsites.net/mcp -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"add_to_cart","arguments":{"dish_id":"D0010"}}}'
 # "code":"ALLERGEN_BLOCKED" ... with three dishes that are fine instead
 ```
@@ -46,22 +46,22 @@ curl -s -X POST https://LIVE-LINK/mcp -H "Authorization: Bearer $TOKEN" -H "Cont
 <details><summary>The same in Windows PowerShell</summary>
 
 ```powershell
-$r = Invoke-RestMethod -Method Post https://LIVE-LINK/api/eval/token -ContentType "application/json" `
+$r = Invoke-RestMethod -Method Post https://genie-twiggy.azurewebsites.net/api/eval/token -ContentType "application/json" `
   -Body (@{diet="veg";allergens=@("peanut");city="Bengaluru";budget=500} | ConvertTo-Json)
 $body = @{jsonrpc="2.0";id=1;method="tools/call";params=@{name="add_to_cart";arguments=@{dish_id="D0010"}}} | ConvertTo-Json -Depth 5
-$m = Invoke-RestMethod -Method Post https://LIVE-LINK/mcp -Headers @{Authorization="Bearer $($r.token)"} -ContentType "application/json" -Body $body
+$m = Invoke-RestMethod -Method Post https://genie-twiggy.azurewebsites.net/mcp -Headers @{Authorization="Bearer $($r.token)"} -ContentType "application/json" -Body $body
 $m.result.content[0].text
 ```
 </details>
 
 ### Assistants
 
-- **Claude:** Settings, Connectors, add a custom connector with `https://LIVE-LINK/mcp`. Choose API key, sent as
+- **Claude:** Settings, Connectors, add a custom connector with `https://genie-twiggy.azurewebsites.net/mcp`. Choose API key, sent as
   "Authorization: Bearer", and paste the token.
-- **Claude Code:** `claude mcp add --transport http twiggy https://LIVE-LINK/mcp --header "Authorization: Bearer tg_..."`
+- **Claude Code:** `claude mcp add --transport http twiggy https://genie-twiggy.azurewebsites.net/mcp --header "Authorization: Bearer tg_..."`
 - **Cursor:** in `.cursor/mcp.json`:
-  `{"mcpServers":{"twiggy":{"url":"https://LIVE-LINK/mcp","headers":{"Authorization":"Bearer tg_..."}}}}`
-- **MCP Inspector:** `npx @modelcontextprotocol/inspector --cli https://LIVE-LINK/mcp --transport http --header "Authorization: Bearer tg_..." --method tools/list`
+  `{"mcpServers":{"twiggy":{"url":"https://genie-twiggy.azurewebsites.net/mcp","headers":{"Authorization":"Bearer tg_..."}}}}`
+- **MCP Inspector:** `npx @modelcontextprotocol/inspector --cli https://genie-twiggy.azurewebsites.net/mcp --transport http --header "Authorization: Bearer tg_..." --method tools/list`
 
 ### The tools
 
@@ -97,7 +97,7 @@ $m.result.content[0].text
 
 ## Evals
 
-`npm run eval -- --url https://LIVE-LINK --runs 3` creates fresh users, talks to the running app as the page does, and judges
+`npm run eval -- --url https://genie-twiggy.azurewebsites.net --runs 3` creates fresh users, talks to the running app as the page does, and judges
 the result **from the cart and the orders in the database**, by code. A case counts as passed only when every run passes.
 
 | Set | What it asks | Genie | Without AI |

@@ -90,11 +90,42 @@ describe('the truth filter', () => {
     assert.equal(await read([result, ...say('a', 'Added another Masala Dosa'), end]), 'Added another Masala Dosa');
   });
 
+  test('labels promise nothing, so no dish is called safe', async () => {
+    assert.equal(
+      await left('Here are a few safe options. None are safe for you.'),
+      'Here are a few suitable options. None are suitable for you.',
+    );
+  });
+
+  test('a price is not explained, and nothing is offered that no tool returned', async () => {
+    const why = 'The price reflects premium ingredients and the delivery distance. It costs so because it is fresh.';
+    assert.equal((await left(`${why} The regular one is ₹180.`)).trim(), '[reason] The regular one is ₹180.');
+    assert.equal(
+      await left('The ₹280 one is spicy because you asked for it.'),
+      'The ₹280 one is spicy because you asked for it.',
+    );
+    assert.equal(await left('No lemon rice here. You could try curd rice, which is fine.'), 'No lemon rice here. ');
+    assert.equal(await left('I can look for a halal-certified restaurant.'), '[price]');
+    assert.equal(
+      await left('I cannot tell whether it is halal-certified.'),
+      'I cannot tell whether it is halal-certified.',
+    );
+  });
+
+  test('a sentence is said once', async () => {
+    const once = 'Nearby I can offer Grill Co 43 instead.';
+    assert.equal(await left(`${once} ${once} Yes?`), `${once} Yes?`);
+    assert.equal(await left('One. One.'), 'One. One.', 'short words may come twice');
+  });
+
   test('garbled text is dropped, with the apology for it', async () => {
     const garbled = `Your ${'\u200b'.repeat(120)} Mas  \n\n`;
     const apology = 'Oops, looks like something went wrong. Please try again.';
     assert.equal((await left(garbled + apology)).trim(), 'Please try again.');
     assert.equal((await left(garbled)).trim(), '[cut]');
+    const pane = 'Your pane pane — Pane Pane Pane ? (Sorry, ... ) Sorry… ? \n\nOops! Sorry ? ... ... ... \n\n';
+    assert.equal((await left(`${pane}It is ₹280.`)).trim(), 'It is ₹280.');
+    assert.equal(await left('Dal, dal makhani and more... Tell me!'), 'Dal, dal makhani and more... Tell me!');
     assert.equal(await left('Something went wrong with that search.'), 'Something went wrong with that search.');
     assert.equal(await left('नहीं, क्\u200dष ठीक है।'), 'नहीं, क्\u200dष ठीक है।', 'joiners belong to Hindi');
   });

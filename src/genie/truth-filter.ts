@@ -81,13 +81,23 @@ export class KnownPrices {
     [1, ...this.portions].some(portions => [...this.known].some(price => this.known.has(price + sum / portions)));
 }
 
-/** A model once wrote "Your", 120 invisible characters, " Mas", and an apology for it. */
-const GARBLED = /(?:[\u200b\u2060\ufeff]\s*){3}/;
-const APOLOGY = /\bsomething went wrong\b/i;
+/** A model once wrote "Your", 120 invisible characters, " Mas", and an apology for it. Or "Pane Pane Pane ?". */
+const GARBLED =
+  /(?:[\u200b\u2060\ufeff]\s*){3}|(?:(?:\.\.\.|…)\s*){3}|(?<!\p{L})(\p{L}{3,})(?:[^\p{L}\p{N}]+\1(?!\p{L})){2}/iu;
+const APOLOGY = /\bsomething went wrong\b|^(?:[^\p{L}\p{N}]|oops|sorry)*$/iu;
+/** No menu tells why a dish costs what it costs. */
+const EXPLAINS_A_PRICE =
+  /\bprice\b[^.!?]*\b(?:reflects|because|due to)\b|\b(?:costs?|priced|₹\s?[\d,]+)[^.!?]* because\b|\bquality ingredients\b|₹\s?[\d,]+ because\b/i;
+/** Dishes that models like to offer when no tool returned them, and labels that we do not keep. */
+const NOT_ON_A_MENU =
+  /\b(?:curd rice|(?:fish|chickpea|vegetable) curry|tofu|(?:halal|organic)[- ]certified|certified[- ](?:halal|organic))\b/i;
+const SAYS_NO = /\b(?:no|not|none|cannot|unable|unavailable|without)\b|n['’]t\b|नहीं/i;
+/** Labels are what restaurants tell us. They promise nothing, so no dish is "safe". */
+const SAFE = /\bsafe\b(?! word)/gi;
 /** An offer that is said to cost less than what was chosen. */
 const CHEAPER = /\b(?:cheaper|less expensive|lower[- ](?:cost|priced?))\b/i;
 
-export type Dropped = 'price' | 'order' | 'internal' | 'held' | 'refused' | 'cut';
+export type Dropped = 'price' | 'order' | 'internal' | 'held' | 'refused' | 'cut' | 'reason';
 
 type Options = {
   prices: KnownPrices;
@@ -110,7 +120,16 @@ export function onlyTrue(stream: ReadableStream<UIMessageChunk>, options: Option
   let dropped: Dropped | null = null;
   /** The end of a text that stops in mid-sentence. When a call or a new text follows, the model gave it up. */
   let unfinished: { id: string; text: string } | null = null;
+  /** Sentences of this reply. After a tool call a model may start again with the same words. */
+  const already = new Set<string>();
   const menuWords = new Set<string>();
+  const isRepeated = (sentence: string) => {
+    const key = sentence.trim();
+    if (key.length < 25) return false;
+    if (already.has(key)) return true;
+    already.add(key);
+    return false;
+  };
   /** "Added another Mas": the last word is only the start of one in the name of a dish. */
   const isCutOff = (sentence: string) => {
     const last = /(\p{L}{3,})\s*$/u.exec(sentence.toLowerCase())?.[1];
@@ -123,6 +142,9 @@ export function onlyTrue(stream: ReadableStream<UIMessageChunk>, options: Option
     if (!hasOrder && CLAIMS_AN_ORDER.test(sentence) && !DENIES.test(sentence)) return 'order';
     const notAdded = options.notAdded?.();
     if (notAdded && claimsOfAdding(sentence).length) return notAdded;
+    if (EXPLAINS_A_PRICE.test(sentence)) return 'reason';
+    const madeUp = NOT_ON_A_MENU.exec(sentence)?.[0].toLowerCase().split(/[- ]/) ?? [];
+    if (madeUp.some(word => !menuWords.has(word)) && !SAYS_NO.test(sentence)) return 'price';
     const chosen = options.chosenFor?.();
     const named = pricesIn(sentence).map(Number);
     if (chosen && CHEAPER.test(sentence) && named.length && named.every(price => price > chosen)) return 'price';
@@ -134,11 +156,12 @@ export function onlyTrue(stream: ReadableStream<UIMessageChunk>, options: Option
   const check = (sentence: string) => {
     if (dropped === 'order') return ''; // what follows builds on it: "It will arrive in 30 minutes. Enjoy!"
     const problem = problemWith(sentence);
-    if (!problem) return sentence;
+    if (!problem) return isRepeated(sentence) ? '' : sentence.replace(SAFE, 'suitable');
     if (problem === 'order') onFalseOrder?.();
     console.warn(`dropped (${problem}):`, sentence.trim().slice(0, 200));
+    const isExplained = dropped === 'reason';
     dropped = problem;
-    return '';
+    return problem === 'reason' && !isExplained ? `${instead('reason')} ` : '';
   };
   /** The finished sentences so far. The rest waits for its end. */
   const release = (isEnd: boolean) => {

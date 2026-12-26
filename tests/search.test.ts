@@ -133,10 +133,11 @@ test('every restaurant can be found by name, and closed or far ones say so', asy
       new RegExp(`is in ${r.city}, not in`),
     );
   }
-  assert.match(
-    (await searchRestaurants(people.get('Mumbai')!, { query: 'Spice House 7' })).summary,
-    /No Spice House restaurant is in the user's city/,
-  );
+  const nowhere: any = await searchRestaurants(people.get('Mumbai')!, { query: 'Spice House 7' });
+  assert.match(nowhere.summary, /No Spice House restaurant is in the user's city/);
+  assert.equal(nowhere.total_matches, 0);
+  assert.ok(nowhere.instead.length, 'real places to offer, or a model makes one up');
+  for (const { id } of nowhere.instead) assert.equal(restaurantById.get(id)!.city, 'Mumbai');
 });
 
 test('says why nothing was found, and names the nearest dish without a limit', async () => {

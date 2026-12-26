@@ -350,6 +350,8 @@ suite('ordering', () => {
   });
 
   test('a food that no menu has is named, whatever the model says', async () => {
+    const yes = await (await newChat()).say('yes', [{ tool: 'search_restaurants', input: { query: 'yes' } }], 'Here.');
+    assert.doesNotMatch(yes.text, /No menu here/, '"yes" is no food');
     const chat = await newChat();
     const search = { tool: 'search_restaurants', input: { query: 'chicken burger' } };
     const reply = await chat.say('chicken burger', [search], [add('D0001'), preview], 'I chose this for you.');
