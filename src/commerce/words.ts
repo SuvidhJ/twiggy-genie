@@ -106,7 +106,8 @@ export const TALK = words(`
   restaurants restaurant place places options whatever recommend they need but love like quick fast fastest cheap
   cheapest top rated hungry tonight today now late night add plate plates total budget bhai yaar bhej kya milega accha
   sa jaldi bahut him her son daughter wife husband kids family party before after at pm surprise safe usual style
-  special better bottle button s what whats does menu see list serve serves sell sells item items there their tell about around here`);
+  special better bottle button s what whats does menu see list serve serves sell sells item items there their tell about around here
+  mere liye humein hamare bhejo bhejna dena dijiye dedo wala wali wale thoda kripya koi aaj abhi raat phir`);
 
 /** Our menu words, and the small words around them, in Hindi letters. */
 const HINDI: Record<string, string> = {
@@ -178,10 +179,14 @@ const HINDI: Record<string, string> = {
   min: 'मिनट',
   rupees: 'रुपये रुपए रूपये',
   // said around the food, and dropped
-  '': `मुझे भूख लगी में है हैं चाहिए दिखाओ दिखाइए कुछ का की को एक दो मंगवाओ मंगाओ ऑर्डर करो कर दीजिए`,
+  '': `मुझे भूख लगी में है हैं चाहिए दिखाओ दिखाइए कुछ का की को एक दो मंगवाओ मंगाओ ऑर्डर करो कर दीजिए
+    मेरे मेरी लिए लिये मुझको हमें हमको हमारे हमारी भेज भेजो भेजना भेजिए दे देना दीजिएगा लाओ कृपया प्लीज़ प्लीज जी भाई यार
+    वाला वाली वाले थोड़ा थोड़ी कोई आज अभी रात लंच डिनर प्लेट बस फिर भी ही तो अच्छा अच्छी`,
 };
+/** For a test: no spelling may stand under two words, or one would hide the other. */
+export const HINDI_SPELLINGS = Object.values(HINDI).flatMap(hindi => hindi.split(/\s+/));
 export const FROM_HINDI = new Map(
   Object.entries(HINDI).flatMap(([word, hindi]) =>
-    hindi.split(' ').map(spelling => [spelling.normalize('NFC'), word] as const),
+    hindi.split(/\s+/).map(spelling => [spelling.normalize('NFC'), word] as const),
   ),
 );

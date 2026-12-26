@@ -5,6 +5,8 @@ import { test } from 'node:test';
 
 const { allergyWithoutLabel, cannotLeaveOut, foodsNotSold, saysItCannot, saysNoTo } =
   await import('../src/genie/gaps.ts');
+const { readQuery } = await import('../src/commerce/read-query.ts');
+const { menuVocabulary } = await import('../src/commerce/search.ts');
 const { onlyAsksToSee } = await import('../src/genie/follow-through.ts');
 
 test('foods that are on no menu', async () => {
@@ -16,6 +18,18 @@ test('foods that are on no menu', async () => {
   assert.deepEqual(await foodsNotSold('something filling, maybe sushi rice', ['sushi']), ['sushi']);
   for (const text of ['masala dosa', 'something filling for a rainy evening', 'on second thought idli instead'])
     assert.deepEqual(await foodsNotSold(text, []), [], text);
+});
+
+test('words around the food are never a food, also when the whole message was searched', async () => {
+  for (const [text, missing] of [
+    ['मेरे लिए एक मसाला डोसा', []],
+    ['मुझे दो इडली सांभर भेज दो', []],
+    ['bhai mere liye ek masala dosa bhej dena yaar', []],
+    ['मेरे लिए एक बर्गर', ['बर्गर']],
+  ] as const) {
+    const { unknown } = readQuery(text, await menuVocabulary());
+    assert.deepEqual(await foodsNotSold(text, unknown), missing, text);
+  }
 });
 
 test('an allergy without a label', () => {

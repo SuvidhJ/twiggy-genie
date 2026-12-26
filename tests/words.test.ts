@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import './helpers/database.ts';
 
+const { HINDI_SPELLINGS } = await import('../src/commerce/words.ts');
 const { shouldAsk } = await import('../src/genie/ask-hint.ts');
 const { readAllergies } = await import('../src/genie/allergy-reader.ts');
 const { allergyAnswer, yesOrNo } = await import('../src/genie/yes-or-no.ts');
@@ -27,6 +28,13 @@ test('a plain yes or no', () => {
     assert.notEqual(yesOrNo(text), 'yes', `${text}: a number, so not a plain yes`);
   for (const text of ['कर दो', 'हाँ कर दो', 'ऑर्डर कर दो', 'मंगवा दो']) assert.equal(yesOrNo(text), 'yes', text);
   assert.equal(yesOrNo('👍🏽'), 'yes');
+});
+
+test('no Hindi spelling stands for two words', () => {
+  assert.deepEqual(
+    HINDI_SPELLINGS.filter((word, at) => HINDI_SPELLINGS.indexOf(word) !== at),
+    [],
+  );
 });
 
 test('no message with a "no" word in it counts as yes', () => {

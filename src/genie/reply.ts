@@ -17,7 +17,7 @@ import { shouldAsk } from './ask-hint.ts';
 import { RENEW_BUSY_EVERY, finishReply, stayBusy, waitingCard } from './chat-store.ts';
 import { mayUseModel } from './daily-limit.ts';
 import { factsFor, isOnItsWay } from './facts.ts';
-import { addWhatItSaid, meantToAdd } from './follow-through.ts';
+import { addWhatItSaid, claimsOfAdding, dishesItSaid, meantToAdd } from './follow-through.ts';
 import { type Trouble, insteadOfUntrue, limitReached, modelTrouble } from './lines.ts';
 import { nudge } from './live.ts';
 import { connectAs } from './mcp-client.ts';
@@ -182,11 +182,16 @@ async function askModel(
     if (chunk.type === 'text-delta') said += chunk.delta;
     if (chunk.type === 'finish') {
       // Our calls and lines go in before the end mark.
-      const hasLeftOpen = guard.hasFound && (!guard.hasTriedToAdd || guard.mustReplaceCart);
-      if (hasLeftOpen && !hasFailed && !turn.isStopped() && meantToAdd(said, turn.text)) {
+      const dishes = dishesItSaid(said, [...guard.dishesSeen, ...dishesLastShown(turn.past)]);
+      const isInCart = dishes.every(({ id }) => cartBefore?.items.some((item: any) => item.dish_id === id));
+      const hasLeftOpen =
+        guard.mustReplaceCart || (!guard.hasTriedToAdd && (guard.hasFound || (dishes.length > 0 && !isInCart)));
+      const hasPromised =
+        guard.hasTakenOut || !guard.hasFound ? claimsOfAdding(said).length > 0 : meantToAdd(said, turn.text);
+      if (hasLeftOpen && !hasFailed && !turn.isStopped() && hasPromised) {
         const messages = [...request.messages, ...(await result.responseMessages)];
-        for await (const extra of addWhatItSaid({ ...request, model: backup, messages, signal, messageMetadata }))
-          writer.write(extra as any);
+        const promise = { ...request, model: backup, messages, dishes, signal, messageMetadata };
+        for await (const extra of addWhatItSaid(promise)) writer.write(extra as any);
       }
       await afterModel(turn, { guard, said, cartBefore, wasWithdrawn, answer, hasClaimedAnOrder, hasFailed });
     }

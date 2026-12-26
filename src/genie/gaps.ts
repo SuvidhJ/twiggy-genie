@@ -68,7 +68,7 @@ export const saysItCannot = (reply: string, word: string) => inOneSentence(reply
 export const plainName = (name: string) => name.replace(/\s*\(.*\)/, '').toLowerCase();
 let dishNames: Promise<string[]> | undefined;
 /** The catalogue does not change while the app runs. */
-const allDishNames = () =>
+export const allDishNames = () =>
   (dishNames ??= db
     .query('select distinct name from dishes')
     .then(rows => [...new Set(rows.map(({ name }) => plainName(name)))])

@@ -333,6 +333,66 @@ suite('ordering', () => {
     assert.deepEqual([early.tools, await cart(looking)], [['NOT_RUN'], []]);
   });
 
+  test('the dish it says it added goes in, not the alternative it names after it', async () => {
+    const chat = await newChat();
+    chat.backup.script.push([add('D0001')]);
+    const search = { tool: 'search_restaurants', input: { query: 'dosa' } };
+    await chat.say(
+      'something light',
+      [search],
+      'I’ve added the Mysore Masala Dosa. As an alternative, you could try the Masala Dosa.',
+    );
+    const request = JSON.stringify(chat.backup.prompts[0].prompt.at(-1));
+    assert.match(request, /Mysore Masala Dosa[^"]*dish_id D\d+/);
+    assert.doesNotMatch(request, /and Masala Dosa/);
+
+    // Whatever the small model then does, the user reads which dish they say yes to.
+    const wrong = await newChat();
+    wrong.backup.script.push([add('D0001')]);
+    const reply = await wrong.say(
+      'something light',
+      [search],
+      'I’ve added the Rasmalai. You could also try the Mysore Masala Dosa.',
+    );
+    assert.match(reply.text, /This order is 1 × Mysore Masala Dosa[^,]*, ₹343/);
+  });
+
+  test('"I added it" after taking another dish out is made true as well', async () => {
+    const chat = await newChat();
+    await chat.say('lemon rice', [add('D0001'), preview], 'Here it is.');
+    chat.backup.script.push([{ tool: 'other' }], [add(plain.id)]);
+    const out = { tool: 'update_cart', input: { dish_id: 'D0001', quantity: 0 } };
+    const search = { tool: 'search_restaurants', input: { query: plain.name } };
+    await chat.say('not that, something else', [out], [search], `I removed the dosa. I’ve added the ${plain.name}.`);
+    assert.deepEqual(await cart(chat), [`1 x ${plain.id}`]);
+
+    const only = await newChat();
+    await only.say('dosa', [add('D0001'), preview], 'Here it is.');
+    only.backup.script.push([{ tool: 'other' }]);
+    await only.say('take it out', [out], [search], `I removed the dosa. The ${plain.name} is good too.`);
+    assert.deepEqual(await cart(only), [], 'an idea is not a promise');
+  });
+
+  test('a dish shown before and "added" without a call goes in', async () => {
+    const chat = await newChat();
+    const search = { tool: 'search_restaurants', input: { query: 'mysore masala dosa' } };
+    await chat.say('show me dosas', [search], 'There is the Mysore Masala Dosa.');
+    chat.backup.script.push([add('D0001')]);
+    await chat.say('the first one', 'I’ve added the Mysore Masala Dosa.');
+    assert.deepEqual(await cart(chat), ['1 x D0001']);
+    const calls = chat.backup.prompts.length;
+    await chat.say('thanks a lot', 'I’ve added the Mysore Masala Dosa.');
+    assert.equal(chat.backup.prompts.length - calls <= 1, true);
+    assert.deepEqual(await cart(chat), ['1 x D0001'], 'what is in the cart is not added again');
+  });
+
+  test('a dish that could not be added is not said to be there', async () => {
+    const chat = await newChat({ allergens: ['peanut'] });
+    const reply = await chat.say('lemon rice', [add(peanut.id)], `I’ve added the ${peanut.name}.`);
+    assert.deepEqual(await cart(chat), []);
+    assert.match(reply.text, /was not added/);
+  });
+
   test('"do kar do" makes it two, without the model', async () => {
     const chat = await newChat();
     await chat.say('dosa', [add('D0001'), preview], 'Here it is.');

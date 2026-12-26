@@ -7,6 +7,7 @@ import { onlyWantsToEat, readAllergies } from './allergy-reader.ts';
 import { allergyState, setAllergyState, setWaiting } from './chat-store.ts';
 import { onlyAsksToSee } from './follow-through.ts';
 import { readResult } from './mcp-client.ts';
+import { type ShownDish, dishesInResult } from './shown-dishes.ts';
 import type { CallTool } from './types.ts';
 
 /** The model never gets these. Our server places the order after a yes, and the facts block holds the profile. */
@@ -60,6 +61,10 @@ export class ToolGuard {
   /** A search gave it dishes to choose from. */
   hasFound = false;
   hasTriedToAdd = false;
+  /** It took a dish out. */
+  hasTakenOut = false;
+  /** Every dish that a tool returned to it. */
+  dishesSeen: ShownDish[] = [];
   /** It put a dish in the cart. */
   hasAdded = false;
   /** Its dish was refused only because the cart holds another restaurant. */
@@ -100,7 +105,8 @@ export class ToolGuard {
   private async run(name: string, tool: any, input: Result, options: any): Promise<Result> {
     const inOrder = IN_ORDER.has(name);
     this.hasActed = true;
-    if (name === 'add_to_cart' || name === 'update_cart') this.hasTriedToAdd = true;
+    if (name === 'update_cart' && Number(input?.quantity) === 0) this.hasTakenOut = true;
+    else if (name === 'add_to_cart' || name === 'update_cart') this.hasTriedToAdd = true;
     if (this.options.isStopped()) return notRun('The user stopped this reply.');
     if (inOrder) this.startBatch(options.messages.length);
 
@@ -142,6 +148,7 @@ export class ToolGuard {
     if (result.total_matches === 0 && input.cuisine && !this.names(input.cuisine))
       result = await run({ ...input, cuisine: undefined });
     if (inOrder) this.options.onCartChange();
+    this.dishesSeen.push(...dishesInResult(result));
     if (BAD_INPUT.has(result.code)) this.badCalls++;
     if (result.code && inOrder) await this.markRefused(name);
     else if (name === 'add_to_cart') {
@@ -154,7 +161,9 @@ export class ToolGuard {
     if (name === 'add_to_cart') this.mustReplaceCart = result.code === 'DIFFERENT_RESTAURANT';
     if (result.similar_restaurants && !result.similar_restaurants.length) this.noSuchPlace = true;
     if (name === 'search_restaurants' && !result.code) this.hasSearched = true;
-    for (const word of result.not_understood ?? []) this.notUnderstood.add(word);
+    // A model that searches for the whole message tells us nothing about which of its words are food.
+    const isWholeMessage = isSame(input.query, this.options.text) && this.options.text.trim().split(/\s+/).length > 3;
+    if (!isWholeMessage) for (const word of result.not_understood ?? []) this.notUnderstood.add(word);
     if (name === 'preview_order' && result.confirmation_id) {
       this.needsPreview = false;
       await setWaiting(this.options.chatId, result.confirmation_id);
@@ -289,5 +298,6 @@ const stillThere = (others: { dish_id: string; name: string }[]) =>
   `The cart also still holds ${others.map(({ dish_id, name }) => `${name} (${dish_id})`).join(', ')}. ` +
   'If the user wanted the new dish instead of one of these, set that one to 0 with update_cart now, before the preview.';
 
+const isSame = (a: unknown, b: string) => String(a).toLowerCase().trim() === b.toLowerCase().trim();
 const notRun = (message: string) => ({ code: 'NOT_RUN', message });
 const keyOf = (input: Result) => JSON.stringify([String(input.dish_id).toUpperCase(), Number(input.quantity ?? 1)]);

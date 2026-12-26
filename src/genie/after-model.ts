@@ -5,7 +5,7 @@ import { menuVocabulary } from '../commerce/search.ts';
 import { readAllergies } from './allergy-reader.ts';
 import type { Answer } from './answer-reader.ts';
 import { allergyState, setAllergyState, setWaiting, takeWaiting, waitingCard } from './chat-store.ts';
-import { refuses, saidToBeRemoved } from './follow-through.ts';
+import { refuses, saidAnotherDish, saidToBeRemoved } from './follow-through.ts';
 import {
   allergyWithoutLabel,
   cannotLeaveOut,
@@ -22,6 +22,7 @@ import {
   cannotPromise,
   notSold,
   notWhatWasAsked,
+  notAdded,
   nothingFound,
   placeNotFound,
 } from './lines.ts';
@@ -74,7 +75,7 @@ export async function afterModel(turn: Turn, reply: AfterModel) {
  * friend". That is for the user to answer.
  */
 async function askAboutRefusal({ chatId, text }: Turn, { guard, said }: AfterModel) {
-  if (guard.hasTriedToAdd || !refuses(said)) return;
+  if (guard.hasTriedToAdd || guard.hasTakenOut || !refuses(said)) return;
   const { ask } = await readAllergies(text);
   const { named, asking } = await allergyState(chatId);
   if (ask.length && !asking.length) await setAllergyState(chatId, named, ask);
@@ -150,15 +151,18 @@ export async function closingLines(turn: Turn, reply: Closing) {
     if (reply.needsPreview && !turn.isStopped()) await previewForModel(turn);
     const card = await waitingCard(turn.chatId);
     if (card) {
+      const said = reply.said ?? '';
+      const names = card.items.map(({ name }) => name);
       const isMisnamed =
         reply.nameDishes ||
-        namesAnotherTotal(reply.said ?? '', card.total) ||
-        (await namesOtherDishes(
-          reply.said ?? '',
-          card.items.map(({ name }) => name),
-        ));
+        namesAnotherTotal(said, card.total) ||
+        (await saidAnotherDish(said, names)) ||
+        (await namesOtherDishes(said, names));
       const dishes = isMisnamed ? card.items.map(({ name, quantity }) => `${quantity} × ${name}`).join(', ') : '';
       say(turn, (reply.isSomethingElse ? notWhatWasAsked(turn.hindi) : '') + askForYes(card.total, turn.hindi, dishes));
+    } else if (reply.said) {
+      const inCart = ((await readCart(turn))?.items ?? []).map(({ name }: { name: string }) => name);
+      if (await saidAnotherDish(reply.said, inCart)) say(turn, notAdded(turn.hindi));
     }
   }
   await showStatus(turn);

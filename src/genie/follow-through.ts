@@ -8,11 +8,53 @@ import {
   streamText,
   toUIMessageStream,
 } from 'ai';
-import { plainName } from './gaps.ts';
+import { allDishNames, plainName } from './gaps.ts';
+import { type ShownDish, dishesNamedIn } from './shown-dishes.ts';
 
 const SAYS_ADDED =
   /\b(?:added|adding|(?:let me|I(?:['’]ll| will)) (?:add|swap|switch|put|do (?:that|it)|replace)|I(?:['’]ve| have) put)\b|जोड़|डाल दि/i;
 const DENIES = /\b(?:not|nothing|cannot|unable)\b|n['’]t\b|नहीं/i;
+
+const HAS_ADDED = /\badded\b|\bI(?:['’]ve| have) put\b|जोड़ (?:दि|दी)|डाल दि/i;
+const BY_THE_USER = /\byou(?:['’]ve| have)? added\b/i;
+const ON_CONDITION = /\?|\b(?:if|once|when|after|until|before|let me know|which|would you|shall I|should I)\b/i;
+/** Beside the dish it added, a reply often offers another. */
+const ANOTHER_ONE =
+  /\b(?:if you|as an alternative|alternatively|an alternative|or (?:you|try)|you (?:could|can|might|may)|instead of)\b.*/i;
+
+/** The parts of a reply with this verb, without denials, offers and the alternatives beside it. */
+const claimsWith = (verb: RegExp, reply: string) =>
+  reply
+    .split(/(?<=[.!?।])\s+|\n+/)
+    .filter(sentence => verb.test(sentence) && !DENIES.test(sentence) && !BY_THE_USER.test(sentence))
+    .map(sentence => sentence.replace(ANOTHER_ONE, ''))
+    .filter(claim => verb.test(claim) && !ON_CONDITION.test(claim));
+export const claimsOfAdding = (reply: string) => claimsWith(HAS_ADDED, reply);
+
+/** Out of the dishes it was given: those that the reply says it added, or else the first one that it names. */
+export function dishesItSaid(reply: string, known: ShownDish[]): ShownDish[] {
+  const listed = new Set(known.map(({ name }) => name.toLowerCase()));
+  // "Rasmalai" is "Rasmalai (Large)", unless there is a plain one as well.
+  const short = known.map(dish => ({ ...dish, name: plainName(dish.name) })).filter(({ name }) => !listed.has(name));
+  const named = (text: string) => dishesNamedIn(text, [...known, ...short]);
+  const added = claimsOfAdding(reply).flatMap(named);
+  const said = added.length ? added : named(reply).slice(0, 1);
+  return said.map(({ id }) => known.find(dish => dish.id === id)!);
+}
+
+/** The reply says that it added a dish, and the order holds none of that name. */
+export async function saidAnotherDish(reply: string, inOrder: string[]) {
+  const names = (await allDishNames()).toSorted((a, b) => b.length - a.length); // "masala dosa" is in "mysore masala dosa"
+  const holds = new Set(inOrder.map(plainName));
+  return claimsOfAdding(reply).some(claim => {
+    let rest = claim.toLowerCase().replace(/\s+/g, ' ');
+    return names.some(name => {
+      if (!rest.includes(name)) return false;
+      rest = rest.replaceAll(name, ' ');
+      return !holds.has(name);
+    });
+  });
+}
 
 /** The user wants to look or to know, not to order yet. */
 const LOOKING =
@@ -23,12 +65,15 @@ const TO_SEE =
 const TO_ORDER =
   /\b(?:order|add|get|take|pick|choose|send|buy|bring|deliver|swap|replace|mangwa\w*|bhej\w*|chahiye)\b|मंगवा|भेज|चाहिए/i;
 export const onlyAsksToSee = (message: string) => TO_SEE.test(message) && !TO_ORDER.test(message);
+const ASKS_WHICH = /\bwhich (?:one|of)\b/i;
 const IS_LIST = /^\s*(?:[-*•]|\d[.)])\s/m;
 
 /** The reply says that a dish was added, or names one choice and stops there. */
 export function meantToAdd(reply: string, message: string) {
-  if (DENIES.test(reply) || (onlyAsksToSee(message) && !/\badded\b/i.test(reply))) return false;
-  return SAYS_ADDED.test(reply) || !(LOOKING.test(message) || reply.includes('?') || IS_LIST.test(reply));
+  if (claimsOfAdding(reply).length) return true;
+  if (DENIES.test(reply) || onlyAsksToSee(message)) return false;
+  if (claimsWith(SAYS_ADDED, reply).length) return true;
+  return !(LOOKING.test(message) || reply.includes('?') || IS_LIST.test(reply) || ASKS_WHICH.test(reply));
 }
 const SAYS_REMOVED = /\b(?:removed|replaced|swapped|taken out|took out|dropped)\b/i;
 const SAYS_SWAPPED =
@@ -64,14 +109,21 @@ type Options = {
   instructions: string;
   /** The chat, ending with the reply that promised too much. */
   messages: ModelMessage[];
+  /** What it promised, as far as code can tell. */
+  dishes: ShownDish[];
   signal: AbortSignal;
   messageMetadata: (options: { part: any }) => any;
 };
 
 /** One forced call of add_to_cart. It passes the same guard as any other call. Its words are not needed. */
-export async function* addWhatItSaid({ messageMetadata, signal, messages, ...rest }: Options) {
+export async function* addWhatItSaid({ messageMetadata, signal, messages, dishes, ...rest }: Options) {
+  // Asked for "the dish you just named", a small model added the alternative that was named last.
+  const named = dishes.map(
+    ({ id, name, restaurant }) => `${name}${restaurant ? ` from ${restaurant}` : ''}, dish_id ${id}`,
+  );
   const request =
-    'Add exactly the dish you just named, in the portions I asked for. If it takes the place of my cart, send replace_cart.';
+    `Add exactly ${named.join(' and ') || 'the dish you just said you added, not an alternative'}, ` +
+    'in the portions I asked for. If it takes the place of my cart, send replace_cart.';
   const { stream } = streamText({
     ...rest,
     messages: [...messages, { role: 'user', content: request }],

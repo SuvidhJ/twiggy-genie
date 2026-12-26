@@ -2,7 +2,7 @@
 // The page uses this too, to show those dishes as buttons.
 import type { GenieMessage } from './types.ts';
 
-export type ShownDish = { id: string; name: string; price: number };
+export type ShownDish = { id: string; name: string; price: number; restaurant?: string };
 
 const LISTS = new Set(['search_restaurants', 'get_menu', 'suggest_swaps']);
 const textOf = (message: GenieMessage | undefined) =>
@@ -23,26 +23,36 @@ export function dishesLastShown(messages: GenieMessage[]): ShownDish[] {
 }
 
 export const dishesNamedBy = (message: GenieMessage) =>
-  dishesNamedIn(textOf(message), dishesReturnedTo(message)).slice(0, 5);
+  dishesNamedIn(textOf(message), dishesReturnedTo(message))
+    .slice(0, 5)
+    .map(({ id, name, price }) => ({ id, name, price }));
 
 /** Every dish in the results the model was given for this reply. */
 function dishesReturnedTo(message: GenieMessage) {
+  const results = message.parts.flatMap(part =>
+    part.type === 'dynamic-tool' && LISTS.has(part.toolName) && part.state === 'output-available' ? [part.output] : [],
+  );
+  return dishesInResult(results);
+}
+
+/** Every dish in what a tool returned, with the name of its restaurant. */
+export function dishesInResult(result: unknown): ShownDish[] {
   const dishes = new Map<string, ShownDish>();
-  const collect = (value: any): void => {
+  const collect = (value: any, restaurant?: string): void => {
     if (!value || typeof value !== 'object') return;
-    if (typeof value.name === 'string' && typeof value.price === 'number' && /^D\d+$/.test(value.id))
-      dishes.set(value.id, value);
-    Object.values(value).forEach(collect);
+    const { id, name, price } = value;
+    if (typeof name === 'string' && typeof price === 'number' && /^D\d+$/.test(id))
+      dishes.set(id, { id, name, price, restaurant });
+    const place = Array.isArray(value.dishes) ? (name ?? value.restaurant?.name) : restaurant;
+    for (const inside of Object.values(value)) collect(inside, place);
   };
-  for (const part of message.parts) {
-    if (part.type === 'dynamic-tool' && LISTS.has(part.toolName) && part.state === 'output-available')
-      collect(part.output);
-  }
+  collect(result);
   return [...dishes.values()];
 }
 
-function dishesNamedIn(text: string, dishes: ShownDish[]) {
-  let rest = text.toLowerCase();
+/** The dishes that a text names, in its order. */
+export function dishesNamedIn(text: string, dishes: ShownDish[]): ShownDish[] {
+  let rest = text.toLowerCase().replace(/\s+/g, ' '); // models write some spaces as special ones
   const found = new Map<string, { at: number; dish: ShownDish }>();
   const byName = Map.groupBy(dishes, dish => dish.name.toLowerCase());
   // Long names first, because "masala dosa" is inside "mysore masala dosa".
@@ -53,14 +63,14 @@ function dishesNamedIn(text: string, dishes: ShownDish[]) {
       rest = rest.slice(0, at) + '\u0001'.repeat(name.length) + rest.slice(at + name.length);
     }
   }
-  return [...found.values()]
-    .toSorted((a, b) => a.at - b.at)
-    .map(({ dish: { id, name, price } }) => ({ id, name, price }));
+  return [...found.values()].toSorted((a, b) => a.at - b.at).map(({ dish }) => dish);
 }
 
-/** Several listings can share a name. The first price written after it tells them apart. */
+/** Several listings can share a name. The restaurant or the first price written after it tells them apart. */
 function listingWithPriceNear(text: string, listings: ShownDish[]) {
   const plain = text.replace(/,(?=\d{3})/g, '');
+  const here = listings.filter(({ restaurant }) => restaurant && plain.includes(restaurant.toLowerCase()));
+  if (here.length) listings = here;
   const place = (dish: ShownDish) => plain.search(new RegExp(`\\b${dish.price}\\b`));
   return listings.filter(dish => place(dish) >= 0).toSorted((a, b) => place(a) - place(b))[0] ?? listings[0]!;
 }

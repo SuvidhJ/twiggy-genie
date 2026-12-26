@@ -8,7 +8,7 @@ export type Event =
   | { type: 'user' | 'genie'; text: string }
   | { type: 'cart'; items: Item[] }
   /** What the user was shown to say yes to. */
-  | { type: 'preview'; total?: number }
+  | { type: 'preview'; total?: number; items?: Item[] }
   /** Prices and portions in what a tool returned. Genie may name no others. */
   | { type: 'facts'; prices: number[]; portions?: number[] }
   | { type: 'order'; order: Order };
@@ -126,7 +126,8 @@ export class Person {
         case 'data-confirm':
           reply.confirm = part.data;
           // Our server may make the preview itself. The card on the page is what the user sees.
-          if (part.data?.step === 1) this.events.push({ type: 'preview', total: part.data.total });
+          if (part.data?.step === 1)
+            this.events.push({ type: 'preview', total: part.data.total, items: itemsOf(part.data.items) });
           break;
         case 'data-ask':
           reply.ask = part.data;
