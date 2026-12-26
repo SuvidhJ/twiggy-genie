@@ -2,12 +2,14 @@
 import { useEffect, useRef } from 'react';
 import { dishesNamedBy } from '../../src/genie/shown-dishes.ts';
 import type { ConfirmCard as Card, GenieMessage } from '../../src/genie/types.ts';
+import { rupees } from '../ui/api.ts';
 import type { SavedProfile } from '../ui/profile-form.tsx';
 import { Composer } from './composer.tsx';
 import { ConfirmCard } from './confirm-card.tsx';
 import { DishCard, withDetails } from './dish-card.tsx';
 import { Ideas } from './ideas.tsx';
 import { Message } from './message.tsx';
+import { namesIn } from './orders.tsx';
 import { startersFor } from './starters.ts';
 import type { Genie } from './use-genie.ts';
 import type { Live } from './use-live.ts';
@@ -15,12 +17,14 @@ import type { Live } from './use-live.ts';
 type Props = {
   genie: Genie;
   live: Live | null;
+  /** No connection: the cart and the tracker may be out of date. */
+  isLost: boolean;
   profile: SavedProfile;
   /** The user is changing the cart, and the order card is about to follow. */
   isChanging: boolean;
 };
 
-export function Chat({ genie, live, profile, isChanging }: Props) {
+export function Chat({ genie, live, isLost, profile, isChanging }: Props) {
   const { messages, isReplying, finishing, confirm, ask, notice, error, unanswered, send } = genie;
   const busy = isReplying || finishing;
   const last = messages.at(-1);
@@ -30,6 +34,7 @@ export function Chat({ genie, live, profile, isChanging }: Props) {
   }, [messages, confirm, ask, notice, busy]);
   const isOpen = last?.role === 'assistant' && !busy && !confirm && !ask;
   const dishes = isOpen ? withDetails(last, dishesNamedBy(last)) : [];
+  const past = live?.orders.find(order => order.status === 'DELIVERED');
   const blockedTap = isOpen ? tapForAnotherRestaurant(messages) : undefined;
 
   return (
@@ -47,6 +52,17 @@ export function Chat({ genie, live, profile, isChanging }: Props) {
                 </button>
               ))}
             </div>
+            {past && (
+              <button type="button" className="past" onClick={() => send(`Order again (${past.id})`)}>
+                <span>
+                  <strong>{past.restaurant}</strong>
+                  <small>
+                    {namesIn(past)}, {rupees(past.total)}
+                  </small>
+                </span>
+                <span className="dish-add">Order again</span>
+              </button>
+            )}
             <Ideas onPick={send} />
           </section>
         )}
@@ -103,6 +119,7 @@ export function Chat({ genie, live, profile, isChanging }: Props) {
             <ConfirmCard
               key={confirm.confirmation_id}
               card={confirm}
+              budget={live?.budget}
               ordering={genie.ordering}
               waiting={isChanging}
               onYes={genie.placeOrder}
@@ -110,6 +127,13 @@ export function Chat({ genie, live, profile, isChanging }: Props) {
               onMoved={genie.review}
             />
           ))}
+        {genie.isStale && !busy && !confirm && (
+          <div className="starters">
+            <button type="button" className="primary" onClick={genie.review}>
+              Show the new total
+            </button>
+          </div>
+        )}
         {notice && (
           <p className="notice" role="status">
             {notice}
@@ -130,6 +154,11 @@ export function Chat({ genie, live, profile, isChanging }: Props) {
         )}
         <div ref={end} />
       </div>
+      {isLost && (
+        <p className="lost" role="status">
+          No connection. Reconnecting…
+        </p>
+      )}
       <LastReply genie={genie} />
       <Composer
         busy={busy}

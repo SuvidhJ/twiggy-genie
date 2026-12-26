@@ -1,12 +1,10 @@
 // The door to /mcp: checks where a request comes from and whose token it carries, then hands it to the MCP library.
 import { OAuthError, OAuthErrorCode, requireBearerAuth } from '@modelcontextprotocol/server';
 import { retryOnce } from '../db.ts';
-import { limiter, tooMany } from '../limits.ts';
+import { callsPerUser, tooMany } from '../limits.ts';
 import { readText } from '../route.ts';
 import { mcpHandler } from './server.ts';
 import { readToken } from './tokens.ts';
-
-const callsPerUser = limiter({ most: 600, perSeconds: 60 });
 
 export async function handleMcp(request: Request): Promise<Response> {
   const origin = request.headers.get('origin');

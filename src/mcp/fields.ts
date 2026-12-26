@@ -113,7 +113,7 @@ function toNumber(value: unknown) {
 
 const isMissing = (value: unknown) => value === undefined || value === null || value === '';
 
-function readArguments<F extends Fields>(fields: F, sent: unknown): Reading<F> {
+export function readArguments<F extends Fields>(fields: F, sent: unknown): Reading<F> {
   if (sent !== undefined && (typeof sent !== 'object' || sent === null || Array.isArray(sent))) {
     return { args: {} as Args<F>, unreadable: ['arguments'], unknown: [] };
   }

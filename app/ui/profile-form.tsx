@@ -103,6 +103,9 @@ export function ProfileForm({ saved, short = false, button, before, onSaved, chi
             </label>
           ))}
         </div>
+        {short && (
+          <small>Peanut is ticked as an example, to show how Genie protects you. Untick it if you eat peanuts.</small>
+        )}
       </fieldset>
       {!short && (
         <label>

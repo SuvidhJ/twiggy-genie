@@ -2,7 +2,7 @@
 
 Order food by chatting, in English, Hinglish or Hindi. The same shop works from Claude, Cursor or any other MCP assistant.
 
-**Live:** https://genie-twiggy.azurewebsites.net · **MCP:** https://genie-twiggy.azurewebsites.net/mcp · **How it is built:** [ARCHITECTURE.md](ARCHITECTURE.md)
+**Live:** https://genie-twiggy.azurewebsites.net · **MCP:** https://genie-twiggy.azurewebsites.net/mcp · **API:** [/api/v1/openapi.json](https://genie-twiggy.azurewebsites.net/api/v1/openapi.json) · **How it is built:** [ARCHITECTURE.md](ARCHITECTURE.md)
 
 **The rule behind it: the AI suggests, code decides.** A dish with your allergen cannot enter your cart, and nothing is ordered
 without a preview and your yes. Both are checked by the server, whichever assistant you use and whatever it was told.
@@ -18,7 +18,7 @@ without a preview and your yes. Both are checked by the server, whichever assist
 
 ### Get a test token
 
-One request creates a fresh user with the profile you send, and returns a token for `/mcp` that works for two days.
+One request creates a fresh user with the profile you send, and returns a token for `/mcp` and the REST API that works for two days.
 
 ```bash
 curl -s -X POST https://genie-twiggy.azurewebsites.net/api/eval/token -H "Content-Type: application/json" \
@@ -77,12 +77,34 @@ $m.result.content[0].text
 | `track_order`, `cancel_order`, `get_order_history` | Status, cancelling before cooking starts, and "my usual" |
 | `get_profile` | Diet, allergens, city and budget. Never the address |
 
+## The REST API
+
+The same shop as plain HTTP, with the same token. Each address runs one of the tools above, so the rules and the answers are the
+same. [`/api/v1/openapi.json`](https://genie-twiggy.azurewebsites.net/api/v1/openapi.json) describes it and is made from the code that
+runs it. The buttons of our own page use it too.
+
+```bash
+curl -s "https://genie-twiggy.azurewebsites.net/api/v1/restaurants?query=masala%20dosa&max_price=200" -H "Authorization: Bearer $TOKEN"
+```
+
+| Request | Does |
+|---|---|
+| `GET /restaurants?query=&cuisine=&max_price=…` | Search, with every filter of the tool |
+| `GET /restaurants/{id}/menu`, `GET /dishes/{id}/swaps` | One menu, a replacement for a dish |
+| `GET /cart`, `POST /cart/items`, `PUT` and `DELETE /cart/items/{dish_id}` | The cart |
+| `POST /orders/preview`, then `POST /orders {"confirmation_id"}` | See the order, then place it. Sent twice, it orders once |
+| `GET /orders`, `GET /orders/{id}`, `POST /orders/{id}/cancel` | Past orders, progress, cancelling |
+| `GET /profile`, `POST /profile/allergens` | The profile, and avoiding one more allergen |
+
+A refusal has a `code` and a `message`. Its status sorts it: 400 unreadable, 404 not found, 409 not possible now (closed, empty
+cart, changed cart), 410 expired, 422 allergen or diet.
+
 ## What is built
 
 | Asked for | Where to see it |
 |---|---|
 | M1 Accounts, profile, one owner for each cart and order | Sign up. Another user's order id answers `NOT_FOUND` |
-| M2 Shop with filters, arrival time and order stages | **Menu** in the chat page: cuisine, price, time, rating and spice, and what each menu hides from you and why. Or `search_restaurants` |
+| M2 Commerce API with filters, arrival time and order stages | `/api/v1`, above. On the page: **Menu** in the chat page: cuisine, price, time, rating and spice, and what each menu hides from you and why. Or `search_restaurants` |
 | M3 MCP server | `/mcp`, 13 typed tools |
 | M4 Genie: changes, questions, confirmation | "Something nice", "make it two", "swap the paneer for something less spicy" |
 | M5 Guardrails in code | `src/commerce` and the constraints in `db/schema.sql` |
@@ -93,6 +115,8 @@ $m.result.content[0].text
 | Bonus: voice | **Speak** and **Read aloud** under the message box, in Chrome or Edge. Speech never sends itself |
 | Bonus: Hinglish, and Hindi | "Kuch teekha, 300 ke andar", "मसाला डोसा चाहिए" |
 | Bonus: group orders | **Order with friends** in the cart. Friends need no account |
+| Guests can stay | Try it without signing up, then add an email and a password on the profile page: the cart, orders and chats stay |
+| Receipts | `/orders`, with **Order again** |
 | Taps that need no model | Tap a dish, or **Order again** under your orders: the answer comes from our code, at once and at no cost, under the same rules |
 | Bonus: weather and time of day | The dishes under the first message, with the reason |
 

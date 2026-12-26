@@ -1,10 +1,8 @@
-// The MCP server: publishes the tools, runs them for the signed-in user, and turns every failure into a plain answer.
-import { randomBytes } from 'node:crypto';
+// The MCP server: publishes the tools and runs them for the signed-in user.
 import { McpServer, createMcpHandler } from '@modelcontextprotocol/server';
-import { Refusal } from '../commerce/errors.ts';
-import { retryOnce } from '../db.ts';
-import { type Reading, inputSchema } from './fields.ts';
+import { inputSchema } from './fields.ts';
 import { type ToolName, outputSchema } from './outputs.ts';
+import { runTool } from './run-tool.ts';
 import { TOOLS } from './tools.ts';
 
 const INSTRUCTIONS =
@@ -15,18 +13,25 @@ const INSTRUCTIONS =
 export const mcpHandler = createMcpHandler(() => {
   const server = new McpServer(
     { name: 'twiggy', version: '1.0.0' },
-    { capabilities: { tools: {} }, instructions: INSTRUCTIONS },
+    {
+      capabilities: { tools: { listChanged: false } },
+      instructions: INSTRUCTIONS,
+      // The list is the same for everyone and changes only with a new version.
+      cacheHints: { 'tools/list': { ttlMs: 3_600_000, cacheScope: 'public' } },
+    },
   );
   for (const [name, tool] of Object.entries(TOOLS) as [ToolName, (typeof TOOLS)[ToolName]][]) {
     server.registerTool(
       name,
       {
+        title: tool.title,
         description: tool.description,
         inputSchema: inputSchema(tool.input),
         outputSchema: outputSchema(name),
         annotations: {
           readOnlyHint: tool.kind === 'reads',
           destructiveHint: tool.kind === 'destructive',
+          idempotentHint: tool.kind === 'reads' || tool.isRepeatable === true,
           openWorldHint: false,
         },
       },
@@ -43,32 +48,3 @@ export const mcpHandler = createMcpHandler(() => {
   }
   return server;
 });
-
-async function runTool(name: ToolName, userId: string, hasProfile: boolean, reading: Reading<any>) {
-  try {
-    if (!hasProfile) throw new Refusal('PROFILE_MISSING');
-    const tool = TOOLS[name];
-    if (reading.unreadable.length)
-      throw new Refusal(tool.ifUnreadable ?? 'INVALID_INPUT', { fields: reading.unreadable });
-    const run = () => tool.run(userId, reading);
-    // After a lost connection we cannot know whether an add happened, so adding is never repeated for the caller.
-    const result = await (name === 'add_to_cart' ? run() : retryOnce(run));
-    return { result: result as Record<string, unknown>, refused: false };
-  } catch (error) {
-    if (error instanceof Refusal) return { result: error.toResult(), refused: true };
-    // The details stay in our log: an error text can hold a database address or a password.
-    const ref = randomBytes(4).toString('hex');
-    console.error(`tool ${name} failed, ref ${ref}:`, error);
-    return { result: { code: 'INTERNAL_ERROR', message: whatNow(name), ref }, refused: true };
-  }
-}
-
-function whatNow(name: ToolName) {
-  if (name === 'place_order') {
-    return 'We could not confirm this order. Call place_order again with the same confirmation_id: it never orders twice.';
-  }
-  if (name === 'add_to_cart') {
-    return 'We could not confirm this change. Call view_cart to see what is in the cart before trying again.';
-  }
-  return 'Something went wrong on our side. Nothing was ordered. Try again in a moment.';
-}

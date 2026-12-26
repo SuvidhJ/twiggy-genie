@@ -1,5 +1,6 @@
 'use client';
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { stageName } from '../genie/orders.tsx';
 import { VegMark } from '../genie/veg-mark.tsx';
 import { api, messageOf, rupees } from '../ui/api.ts';
 import { ALLERGENS, DIETS } from '../ui/profile-form.tsx';
@@ -151,8 +152,8 @@ function Table({ group, onChange, onLeft, look }: TableProps) {
       <h1>{group.restaurant ?? 'The host has not chosen a restaurant yet'}</h1>
       {group.order && (
         <p className="notice" role="status">
-          Ordered. Now: {group.order.status.replaceAll('_', ' ').toLowerCase()}, {group.order.eta_minutes} minutes in
-          all.
+          Ordered. Now: {stageName(group.order.status)}
+          {group.order.status !== 'CANCELLED' && `, ${group.order.eta_minutes} minutes in all`}.
         </p>
       )}
       {!group.open && !group.order && <p className="notice">This group order is closed.</p>}

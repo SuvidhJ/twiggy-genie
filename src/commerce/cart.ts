@@ -89,7 +89,7 @@ async function refuseIfUnsafe(tx: Queryable, userId: string, dish: Dish) {
     hit: hitBy(dish, shopper.avoid),
     diet: shopper.diet,
     allergens: dish.allergens,
-    alternatives: closeInPrice.slice(0, 3).map(({ id, name, price }) => ({ id, name, price })),
+    alternatives: closeInPrice.slice(0, 3).map(({ id, name, price, allergens }) => ({ id, name, price, allergens })),
   });
 }
 

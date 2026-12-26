@@ -29,7 +29,7 @@ const createAuth = () =>
   });
 let created: ReturnType<typeof createAuth> | undefined;
 /** Made on first use, so that the app can be built without its secrets. */
-const auth = () => (created ??= createAuth());
+export const auth = () => (created ??= createAuth());
 
 /** /api/auth/*. We write the visitor's address ourselves: a forged one would dodge the limit on password guessing. */
 export async function handleAuth(request: Request) {

@@ -2,9 +2,12 @@
 import { type FormEvent, useState } from 'react';
 import type { ConfirmCard as Card } from '../../src/genie/types.ts';
 import { api, messageOf, rupees } from '../ui/api.ts';
+import { overBudget } from '../ui/money.ts';
+import { clockIn } from '../ui/when.ts';
 
 type Props = {
   card: Card;
+  budget: number | null | undefined;
   ordering: boolean;
   /** The cart is changing under it. */
   waiting: boolean;
@@ -15,8 +18,10 @@ type Props = {
 };
 
 /** The preview: everything the order will be, before anything is placed. */
-export function ConfirmCard({ card, ordering, waiting, onYes, onNo, onMoved }: Props) {
+export function ConfirmCard({ card, budget, ordering, waiting, onYes, onNo, onMoved }: Props) {
   const [isMoving, setMoving] = useState(false);
+  const [clock] = useState(() => clockIn(card.eta_minutes)); // as it was when the card came
+  const over = overBudget(card.items, budget);
   return (
     <section className="ticket" aria-label="Confirm your order">
       <h2>{card.step === 2 ? 'This is a large order. Are you sure?' : 'Ready to order?'}</h2>
@@ -36,10 +41,17 @@ export function ConfirmCard({ card, ordering, waiting, onYes, onNo, onMoved }: P
           <span>{rupees(card.total)}</span>
         </li>
       </ul>
+      {over > 0 && (
+        <p className="over">
+          {rupees(over)} over your usual {rupees(budget!)}
+        </p>
+      )}
       <dl className="delivery">
         <div>
           <dt>Arrives</dt>
-          <dd>in about {card.eta_minutes} minutes</dd>
+          <dd>
+            in about {card.eta_minutes} minutes, around {clock}
+          </dd>
         </div>
         <div>
           <dt>To</dt>

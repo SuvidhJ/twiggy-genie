@@ -8,6 +8,7 @@ export function Friends({ live }: { live: Live }) {
   const [link, setLink] = useState('');
   const [note, setNote] = useState('');
   const isOpen = live.group_open;
+  const canShare = typeof navigator !== 'undefined' && 'share' in navigator;
 
   const open = useCallback(async () => {
     const answer = await api('POST', '/api/group', { action: 'open' });
@@ -33,6 +34,8 @@ export function Friends({ live }: { live: Live }) {
       () => setNote('Link copied.'),
       () => setNote('Select the link and copy it.'),
     );
+  const share = () =>
+    navigator.share({ title: 'Order with me', text: 'Add your dishes to our order:', url: link }).catch(() => {}); // they closed it
   const undecided = live.friends.filter(name => !live.items.some(item => item.by === name));
 
   if (!isOpen)
@@ -57,6 +60,11 @@ export function Friends({ live }: { live: Live }) {
         <button type="button" onClick={copy}>
           Copy link
         </button>
+        {canShare && (
+          <button type="button" onClick={share}>
+            Share
+          </button>
+        )}
       </div>
       <p>
         {live.friends.length ? `${live.friends.join(', ')} joined.` : 'Nobody has joined yet.'}

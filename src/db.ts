@@ -11,6 +11,10 @@ function createPool() {
     connectionString: process.env.DATABASE_URL,
     max: 10,
     connectionTimeoutMillis: 5000,
+    // One slow query must not hold a connection for ever, and one lost transaction must not hold a cart's lock.
+    statement_timeout: 15_000,
+    idle_in_transaction_session_timeout: 30_000,
+    application_name: 'twiggy',
   });
   // Without this listener, a database restart stops the whole app.
   pool.on('error', error => console.error('database: idle connection lost:', error.message));

@@ -1,8 +1,8 @@
 'use client';
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { type Answer, messageOf, shop } from '../ui/api.ts';
 import { DishArt } from './dish-art.tsx';
-import { type CardDish, factsOf } from './dish-card.tsx';
+import { type CardDish, allergensOf, factsOf } from './dish-card.tsx';
 import type { LiveItem } from './use-live.ts';
 import { VegMark } from './veg-mark.tsx';
 
@@ -32,6 +32,10 @@ type Props = {
   asked: Asked;
   onAsk: (asked: Asked) => void;
   onChange: (change: () => Promise<Answer>) => Promise<Answer>;
+  /** The restaurant whose whole menu is open, or ''. */
+  at: string;
+  onOpen: (restaurantId: string) => void;
+  /** One step back: to all dishes, or to the chat. */
   onClose: () => void;
   items: LiveItem[];
   avoid: string[];
@@ -40,7 +44,7 @@ type Props = {
 };
 
 /** Browse and add without Genie: the shop works even when the model does not. */
-export function Menu({ asked, onAsk, onChange, onClose, items, avoid, cuisines }: Props) {
+export function Menu({ asked, onAsk, onChange, at, onOpen, onClose, items, avoid, cuisines }: Props) {
   const [found, setFound] = useState<Found | null>(null);
   /** What the list on the page answers. Until it is what was asked, the list is an old one. */
   const [answered, setAnswered] = useState<Asked | null>(null);
@@ -66,21 +70,41 @@ export function Menu({ asked, onAsk, onChange, onClose, items, avoid, cuisines }
     };
   }, [asked]);
 
+  useEffect(() => {
+    let isOld = false;
+    setFull(null);
+    if (!at) return;
+    void shop('get_menu', { restaurant_id: at }).then(answer => {
+      if (isOld) return;
+      setProblem(answer.ok ? '' : messageOf(answer));
+      if (answer.ok) setFull(answer.data);
+    });
+    return () => {
+      isOld = true;
+    };
+  }, [at]);
+
+  // A whole menu starts at its top. Back from it, the list is where it was.
+  const panel = useRef<HTMLElement>(null);
+  const scrolled = useRef(0);
+  const isFull = Boolean(at && full);
+  useEffect(() => {
+    panel.current!.scrollTop = isFull ? 0 : scrolled.current;
+    panel.current!.querySelector('h2')!.focus({ preventScroll: true });
+  }, [isFull]);
+  const openFull = (id: string) => {
+    scrolled.current = panel.current!.scrollTop;
+    onOpen(id);
+  };
+
   async function add(dish: Dish, replace = false) {
     setSwitching(null);
     const answer = await onChange(() => shop('add_to_cart', { dish_id: dish.id, replace_cart: replace }));
     if (answer.data?.code === 'DIFFERENT_RESTAURANT') return setSwitching({ dish, current: answer.data.current });
     setProblem(answer.ok && !answer.data.code ? '' : messageOf(answer));
   }
-  async function openFull(id: string) {
-    const answer = await shop('get_menu', { restaurant_id: id });
-    const isGood = answer.ok && !answer.data.code;
-    setProblem(isGood ? '' : messageOf(answer));
-    if (isGood) setFull(answer.data);
-  }
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setFull(null);
     onAsk({ ...asked, query: String(new FormData(event.currentTarget).get('query') ?? '') });
   };
   const toggle = (name: Limit) => {
@@ -101,6 +125,7 @@ export function Menu({ asked, onAsk, onChange, onClose, items, avoid, cuisines }
                 <VegMark type={dish.veg_type} />
                 {dish.name}
                 <small>{factsOf(dish)}</small>
+                <small>{allergensOf(dish)}</small>
               </span>
             </span>
             {switching?.dish.id === dish.id ? (
@@ -123,16 +148,17 @@ export function Menu({ asked, onAsk, onChange, onClose, items, avoid, cuisines }
     </p>
   );
 
-  if (full)
+  if (at && full)
     return (
-      <section className="menu" aria-label="Menu">
+      <section ref={panel} className="menu" aria-label="Menu">
         <div className="cart-head">
-          <h2>{full.restaurant.name}</h2>
-          <button type="button" className="plain" onClick={() => setFull(null)}>
+          <h2 tabIndex={-1}>{full.restaurant.name}</h2>
+          <button type="button" className="plain" onClick={onClose}>
             Back to all dishes
           </button>
         </div>
         {alert}
+        <p className="notice">{LABELS}</p>
         <div>{dishList(full.dishes)}</div>
         {full.blocked_dishes.length > 0 && (
           <details className="blocked">
@@ -152,9 +178,9 @@ export function Menu({ asked, onAsk, onChange, onClose, items, avoid, cuisines }
 
   const places = found?.restaurants.length ? found.restaurants : (found?.similar ?? []);
   return (
-    <section className="menu" aria-label="Menu" aria-busy={isLooking}>
+    <section ref={panel} className="menu" aria-label="Menu" aria-busy={isLooking}>
       <div className="cart-head">
-        <h2>Menu</h2>
+        <h2 tabIndex={-1}>Menu</h2>
         <button type="button" className="plain" onClick={onClose}>
           Back to chat
         </button>
@@ -217,10 +243,13 @@ export function Menu({ asked, onAsk, onChange, onClose, items, avoid, cuisines }
           </button>
         </div>
       ))}
+      {places.length > 0 && <small>{LABELS}</small>}
     </section>
   );
 }
 
+const LABELS =
+  'Allergens are as the restaurant lists them. With a severe allergy, ask the restaurant about its kitchen too.';
 const hiddenLine = ({ allergen, diet }: { allergen: number; diet: number }) =>
   allergen + diet > 0
     ? ` ${allergen + diet} left out for your ${allergen ? 'allergies' : 'diet'}${allergen && diet ? ' and diet' : ''}.`

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import type { NextConfig } from 'next';
 
 // Next.js puts small scripts inside the page, hence 'unsafe-inline'. Nothing may load from another site.
@@ -12,7 +13,17 @@ const contentSecurity = [
   "frame-ancestors 'none'",
 ].join('; ');
 
+/** Which commit is running: /api/health tells it. */
+function commit() {
+  try {
+    return execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8', stdio: 'pipe' }).trim();
+  } catch {
+    return 'unknown'; // built from a copy without git
+  }
+}
+
 const config: NextConfig = {
+  env: { COMMIT: commit() },
   output: 'standalone',
   poweredByHeader: false,
   headers: async () => [
@@ -21,6 +32,7 @@ const config: NextConfig = {
       headers: [
         { key: 'Content-Security-Policy', value: contentSecurity },
         { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         { key: 'Permissions-Policy', value: 'camera=(), geolocation=(), microphone=(self)' },
         { key: 'Strict-Transport-Security', value: 'max-age=31536000' },

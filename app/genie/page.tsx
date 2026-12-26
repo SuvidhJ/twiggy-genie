@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { SavedChat } from '../../src/genie/chat-store.ts';
 import { type Answer, api } from '../ui/api.ts';
 import type { SavedProfile } from '../ui/profile-form.tsx';
@@ -11,10 +11,20 @@ import { EVERYTHING, Menu } from './menu.tsx';
 import { isActive, stageName } from './orders.tsx';
 import { useGenie } from './use-genie.ts';
 import { useLive } from './use-live.ts';
+import { useView } from './use-view.ts';
 
-type Loaded = { profile: SavedProfile; cuisines: string[]; chat: SavedChat | null };
+type Loaded = { profile: SavedProfile; cuisines: string[]; isGuest: boolean; chat: SavedChat | null };
 
+/** The page is built ahead of time, and only the browser knows the address with its ?view=. */
 export default function GeniePage() {
+  return (
+    <Suspense>
+      <Genie />
+    </Suspense>
+  );
+}
+
+function Genie() {
   const router = useRouter();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
@@ -26,7 +36,8 @@ export default function GeniePage() {
     if (profile.status === 401) return router.replace('/');
     if (!profile.ok || !chat.ok) return setFailed(true); // a short outage is not a sign-out
     if (!profile.data.profile) return router.replace('/profile');
-    setLoaded({ profile: profile.data.profile, cuisines: profile.data.cuisines, chat: chat.data.chat });
+    const { cuisines, account } = profile.data;
+    setLoaded({ profile: profile.data.profile, cuisines, isGuest: account.is_guest, chat: chat.data.chat });
   }, [router]);
   useEffect(() => {
     void load();
@@ -54,11 +65,11 @@ export default function GeniePage() {
   );
 }
 
-function Shop({ profile, cuisines, chat, onNewChat }: Loaded & { onNewChat: () => void }) {
-  const live = useLive();
+function Shop({ profile, cuisines, isGuest, chat, onNewChat }: Loaded & { onNewChat: () => void }) {
+  const { live, isLost } = useLive();
   const genie = useGenie(chat);
   /** On a phone, one of these covers the chat. */
-  const [open, setOpen] = useState<'chat' | 'cart' | 'menu'>('chat');
+  const { open, at, show, close } = useView();
   const [asked, setAsked] = useState(EVERYTHING);
   const [changing, setChanging] = useState(false);
   const count = live?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0;
@@ -69,21 +80,22 @@ function Shop({ profile, cuisines, chat, onNewChat }: Loaded & { onNewChat: () =
     document.title = progress ? `${progress} · Twiggy Genie` : 'Twiggy Genie';
   }, [progress]);
 
-  // What they typed on the first page is their first message. Taken out first, so that it is sent once.
+  // What they typed on the first page, or an old order they want again. Taken out first, so that it is sent once.
   const { send } = genie;
   const first = useRef(send);
   useEffect(() => {
     const craving = sessionStorage.getItem('craving');
     sessionStorage.removeItem('craving');
-    if (craving && !chat) first.current(craving);
-  }, [chat]);
+    if (craving) first.current(craving);
+  }, []);
 
   const startNew = () => {
     if (genie.isReplying) void genie.stop();
+    show('chat');
     onNewChat();
   };
   const review = async () => {
-    setOpen('chat');
+    show('chat');
     await genie.review();
   };
   /** Their own change to the cart: an open order card shows the new total by itself. */
@@ -95,7 +107,7 @@ function Shop({ profile, cuisines, chat, onNewChat }: Loaded & { onNewChat: () =
     return answer;
   };
   const again = (text: string) => {
-    setOpen('chat');
+    show('chat');
     send(text);
   };
 
@@ -110,7 +122,7 @@ function Shop({ profile, cuisines, chat, onNewChat }: Loaded & { onNewChat: () =
             type="button"
             className="plain"
             aria-pressed={open === 'menu'}
-            onClick={() => setOpen(open === 'menu' ? 'chat' : 'menu')}
+            onClick={() => show(open === 'menu' ? 'chat' : 'menu')}
           >
             Menu
           </button>
@@ -120,7 +132,7 @@ function Shop({ profile, cuisines, chat, onNewChat }: Loaded & { onNewChat: () =
           <Link href="/profile">Profile</Link>
         </nav>
       </header>
-      <Chat genie={genie} live={live} profile={profile} isChanging={changing} />
+      <Chat genie={genie} live={live} isLost={isLost} profile={profile} isChanging={changing} />
       {open === 'menu' && (
         // A new key when the diet or the allergies change: the old list has dishes that no longer fit.
         <Menu
@@ -128,7 +140,9 @@ function Shop({ profile, cuisines, chat, onNewChat }: Loaded & { onNewChat: () =
           asked={asked}
           onAsk={setAsked}
           onChange={change}
-          onClose={() => setOpen('chat')}
+          at={at}
+          onOpen={id => show('menu', id)}
+          onClose={close}
           items={live?.items ?? []}
           avoid={live?.avoid ?? []}
           cuisines={cuisines}
@@ -139,14 +153,15 @@ function Shop({ profile, cuisines, chat, onNewChat }: Loaded & { onNewChat: () =
         busy={genie.isReplying || genie.finishing}
         onChange={change}
         onReview={review}
-        onBrowse={() => setOpen('menu')}
+        onBrowse={() => show('menu')}
         onAgain={again}
-        onClose={() => setOpen('chat')}
+        onClose={close}
+        isGuest={isGuest}
       />
       <button
         type="button"
         className="cart-bar"
-        onClick={() => setOpen('cart')}
+        onClick={() => show('cart')}
         hidden={open === 'cart' || !(count || live?.orders.length)}
       >
         <span>

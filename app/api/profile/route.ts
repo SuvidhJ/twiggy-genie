@@ -1,3 +1,4 @@
+import { readAccount } from '../../../src/auth/account.ts';
 import { LONGEST_ADDRESS, readAddress, readProfile } from '../../../src/auth/profile-input.ts';
 import { cuisinesFor, readOwnProfile, saveAddress, saveProfile } from '../../../src/auth/profile.ts';
 import { userOf } from '../../../src/auth/session.ts';
@@ -5,8 +6,12 @@ import { Problem, readJson, route } from '../../../src/route.ts';
 
 export const GET = route(async request => {
   const userId = await userOf(request);
-  const [profile, cuisines] = await Promise.all([readOwnProfile(userId), cuisinesFor(userId)]);
-  return Response.json({ profile, cuisines });
+  const [profile, cuisines, account] = await Promise.all([
+    readOwnProfile(userId),
+    cuisinesFor(userId),
+    readAccount(userId),
+  ]);
+  return Response.json({ profile, cuisines, account });
 });
 
 export const PUT = route(async request => {

@@ -32,29 +32,63 @@ export type Live = {
   orders: LiveOrder[];
 };
 
+const LOST_AFTER = 5000;
+const TRY_AGAIN = 3000;
+
 /**
  * The cart and orders as the server pushes them, also when Claude or another tab changes them. Null until the
- * first arrives.
+ * first arrives. `isLost` when they may be out of date: no connection for some seconds.
  */
 export function useLive() {
   const [live, setLive] = useState<Live | null>(null);
+  const [isLost, setLost] = useState(false);
   useEffect(() => {
     let stream: EventSource | null = null;
-    const follow = () => {
-      if (document.visibilityState === 'hidden') {
-        stream?.close();
-        stream = null;
-      } else if (!stream) {
-        stream = new EventSource('/api/live'); // it reconnects by itself
-        stream.onmessage = event => setLive(JSON.parse(event.data));
-      }
-    };
-    follow();
-    document.addEventListener('visibilitychange', follow);
-    return () => {
-      document.removeEventListener('visibilitychange', follow);
+    let losing: ReturnType<typeof setTimeout> | undefined;
+    let trying: ReturnType<typeof setTimeout> | undefined;
+    const isWanted = () => document.visibilityState === 'visible' && navigator.onLine;
+
+    const stop = () => {
       stream?.close();
+      stream = null;
+      clearTimeout(trying);
+    };
+    const found = () => {
+      clearTimeout(losing);
+      losing = undefined;
+      setLost(false);
+    };
+    const start = () => {
+      stop();
+      stream = new EventSource('/api/live');
+      stream.onopen = found;
+      stream.onmessage = event => setLive(JSON.parse(event.data));
+      stream.onerror = () => {
+        losing ??= setTimeout(() => setLost(true), LOST_AFTER);
+        // After a broken connection the browser tries again by itself. After an error answer, as while a new version
+        // starts, it never does.
+        if (stream?.readyState === EventSource.CLOSED) trying = setTimeout(start, TRY_AGAIN);
+      };
+    };
+    const follow = () => {
+      if (!isWanted()) stop();
+      else if (!stream) start();
+      if (!navigator.onLine) setLost(true);
+      else if (!isWanted()) found(); // a hidden page has lost nothing
+    };
+
+    follow();
+    const events = [
+      [document, 'visibilitychange'],
+      [window, 'online'],
+      [window, 'offline'],
+    ] as const;
+    for (const [target, name] of events) target.addEventListener(name, follow);
+    return () => {
+      for (const [target, name] of events) target.removeEventListener(name, follow);
+      clearTimeout(losing);
+      stop();
     };
   }, []);
-  return live;
+  return { live, isLost };
 }

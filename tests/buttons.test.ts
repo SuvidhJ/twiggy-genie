@@ -4,15 +4,14 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { newVisitor } from './helpers/browser.ts';
+import { press, shop } from './helpers/shop.ts';
 
-const { handleLive, handlePreview, handleShop, handleConfirm, handleSpeed } = await import('../src/genie/routes.ts');
+const { handleLive, handlePreview, handleConfirm, handleSpeed } = await import('../src/genie/routes.ts');
 const { route } = await import('../src/route.ts');
 type Visitor = Awaited<ReturnType<typeof newVisitor>>;
 
 const post = (visitor: Visitor, handler: (request: Request) => Promise<Response>, body: object) =>
   visitor.send(route(handler), '/api', { method: 'POST', body });
-const shop = async (visitor: Visitor, tool: string, args = {}) =>
-  (await post(visitor, handleShop, { tool, args })).body;
 
 test('browse, add, review, order and speed up, with no model anywhere', async () => {
   const visitor = await newVisitor();
@@ -41,7 +40,7 @@ test('the rules hold for buttons too', async () => {
   } = await owner.query(`select d.id from dishes d join restaurants r on r.id = d.restaurant_id
     where r.city = 'Bengaluru' and r.is_open and 'peanut' = any(d.allergens::text[]) and d.veg_type = 'veg' limit 1`);
   assert.equal((await shop(visitor, 'add_to_cart', { dish_id: dish.id })).code, 'ALLERGEN_BLOCKED');
-  assert.equal((await post(visitor, handleShop, { tool: 'place_order', args: {} })).status, 400);
+  assert.equal((await press(visitor, 'place_order')).status, 400);
   assert.equal((await post(visitor, handlePreview, { id: randomUUID() })).body.code, 'CART_EMPTY');
 });
 

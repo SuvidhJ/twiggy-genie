@@ -12,9 +12,13 @@ import { type Fields, type Reading, catalogueId, number, quantity, required, tex
 import type { ToolName } from './outputs.ts';
 
 export type Tool = {
+  /** For people: what an assistant's app shows while the tool runs. */
+  title: string;
   description: string;
   input: Fields;
   kind: 'reads' | 'changes' | 'destructive';
+  /** Doing it twice leaves the same as doing it once, so a lost answer can be asked for again. */
+  isRepeatable?: true;
   /** What to answer when an input is missing or cannot be read. INVALID_INPUT unless stated. */
   ifUnreadable?: RefusalCode;
   run: (userId: string, reading: Reading<any>) => Promise<object>;
@@ -34,6 +38,7 @@ const orderId = (description: string) => text(description, ['orderId', 'id']);
 
 export const TOOLS: Record<ToolName, Tool> = {
   search_restaurants: tool({
+    title: 'Find food',
     kind: 'reads',
     ifUnreadable: 'INVALID_FILTER',
     description:
@@ -74,6 +79,7 @@ export const TOOLS: Record<ToolName, Tool> = {
   }),
 
   get_menu: tool({
+    title: 'Read a menu',
     kind: 'reads',
     description:
       "Get one restaurant's menu by restaurant_id, for example R001. dishes can be ordered by this user. " +
@@ -83,6 +89,7 @@ export const TOOLS: Record<ToolName, Tool> = {
   }),
 
   suggest_swaps: tool({
+    title: 'Suggest a swap',
     kind: 'reads',
     description:
       'Find up to three dishes at the same restaurant to replace one, for requests such as "make it less spicy" or ' +
@@ -97,6 +104,7 @@ export const TOOLS: Record<ToolName, Tool> = {
   }),
 
   add_to_cart: tool({
+    title: 'Add to cart',
     kind: 'changes',
     description:
       "Add a dish to the user's one cart by dish_id, for example D0001. Adds to any quantity already there. " +
@@ -111,6 +119,8 @@ export const TOOLS: Record<ToolName, Tool> = {
   }),
 
   update_cart: tool({
+    title: 'Change the cart',
+    isRepeatable: true,
     kind: 'changes',
     description:
       'Set the exact quantity of a dish already in the cart. 0 removes it. For "make it two", send quantity 2.',
@@ -119,6 +129,7 @@ export const TOOLS: Record<ToolName, Tool> = {
   }),
 
   view_cart: tool({
+    title: 'View the cart',
     kind: 'reads',
     description: "Show the user's cart: items, prices in rupees, total, and whether it is over their budget.",
     input: {},
@@ -126,6 +137,8 @@ export const TOOLS: Record<ToolName, Tool> = {
   }),
 
   avoid_allergen: tool({
+    title: 'Avoid an allergen',
+    isRepeatable: true,
     kind: 'changes',
     description:
       'Record an allergy the user mentions, so that search and the cart avoid it from now on. ' +
@@ -139,6 +152,7 @@ export const TOOLS: Record<ToolName, Tool> = {
   }),
 
   preview_order: tool({
+    title: 'Preview the order',
     kind: 'changes',
     description:
       'Prepare the order without placing it. Returns items, total, address, arrival time and a confirmation_id valid ' +
@@ -149,6 +163,8 @@ export const TOOLS: Record<ToolName, Tool> = {
   }),
 
   place_order: tool({
+    title: 'Place the order',
+    isRepeatable: true,
     kind: 'destructive',
     ifUnreadable: 'INVALID_CONFIRMATION',
     description:
@@ -160,6 +176,7 @@ export const TOOLS: Record<ToolName, Tool> = {
   }),
 
   track_order: tool({
+    title: 'Track an order',
     kind: 'reads',
     description: "Get an order's current status and arrival time. Without order_id, returns the latest order.",
     input: { order_id: orderId('Leave out for the latest order') },
@@ -167,6 +184,8 @@ export const TOOLS: Record<ToolName, Tool> = {
   }),
 
   cancel_order: tool({
+    title: 'Cancel an order',
+    isRepeatable: true,
     kind: 'destructive',
     description: 'Cancel an order by order_id. Works only while it is PLACED or ACCEPTED. Ask the user first.',
     input: { order_id: required(orderId('From place_order or track_order')) },
@@ -174,6 +193,7 @@ export const TOOLS: Record<ToolName, Tool> = {
   }),
 
   get_profile: tool({
+    title: 'Read the profile',
     kind: 'reads',
     description:
       "Read the user's diet, allergens, city and usual budget. These always apply; you cannot change them here.",
@@ -182,6 +202,7 @@ export const TOOLS: Record<ToolName, Tool> = {
   }),
 
   get_order_history: tool({
+    title: 'Past orders',
     kind: 'reads',
     description:
       "List the user's past orders, newest first, and work out their usual order, for requests such as 'my usual' or " +

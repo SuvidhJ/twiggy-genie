@@ -8,6 +8,15 @@ import { MCP_URL, askForToken, caller, fetchHere, handleMcp, newCaller, newToken
 const LIST = { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} };
 const PEANUT_VEG = { diet: 'veg', allergens: ['peanut'], city: 'Bengaluru', budget: 500 };
 
+test('tools/list tells people and programs what each tool does, and how long the list is good for', async () => {
+  const { result } = await (await post(await newToken(), LIST)).json();
+  const hints = new Map<string, any>(result.tools.map((tool: any) => [tool.name, tool.annotations]));
+  assert.ok(result.tools.every((tool: any) => /^[A-Z][a-z]+( [a-z]+)*$/.test(tool.title)));
+  assert.deepEqual([hints.get('place_order').destructiveHint, hints.get('place_order').idempotentHint], [true, true]);
+  assert.deepEqual([hints.get('view_cart').readOnlyHint, hints.get('view_cart').idempotentHint], [true, true]);
+  assert.equal(hints.get('add_to_cart').idempotentHint, false, 'twice adds two');
+});
+
 suite('a test token', () => {
   const saved = async (profile: object) => {
     const { token } = await (await askForToken(profile)).json();

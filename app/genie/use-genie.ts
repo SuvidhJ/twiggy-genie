@@ -17,6 +17,8 @@ export function useGenie(saved: SavedChat | null) {
   /** A reply that was still being written when the page was opened. */
   const [finishing, setFinishing] = useState(saved?.busy ?? false);
   const [ordering, setOrdering] = useState(false);
+  /** The order was not placed, but only because its total is no longer the one they saw. */
+  const [isStale, setStale] = useState(false);
 
   const transport = useMemo(
     () =>
@@ -72,6 +74,7 @@ export function useGenie(saved: SavedChat | null) {
   const send = (text: string) => {
     if (isReplying || finishing || !text.trim()) return;
     setNotice('');
+    setStale(false);
     clearError();
     if (unanswered) setMessages(messages => messages.slice(0, -1));
     void sendMessage({ text: text.trim() });
@@ -80,6 +83,7 @@ export function useGenie(saved: SavedChat | null) {
   /** Asks the server for the total and shows the same card Genie would. */
   const review = async () => {
     setNotice('');
+    setStale(false);
     const answer = await api('POST', '/api/order/preview', { id });
     if (answer.ok) setConfirm(answer.data.confirm ?? null);
     if (!answer.data?.confirm) setNotice(answer.data?.message ?? messageOf(answer));
@@ -94,6 +98,7 @@ export function useGenie(saved: SavedChat | null) {
       const answer = await api('POST', '/api/order/confirm', { id, confirmation_id: confirm.confirmation_id });
       if (answer.ok) {
         setConfirm(answer.data.confirm);
+        setStale(['CONFIRMATION_EXPIRED', 'CART_CHANGED'].includes(answer.data.code));
         setOrdering(false);
         return reload();
       }
@@ -117,6 +122,7 @@ export function useGenie(saved: SavedChat | null) {
     ask,
     notice,
     ordering,
+    isStale,
     error: chat.error && problemIn(chat.error),
     send,
     review,

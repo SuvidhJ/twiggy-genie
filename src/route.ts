@@ -1,5 +1,7 @@
 // What every API route shares: plain JSON errors, and nothing about our insides in them.
+import { randomBytes } from 'node:crypto';
 import { Refusal } from './commerce/errors.ts';
+import { log, since } from './log.ts';
 
 export type Handler = (request: Request) => Promise<Response>;
 
@@ -20,19 +22,31 @@ export const unavailable = () =>
     { status: 503, headers: { 'retry-after': '3' } },
   );
 
+/** Every answer carries an id that is also in our log, so that a report can be followed to its cause. */
 export const route =
   (handler: Handler): Handler =>
   async request => {
-    try {
-      return await handler(request);
-    } catch (error) {
-      if (error instanceof Refusal) return Response.json(error.toResult(), { status: 409 });
-      if (error instanceof Problem)
-        return Response.json({ error: error.message, code: error.code }, { status: error.status });
-      console.error(`${request.method} ${new URL(request.url).pathname} failed:`, error);
-      return unavailable();
-    }
+    const start = performance.now();
+    const id = randomBytes(6).toString('hex');
+    const { pathname } = new URL(request.url);
+    const answer = await answerOrExplain(handler, request, `${request.method} ${pathname} (${id})`);
+    log({ request: id, method: request.method, path: pathname, status: answer.status, ms: since(start) });
+    const headers = new Headers(answer.headers);
+    headers.set('x-request-id', id);
+    return new Response(answer.body, { status: answer.status, headers });
   };
+
+async function answerOrExplain(handler: Handler, request: Request, name: string): Promise<Response> {
+  try {
+    return await handler(request);
+  } catch (error) {
+    if (error instanceof Refusal) return Response.json(error.toResult(), { status: 409 });
+    if (error instanceof Problem)
+      return Response.json({ error: error.message, code: error.code }, { status: error.status });
+    console.error(`${name} failed:`, error);
+    return unavailable();
+  }
+}
 
 const LONGEST_BODY = 100_000;
 

@@ -4,22 +4,31 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api } from '../ui/api.ts';
 import { ProfileForm, type SavedProfile } from '../ui/profile-form.tsx';
+import { type Account, AccountCard } from './account.tsx';
 import { Tokens } from './tokens.tsx';
+
+const GUEST_LEAVES =
+  'You are a guest, so your orders and chats are gone for good after this. To keep them, cancel and add an email and a password.';
 
 export default function ProfilePage() {
   const router = useRouter();
   const [profile, setProfile] = useState<SavedProfile | null | undefined>(undefined);
+  const [account, setAccount] = useState<Account | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     void api('GET', '/api/profile').then(answer => {
-      if (answer.ok) setProfile(answer.data.profile);
-      else if (answer.status === 401) router.replace('/');
+      if (answer.ok) {
+        setProfile(answer.data.profile);
+        setAccount(answer.data.account);
+      } else if (answer.status === 401) router.replace('/');
       else setFailed(true);
     });
   }, [router]);
 
   async function signOut() {
+    // Nobody knows the password of a guest account, so there is no way back into it.
+    if (account?.is_guest && profile && !window.confirm(GUEST_LEAVES)) return;
     await api('POST', '/api/auth/sign-out', {});
     router.push('/');
   }
@@ -32,6 +41,7 @@ export default function ProfilePage() {
         </Link>
         <nav>
           {profile && <Link href="/genie">Chat</Link>}
+          {profile && <Link href="/orders">Orders</Link>}
           <button type="button" className="plain" onClick={signOut}>
             Log out
           </button>
@@ -54,6 +64,7 @@ export default function ProfilePage() {
             />
           </section>
         )}
+        {profile && account && <AccountCard account={account} onKept={setAccount} />}
         {profile && <Tokens />}
       </main>
     </>

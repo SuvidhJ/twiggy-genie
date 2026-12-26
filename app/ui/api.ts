@@ -1,5 +1,8 @@
 'use client';
 // Calls our own API from the page.
+import { requestFor } from '../../src/api/endpoints.ts';
+import type { ToolName } from '../../src/mcp/outputs.ts';
+
 export { rupees } from '../../src/genie/lines.ts';
 
 export type Answer = { ok: boolean; status: number; data: any };
@@ -45,5 +48,8 @@ export const messageOf = ({ status, data }: Answer): string =>
       ? 'Too many tries. Wait a few seconds.'
       : 'Something went wrong. Please try again.');
 
-/** One of the shop's tools, through the same checks as in chat. */
-export const shop = (tool: string, args: object = {}) => api('POST', '/api/shop', { tool, args });
+/** One of the shop's tools, by its REST address: the same checks as in chat. */
+export function shop(tool: ToolName, args?: object) {
+  const { method, path, body } = requestFor(tool, args);
+  return api(method, path, body);
+}

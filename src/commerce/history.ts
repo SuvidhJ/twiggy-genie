@@ -8,7 +8,7 @@ type PastOrder = {
   total: number;
   placed_at: Date;
   status: string;
-  items: { dish_id: string; name: string; quantity: number; seat: number | null; shared: boolean }[];
+  items: { dish_id: string; name: string; quantity: number; price: number; seat: number | null; shared: boolean }[];
   restaurant_id: string;
   restaurant: string;
   is_open: boolean;
@@ -49,6 +49,7 @@ export async function orderHistory(userId: string, input: { restaurant?: string;
         dish_id: item.dish_id,
         name: item.name,
         quantity: item.quantity,
+        price: item.price,
         ...(item.seat !== null && { added_by: guestName(item.seat) }),
       })),
     })),

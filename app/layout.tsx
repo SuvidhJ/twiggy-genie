@@ -7,9 +7,12 @@ import './styles.css';
 const display = Baloo_2({ subsets: ['latin', 'devanagari'], weight: ['600', '700'], variable: '--display' });
 const text = Mukta({ subsets: ['latin', 'devanagari'], weight: ['400', '600'], variable: '--text' });
 
+const title = 'Twiggy Genie';
+const description = 'Order food by chatting. Genie knows your diet, allergies and budget, and asks before it orders.';
 export const metadata: Metadata = {
-  title: 'Twiggy Genie',
-  description: 'Order food by chatting. Genie knows your diet, allergies and budget, and asks before it orders.',
+  title,
+  description,
+  openGraph: { title, description, type: 'website', siteName: title },
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#ffc52e' };
 

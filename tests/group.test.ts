@@ -4,11 +4,11 @@ import { randomUUID } from 'node:crypto';
 import { suite, test } from 'node:test';
 import { SITE, type Visitor, newVisitor } from './helpers/browser.ts';
 import { dishes } from './helpers/dataset.ts';
+import { shop } from './helpers/shop.ts';
 
 const { POST: hostRoute } = await import('../app/api/group/route.ts');
 const { POST: guestWrite } = await import('../app/api/group/guest/route.ts');
 const { POST: reviewRoute } = await import('../app/api/order/preview/route.ts');
-const { POST: shopRoute } = await import('../app/api/shop/route.ts');
 const { placeOrder, previewOrder } = await import('../src/commerce/order.ts');
 const { readState } = await import('../src/genie/live.ts');
 
@@ -17,8 +17,6 @@ const plain = menu.find(dish => dish.veg_type === 'veg' && !dish.allergens.lengt
 const withPeanut = menu.find(dish => dish.veg_type === 'veg' && dish.allergens.includes('peanut'))!;
 
 const host = (visitor: Visitor, body: object) => visitor.send(hostRoute, '/api/group', { method: 'POST', body });
-const shop = async (visitor: Visitor, tool: string, args = {}) =>
-  (await visitor.send(shopRoute, '/api/shop', { method: 'POST', body: { tool, args } })).body;
 const userIdOf = async (visitor: Visitor) =>
   (await owner.query('select id from users where email = $1', [visitor.email])).rows[0].id;
 

@@ -112,7 +112,18 @@ const RESULTS = {
   get_order_history: {
     summary: z.string(),
     usual: usual.nullable(),
-    orders: z.array(z.looseObject({ order_id: z.string(), status: z.string(), total: z.number() })),
+    orders: z.array(
+      z.looseObject({
+        order_id: z.string(),
+        status: z.string(),
+        total: z.number(),
+        placed_at: z.string(),
+        restaurant: z.looseObject({ id: z.string(), name: z.string() }),
+        items: z.array(
+          z.looseObject({ dish_id: z.string(), name: z.string(), quantity: z.number(), price: z.number() }),
+        ),
+      }),
+    ),
   },
 };
 

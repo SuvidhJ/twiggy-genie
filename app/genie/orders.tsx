@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { rupees } from '../ui/api.ts';
 import type { LiveOrder } from './use-live.ts';
 
@@ -12,10 +13,10 @@ export const stageName = (status: string) => STAGES.find(([name]) => name === st
 export const isActive = (order: LiveOrder) => order.minutes_left !== null;
 export const namesIn = ({ items }: LiveOrder) => items.map(({ name, quantity }) => `${quantity} x ${name}`).join(', ');
 
-type Props = { orders: LiveOrder[]; busy: boolean; onAgain: (text: string) => void };
+type Props = { orders: LiveOrder[]; busy: boolean; onAgain: (text: string) => void; isGuest: boolean };
 
 /** The newest orders, under the cart: what is on its way, and what they may want again. */
-export function Orders({ orders, busy, onAgain }: Props) {
+export function Orders({ orders, busy, onAgain, isGuest }: Props) {
   if (!orders.length) return null;
   return (
     <section className="orders" aria-label="Your orders">
@@ -41,6 +42,14 @@ export function Orders({ orders, busy, onAgain }: Props) {
           </li>
         ))}
       </ul>
+      <p>
+        <Link href="/orders">All orders and receipts</Link>
+      </p>
+      {isGuest && (
+        <p>
+          <Link href="/profile#account">Keep them: add an email and a password</Link>
+        </p>
+      )}
     </section>
   );
 }

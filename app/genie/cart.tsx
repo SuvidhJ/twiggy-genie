@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { type Answer, api, messageOf, rupees, shop } from '../ui/api.ts';
+import { overBudget } from '../ui/money.ts';
 import { Friends } from './friends.tsx';
 import { Orders } from './orders.tsx';
 import { VegMark } from './veg-mark.tsx';
@@ -16,15 +17,15 @@ type Props = {
   onBrowse: () => void;
   onAgain: (text: string) => void;
   onClose: () => void;
+  isGuest: boolean;
 };
 
-export function Cart({ live, busy, onChange, onReview, onBrowse, onAgain, onClose }: Props) {
+export function Cart({ live, busy, onChange, onReview, onBrowse, onAgain, onClose, isGuest }: Props) {
   const [problem, setProblem] = useState('');
   const [saving, setSaving] = useState('');
   const items = live?.items ?? [];
-  const own = items.filter(item => !item.by);
-  const total = (list: LiveItem[]) => list.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const over = live?.budget ? total(own) - live.budget : 0;
+  const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const over = overBudget(items, live?.budget);
 
   async function change(item: LiveItem, send: () => Promise<Answer>) {
     setSaving(item.line_id);
@@ -121,7 +122,7 @@ export function Cart({ live, busy, onChange, onReview, onBrowse, onAgain, onClos
         <div className="sum">
           <p className="total">
             <span>Total</span>
-            <span>{rupees(total(items))}</span>
+            <span>{rupees(total)}</span>
           </p>
           {over > 0 && (
             <p className="over">
@@ -134,7 +135,7 @@ export function Cart({ live, busy, onChange, onReview, onBrowse, onAgain, onClos
         </div>
       )}
       {live && <Friends live={live} />}
-      {live && <Orders orders={live.orders} busy={busy} onAgain={onAgain} />}
+      {live && <Orders orders={live.orders} busy={busy} onAgain={onAgain} isGuest={isGuest} />}
     </aside>
   );
 }

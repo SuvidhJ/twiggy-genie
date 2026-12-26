@@ -96,32 +96,6 @@ export async function handleConfirm(request: Request) {
   }
 }
 
-/** What the page's own buttons may do. The same tools and checks as in chat, so shopping works without the model. */
-const FOR_BUTTONS = new Set([
-  'search_restaurants',
-  'get_menu',
-  'add_to_cart',
-  'update_cart',
-  'view_cart',
-  'cancel_order',
-  'get_order_history',
-]);
-
-/** POST /api/shop {tool, args} */
-export async function handleShop(request: Request) {
-  const userId = await userOf(request, { orToken: true });
-  const { tool, args } = await readJson(request);
-  if (!FOR_BUTTONS.has(String(tool))) throw new Problem(400, 'Unknown tool.');
-  const connection = await connectAs(userId);
-  try {
-    const result = await connection.call(String(tool), (args ?? {}) as Record<string, unknown>);
-    nudge(userId);
-    return Response.json(result);
-  } finally {
-    await connection.close();
-  }
-}
-
 /** POST /api/order/preview {id}. The "Review order" button: shows the same card in the chat as Genie's preview. */
 export async function handlePreview(request: Request) {
   const userId = await userOf(request, { orToken: true });

@@ -17,6 +17,9 @@ export function limiter({ most, perSeconds }: { most: number; perSeconds: number
   };
 }
 
+/** Tool calls, by MCP and by the REST API together. */
+export const callsPerUser = limiter({ most: 600, perSeconds: 60 });
+
 export const tooMany = (seconds: number) =>
   Response.json(
     { error: `Too many requests. Try again in ${seconds} seconds.` },

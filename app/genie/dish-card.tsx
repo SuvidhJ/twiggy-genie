@@ -12,6 +12,7 @@ export type CardDish = {
   eta_minutes?: number;
   spice_level?: number;
   rating?: number;
+  allergens?: string[];
 };
 
 /** What a tap on the card says to Genie. Our code answers it, not the model: see src/genie/tapped.ts. */
@@ -27,6 +28,7 @@ export const DishCard = ({ dish, onPick }: { dish: CardDish; onPick: (text: stri
         {dish.name}
       </span>
       <small>{factsOf(dish)}</small>
+      {dish.allergens && <small>{allergensOf(dish)}</small>}
       {dish.restaurant && <small>{dish.restaurant}</small>}
     </span>
     <span className="dish-add">Add</span>
@@ -41,6 +43,10 @@ export const factsOf = ({ price, eta_minutes, spice_level }: Partial<CardDish>) 
   ]
     .filter(Boolean)
     .join(' · ');
+
+/** What the restaurant says is in it. Never "free of": we only know what is listed. */
+export const allergensOf = ({ allergens = [] }: Partial<CardDish>) =>
+  allergens.length ? `Contains ${allergens.join(', ').replaceAll('_', ' ')}` : 'No allergens listed';
 
 /** Everything the tools of this reply said about these dishes: time, spice, restaurant. */
 export function withDetails(message: GenieMessage, dishes: CardDish[]): CardDish[] {

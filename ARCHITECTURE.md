@@ -5,23 +5,28 @@ One Next.js app and one Postgres database.
 ```
  Browser                                      Claude, Cursor, Inspector
    │                                                     │ bearer token
-   ├── chat ──► Genie ──► model (sees 11 of 13 tools)    │
-   │              │                                      │
+   ├── chat, order card ──► Genie ──► model (11 tools)   │
+   │                          │                          │
+   │              ┌───────────┘                          │
    │              └── MCP client, 5-minute token ──► /mcp  (src/mcp: schemas, tokens)
    │                                                     │
-   └── buttons, profile, group page ─────────►  src/commerce  (every rule)
+   ├── buttons ──► /api/v1 (src/api) ──► the same tools ─┤
+   │                                                     ▼
+   └── profile, group page ──────────────────►  src/commerce  (every rule)
                                                          │
                                                      Postgres  (constraints as a second lock)
 ```
 
 Genie has no private way in. It is a client of the same MCP server as everyone else, so there is one path to test, and a rule
-that holds for Claude holds for Genie.
+that holds for Claude holds for Genie. The REST API is a table of addresses in front of the same tools (`src/api/endpoints.ts`), and its
+OpenAPI description is made from that table.
 
 | Folder | Holds |
 |---|---|
 | `db/` | The schema with its constraints, the dataset, one build script |
 | `src/commerce/` | Search, cart, orders, group orders. **The only code that changes a cart or an order** |
 | `src/mcp/` | The 13 tools, their schemas, tokens and the HTTP door |
+| `src/api/` | The REST API: addresses, status codes, OpenAPI |
 | `src/genie/` | One reply from start to end, and what our code decides without the model |
 | `src/auth/` | Accounts (Better Auth), profiles, test users |
 | `app/` | Pages and thin routes |
@@ -94,6 +99,8 @@ The prompt shapes how Genie talks. None of the safety rules depend on it.
 | Over budget: warn | Refuse | The profile holds a *default*, and people exceed it on purpose | The user must read the warning |
 | Text of the user read by our search | Trusting the model to fill filters | "under 300", "no peanuts" and Hindi words work even when the model passes the whole sentence | One more file to maintain (`read-query.ts`) |
 | gpt-oss-120b, with gpt-4.1-mini as the backup | A large model | Tried both on our own conversations: the cheaper one did as well once code covered its habits. An order costs about a quarter of a cent | It makes things up more often, hence the filter |
+| REST and MCP as two doors to one tool table | Separate handlers | They cannot drift apart, and one set of tests covers the rules of both | The REST answers carry hints meant for assistants |
+| A guest is a real account with a made-up email | A cart in the browser | Same rules and same tests for everyone; keeping it is one update | Accounts nobody comes back to stay in the database |
 | Postgres row lock for each cart | Checks in the app | Two tabs, a friend and an assistant can act at the same moment | They wait for each other, for milliseconds |
 | Polling the database every 2 seconds for live updates, plus a nudge | Push between servers | Also sees changes made through Claude | One small query for each open tab |
 | Tests on a real Postgres | A fake one | Locks, constraints and rights are part of the design | `npm test` takes up to a minute |
@@ -107,6 +114,14 @@ The prompt shapes how Genie talks. None of the safety rules depend on it.
   cannot delete one or change what was ordered. An order must point to a preview with the same user, stage and total.
 - Tokens, confirmation ids, group links and friends' keys are stored as hashes.
 
+## Running it
+
+- Every answer has an `x-request-id`. The log has one JSON line for each request and each tool call: which one, how it ended, how
+  long it took. Never what a user wrote, and never a token.
+- `/api/health` says which commit is running. A query stops after 15 seconds, so one slow query cannot hold a connection.
+- Expired sessions, tokens and rate counters are deleted every six hours.
+- When the live connection breaks, the page says so and connects again by itself, also after an error answer during a deployment.
+
 ## Group orders
 
 The cart stays the host's. A friend gets a row with a secret key, sees only the shared table, and can change only what they
@@ -117,4 +132,5 @@ order, in case somebody joined later. The model is told "Guest 2", never the nam
 
 - Move Stop and the nudge into Postgres notifications, so that more than one server can run.
 - Offer sign-in to outside assistants through OAuth instead of a pasted token.
+- Numbered database migrations: today the schema is applied once, to an empty database.
 - Ask restaurants for labels beyond the seven allergens.
