@@ -1,0 +1,375 @@
+/* Turmeric, brinjal and chilli. Every text colour here reaches a contrast of 4.5 on the surfaces it is used on. */
+:root {
+  color-scheme: light dark;
+  --turmeric: #ffc52e;
+  --brinjal: #2b1230;
+  --field: light-dark(#ffc52e, #2b1230);
+  --field-ink: light-dark(#2b1230, #ffe7a8);
+  --page: light-dark(#fff9ea, #180b1c);
+  --surface: light-dark(#ffffff, #261430);
+  --raised: light-dark(#fff1c9, #3a2142);
+  --ink: light-dark(#2b1230, #f7ecf4);
+  --quiet: light-dark(#6a5170, #c9b3cd);
+  --line: light-dark(#eee0c4, #46294f);
+  --edge: light-dark(#8d7393, #9a7fa1); /* borders of things you can press: 3 to 1 */
+  --button: light-dark(#4a1a52, #ffc52e);
+  --button-ink: light-dark(#ffffff, #2b1230);
+  --chilli: light-dark(#b3231b, #ff9d8f);
+  --chilli-soft: light-dark(#fde8e3, #4a1d22);
+  --leaf: light-dark(#1d6b33, #86d695);
+  --leaf-soft: light-dark(#e2f3e2, #1d3a27);
+  --focus: light-dark(#1c4fd6, #9dbbff);
+  --shadow: 0 1px 2px light-dark(#2b123014, #00000059), 0 6px 20px light-dark(#2b12300f, #00000040);
+  --lifted: 0 2px 4px light-dark(#2b12301a, #00000066), 0 14px 34px light-dark(#2b123024, #00000073);
+  --radius: 18px;
+  accent-color: var(--button);
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  font:
+    400 1.0625rem/1.5 var(--text),
+    system-ui,
+    sans-serif;
+  color: var(--ink);
+  background: var(--page);
+  overflow-wrap: anywhere;
+  -webkit-tap-highlight-color: transparent;
+}
+h1,
+h2,
+h3,
+.brand {
+  font-family: var(--display), var(--text), sans-serif;
+  font-weight: 700;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(1.9rem, 4vw, 2.5rem);
+  letter-spacing: -0.01em;
+}
+h2 {
+  font-size: 1.45rem;
+}
+h3 {
+  font-size: 1.15rem;
+}
+p {
+  text-wrap: pretty;
+}
+small {
+  display: block;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  color: var(--quiet);
+}
+ul,
+ol {
+  list-style: none;
+  padding: 0;
+}
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+code,
+pre {
+  font-family: ui-monospace, 'Cascadia Code', Menlo, monospace;
+  font-size: 0.86em;
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Things to press and fill in */
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button,
+.button {
+  min-height: 44px;
+  padding: 6px 18px;
+  border: 1.5px solid var(--edge);
+  border-radius: 999px;
+  background: var(--surface);
+  cursor: pointer;
+  line-height: 1.3;
+  font-weight: 600;
+  overflow-wrap: normal;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    transform 0.15s;
+}
+button:hover:not(:disabled, [aria-pressed='true']) {
+  background: var(--raised);
+}
+button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+button.primary,
+.button {
+  background: var(--button);
+  border-color: var(--button);
+  color: var(--button-ink);
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+}
+button.primary:hover:not(:disabled),
+.button:hover {
+  background: color-mix(in oklab, var(--button), var(--button-ink) 14%);
+}
+button.plain {
+  border-color: transparent;
+  background: none;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding-inline: 10px;
+}
+button[aria-pressed='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--page);
+  text-decoration: none;
+}
+input:not([type='radio'], [type='checkbox']),
+select,
+textarea {
+  width: 100%;
+  height: 48px;
+  padding: 8px 14px;
+  font-weight: 400;
+  border: 1.5px solid var(--edge);
+  border-radius: 12px;
+  background: var(--surface);
+}
+::placeholder {
+  color: var(--quiet);
+  opacity: 1;
+}
+label,
+legend {
+  font-weight: 600;
+}
+legend {
+  padding: 0 0 6px;
+}
+.stack {
+  display: grid;
+  gap: 16px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+}
+.row > label {
+  flex: 1 1 130px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 4px 16px;
+  border: 1.5px solid var(--edge);
+  border-radius: 999px;
+  font-weight: 400;
+  cursor: pointer;
+}
+.chip input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.chip:has(:checked) {
+  background: var(--button);
+  border-color: var(--button);
+  color: var(--button-ink);
+  font-weight: 600;
+}
+.chip:has(:checked) small {
+  color: inherit;
+}
+.chip:has(:checked)::before {
+  content: '✓' / '';
+}
+.chip:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 18px;
+  border-radius: 999px;
+  background: var(--page);
+}
+.tabs button {
+  flex: 1;
+  padding-inline: 8px;
+  border-color: transparent;
+  background: none;
+}
+.tabs button[aria-pressed='true'] {
+  background: var(--ink);
+}
+.problem {
+  color: var(--chilli);
+  font-weight: 600;
+}
+.notice {
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--raised);
+}
+.card {
+  padding: 24px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.list > li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.list > li > :first-child:not(svg),
+.list > li > svg + * {
+  flex: 1 1 120px;
+}
+.list > li > :last-child {
+  margin-left: auto;
+}
+.list button {
+  flex: none;
+}
+.empty {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  text-align: center;
+  padding: 34px 16px;
+  color: var(--quiet);
+}
+.empty > .icon {
+  width: 40px;
+  height: 40px;
+  stroke-width: 1.3;
+}
+.empty button {
+  color: var(--ink);
+}
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  border-radius: 999px;
+  background: var(--raised);
+}
+.stepper > span {
+  min-width: 1.5em;
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.stepper button {
+  width: 44px;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  font-size: 1.25rem;
+}
+.stepper button:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--raised), var(--ink) 12%);
+}
+.stepper .share {
+  width: auto;
+  padding: 0 14px;
+  font-size: 1rem;
+}
+.over {
+  color: var(--chilli);
+}
+.veg-mark {
+  width: 15px;
+  height: 15px;
+  margin-right: 7px;
+  vertical-align: -2px;
+  color: var(--chilli);
+}
+.veg-mark.veg {
+  color: var(--leaf);
+}
+summary {
+  min-height: 26px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

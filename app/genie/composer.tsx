@@ -1,5 +1,6 @@
 'use client';
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { Icon } from '../ui/icons.tsx';
 import { type VoiceLanguage, speak, useMicrophone } from './voice.ts';
 
 type Props = {
@@ -48,45 +49,31 @@ export function Composer({ busy, isReplying, placeholder, onSend, onStop, spoken
           if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) send(event);
         }}
       />
-      {microphone.isAvailable && (
+      <div className="tools">
+        {microphone.isAvailable && (
+          <button
+            type="button"
+            className="round"
+            aria-pressed={microphone.isOn}
+            aria-label={microphone.isOn ? 'Stop listening' : 'Speak'}
+            title="Speak your order"
+            onClick={() => microphone.toggle(language, text)}
+          >
+            <Icon name="mic" />
+          </button>
+        )}
         <button
           type="button"
-          className="mic"
-          aria-pressed={microphone.isOn}
-          aria-label={microphone.isOn ? 'Stop listening' : 'Speak'}
-          onClick={() => microphone.toggle(language, text)}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
-            <path
-              d="M6 11a6 6 0 0 0 12 0M12 17v4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          </svg>
-        </button>
-      )}
-      {isReplying ? (
-        <button type="button" className="primary" onClick={onStop}>
-          Stop
-        </button>
-      ) : (
-        <button className="primary" disabled={busy}>
-          Send
-        </button>
-      )}
-      <div className="voice">
-        <button
-          type="button"
+          className="round"
           aria-pressed={aloud}
+          aria-label="Read replies aloud"
+          title="Read replies aloud"
           onClick={() => {
             setAloud(!aloud);
             if (aloud) window.speechSynthesis?.cancel();
           }}
         >
-          Read aloud{aloud ? ': on' : ''}
+          <Icon name="sound" />
         </button>
         <label>
           <span className="unseen">Voice language</span>
@@ -95,8 +82,17 @@ export function Composer({ busy, isReplying, placeholder, onSend, onStop, spoken
             <option value="hi-IN">हिन्दी</option>
           </select>
         </label>
-        <span role="status">{microphone.note}</span>
+        <span role="status">{microphone.note || (aloud ? 'Replies are read aloud' : '')}</span>
       </div>
+      {isReplying ? (
+        <button type="button" className="round primary" aria-label="Stop" onClick={onStop}>
+          <Icon name="stop" />
+        </button>
+      ) : (
+        <button className="round primary" aria-label="Send" disabled={busy || !text.trim()}>
+          <Icon name="send" />
+        </button>
+      )}
     </form>
   );
 }

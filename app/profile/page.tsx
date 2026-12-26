@@ -3,9 +3,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, messageOf } from '../ui/api.ts';
+import { Icon } from '../ui/icons.tsx';
+import { Nav } from '../ui/nav.tsx';
 import { ProfileForm, type SavedProfile } from '../ui/profile-form.tsx';
 import { type Account, AccountCard } from './account.tsx';
-import { Tokens } from './tokens.tsx';
 
 const GUEST_LEAVES =
   'You are a guest, so your orders and chats are gone for good after this. To keep them, cancel and add an email and a password.';
@@ -36,19 +37,8 @@ export default function ProfilePage() {
   }
 
   return (
-    <>
-      <header className="bar">
-        <Link href="/" className="brand">
-          Twiggy Genie
-        </Link>
-        <nav>
-          {profile && <Link href="/genie">Chat</Link>}
-          {profile && <Link href="/orders">Orders</Link>}
-          <button type="button" className="plain" onClick={signOut} disabled={!account}>
-            Log out
-          </button>
-        </nav>
-      </header>
+    <div className={profile ? 'with-rail' : undefined}>
+      {profile && <Nav current="profile" />}
       <main className="page">
         {problem && (
           <p className="problem" role="alert">
@@ -72,8 +62,24 @@ export default function ProfilePage() {
           </section>
         )}
         {profile && account && <AccountCard account={account} onKept={setAccount} />}
-        {profile && <Tokens />}
+        {profile && (
+          <nav className="more" aria-label="More">
+            <Link href="/connect">
+              <Icon name="plug" />
+              Order from Claude, ChatGPT or Cursor
+            </Link>
+            <Link href="/safety">
+              <Icon name="shield" />
+              See how the safety rules hold
+            </Link>
+          </nav>
+        )}
+        <div>
+          <button type="button" onClick={signOut} disabled={!account}>
+            Log out
+          </button>
+        </div>
       </main>
-    </>
+    </div>
   );
 }

@@ -1,6 +1,8 @@
 'use client';
 import { useState } from 'react';
 import { api, messageOf, rupees, shop } from '../ui/api.ts';
+import { clockIn } from '../ui/when.ts';
+import { Journey } from './journey.tsx';
 import { STAGES, namesIn, stageName } from './orders.tsx';
 import type { Live } from './use-live.ts';
 
@@ -28,16 +30,22 @@ export function OrderTracker({ orderId, live }: { orderId: string; live: Live | 
 
   return (
     <section className="tracker" aria-label={`Order ${orderId}`}>
-      <p>
-        <strong>{stageName(order.status)}</strong>
-        {order.minutes_left !== null && `arrives in about ${order.minutes_left} min`}
-      </p>
-      <p>
-        {order.restaurant}
-        <small>
-          {namesIn(order)}, {rupees(order.total)}
-        </small>
-      </p>
+      <div className="tracker-head">
+        <p>
+          <strong>{stageName(order.status)}</strong>
+          {order.restaurant}
+          <small>
+            {namesIn(order)}, {rupees(order.total)}
+          </small>
+        </p>
+        {order.minutes_left !== null && (
+          <p className="countdown">
+            <strong>{order.minutes_left}</strong> min
+            <small>around {clockIn(order.minutes_left)}</small>
+          </p>
+        )}
+      </div>
+      {!cancelled && <Journey order={order} />}
       {!cancelled && (
         <ol>
           {STAGES.map(([status, label], i) => (

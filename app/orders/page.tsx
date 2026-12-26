@@ -2,8 +2,11 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import { DishArt } from '../genie/dish-art.tsx';
 import { stageName } from '../genie/orders.tsx';
 import { messageOf, rupees, shop } from '../ui/api.ts';
+import { Icon } from '../ui/icons.tsx';
+import { Nav } from '../ui/nav.tsx';
 import { dayAndTime } from '../ui/when.ts';
 
 type Order = {
@@ -41,16 +44,8 @@ export default function OrdersPage() {
   };
 
   return (
-    <>
-      <header className="bar">
-        <Link href="/" className="brand">
-          Twiggy Genie
-        </Link>
-        <nav>
-          <Link href="/genie">Chat</Link>
-          <Link href="/profile">Profile</Link>
-        </nav>
-      </header>
+    <div className="with-rail">
+      <Nav current="orders" />
       <main className="page">
         <h1>Your orders</h1>
         {problem && (
@@ -63,9 +58,12 @@ export default function OrdersPage() {
         )}
         {!orders && !problem && <p>Loading…</p>}
         {orders?.length === 0 && (
-          <div className="card">
+          <div className="empty">
+            <Icon name="receipt" />
             <p>You have not ordered yet.</p>
-            <Link href="/genie">Ask Genie for something</Link>
+            <Link href="/genie" className="button">
+              Ask Genie for something
+            </Link>
           </div>
         )}
         {orders?.map(order => (
@@ -80,6 +78,7 @@ export default function OrdersPage() {
             <ul>
               {order.items.map((item, i) => (
                 <li key={i}>
+                  <DishArt name={item.name} />
                   <span>
                     {item.quantity} x {item.name}
                     {item.added_by && <small> for {item.added_by}</small>}
@@ -103,6 +102,6 @@ export default function OrdersPage() {
         ))}
         {orders?.length === MOST && <p>These are your newest {MOST} orders.</p>}
       </main>
-    </>
+    </div>
   );
 }

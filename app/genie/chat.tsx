@@ -3,13 +3,16 @@ import { useEffect, useRef } from 'react';
 import { dishesNamedBy } from '../../src/genie/shown-dishes.ts';
 import type { ConfirmCard as Card, GenieMessage } from '../../src/genie/types.ts';
 import { rupees } from '../ui/api.ts';
+import { Icon } from '../ui/icons.tsx';
 import type { SavedProfile } from '../ui/profile-form.tsx';
 import { Composer } from './composer.tsx';
 import { ConfirmCard } from './confirm-card.tsx';
+import { DishArt } from './dish-art.tsx';
 import { DishCard, withDetails } from './dish-card.tsx';
 import { Ideas } from './ideas.tsx';
 import { Message } from './message.tsx';
 import { namesIn } from './orders.tsx';
+import { describe } from './person.ts';
 import { startersFor } from './starters.ts';
 import type { Genie } from './use-genie.ts';
 import type { Live } from './use-live.ts';
@@ -47,12 +50,14 @@ export function Chat({ genie, live, isLost, profile, isChanging }: Props) {
             <div className="starters">
               {startersFor(profile, (live?.orders.length ?? 0) > 0).map(text => (
                 <button key={text} type="button" onClick={() => send(text)}>
+                  <Icon name="chat" />
                   {text}
                 </button>
               ))}
             </div>
             {past && (
               <button type="button" className="past" onClick={() => send(`Order again (${past.id})`)}>
+                <DishArt name={past.items[0]!.name} />
                 <span>
                   <strong>{past.restaurant}</strong>
                   <small>
@@ -119,6 +124,7 @@ export function Chat({ genie, live, isLost, profile, isChanging }: Props) {
               key={confirm.confirmation_id}
               card={confirm}
               budget={live?.budget}
+              checked={live ? describe(live) : undefined}
               ordering={genie.ordering}
               waiting={isChanging}
               onYes={genie.placeOrder}

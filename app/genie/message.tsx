@@ -1,6 +1,7 @@
 'use client';
 import Markdown from 'react-markdown';
 import type { GenieMessage } from '../../src/genie/types.ts';
+import { Mark } from '../ui/mark.tsx';
 import { OrderTracker } from './order-tracker.tsx';
 import { Safety } from './safety.tsx';
 import { describeStep, refusalOf } from './trace.ts';
@@ -23,6 +24,11 @@ export function Message({
   const hasTracker = message.parts.some(part => part.type === 'data-order');
   return (
     <article className={`message ${message.role}`} aria-label={message.role === 'user' ? 'You' : 'Genie'}>
+      {message.role === 'assistant' && (
+        <span className="face">
+          <Mark />
+        </span>
+      )}
       {message.parts.map((part, i) => {
         switch (part.type) {
           case 'text':
@@ -92,6 +98,7 @@ function Step({ part, isRunning }: { part: ToolPart; isRunning: boolean }) {
       <summary>
         <span>{describeStep(part.toolName, part.input, output)}</span>
         {state !== 'done' && <b>{refusal ?? state}</b>}
+        <code>{part.toolName}</code>
       </summary>
       <pre>
         {part.toolName} {JSON.stringify(part.input ?? {}, null, 1)}

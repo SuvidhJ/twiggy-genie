@@ -1,10 +1,10 @@
 'use client';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { type Answer, messageOf, shop } from '../ui/api.ts';
-import { DishArt } from './dish-art.tsx';
-import { type CardDish, allergensOf, factsOf } from './dish-card.tsx';
+import { Icon } from '../ui/icons.tsx';
+import { Stepper } from '../ui/stepper.tsx';
+import { type CardDish, DishFace } from './dish-card.tsx';
 import type { LiveItem } from './use-live.ts';
-import { VegMark } from './veg-mark.tsx';
 
 type Dish = CardDish & { veg_type: string };
 type Place = { id: string; name: string; cuisine: string; rating: number; dishes: Dish[] };
@@ -24,10 +24,11 @@ const LIMITS = {
   Spicy: { min_spice: 3 },
 };
 type Limit = keyof typeof LIMITS;
+const ORDER = { '': 'Best rated', cheapest: 'Cheapest', fastest: 'Fastest' };
 const OPPOSITE: Partial<Record<Limit, Limit>> = { Mild: 'Spicy', Spicy: 'Mild' };
 
-export type Asked = { query: string; cuisine: string; limits: Limit[] };
-export const EVERYTHING: Asked = { query: '', cuisine: '', limits: [] };
+export type Asked = { query: string; cuisine: string; limits: Limit[]; sort: string };
+export const EVERYTHING: Asked = { query: '', cuisine: '', limits: [], sort: '' };
 type Props = {
   asked: Asked;
   onAsk: (asked: Asked) => void;
@@ -60,8 +61,13 @@ export function Menu({ asked, onAsk, onChange, at, onOpen, onClose, onLeave, ite
 
   useEffect(() => {
     let isOld = false;
-    const { query, cuisine, limits } = asked;
-    const filters = Object.assign({ query, limit: 20 }, cuisine && { cuisine }, ...limits.map(name => LIMITS[name]));
+    const { query, cuisine, limits, sort } = asked;
+    const filters = Object.assign(
+      { query, limit: 20 },
+      cuisine && { cuisine },
+      sort && { sort },
+      ...limits.map(name => LIMITS[name]),
+    );
     void shop('search_restaurants', filters).then(answer => {
       if (isOld) return; // a newer search is on its way
       const isGood = answer.ok && !answer.data.code;
@@ -109,6 +115,11 @@ export function Menu({ asked, onAsk, onChange, at, onOpen, onClose, onLeave, ite
     if (answer.data?.code === 'DIFFERENT_RESTAURANT') return setSwitching({ dish, current: answer.data.current });
     setNotAdded(answer.ok && !answer.data.code ? null : { id: dish.id, why: messageOf(answer) });
   }
+  /** From the menu too, one can take a dish out again. */
+  async function setQuantity(dish: Dish, quantity: number) {
+    const answer = await onChange(() => shop('update_cart', { dish_id: dish.id, quantity }));
+    setNotAdded(answer.ok && !answer.data.code ? null : { id: dish.id, why: messageOf(answer) });
+  }
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     onAsk({ ...asked, query: String(new FormData(event.currentTarget).get('query') ?? '') });
@@ -119,32 +130,22 @@ export function Menu({ asked, onAsk, onChange, at, onOpen, onClose, onLeave, ite
     onAsk({ ...asked, limits: limits.includes(name) ? others : [...others, name] });
   };
 
-  const dishList = (dishes: Dish[]) => (
-    <ul className="list">
+  const dishList = (dishes: Dish[], more?: ReactNode) => (
+    <ul className="tiles">
       {dishes.map(dish => {
         const inCart = items.find(item => item.dish_id === dish.id && !item.by)?.quantity;
         return (
           <li key={dish.id}>
-            <span className="menu-dish">
-              <DishArt name={dish.name} />
-              <span>
-                <VegMark type={dish.veg_type} />
-                {dish.name}
-                <small>{factsOf(dish)}</small>
-                <small>{allergensOf(dish)}</small>
-              </span>
-            </span>
+            <DishFace dish={dish} />
             {switching?.dish.id === dish.id ? (
               <button type="button" onClick={() => add(dish, true)}>
                 Empty the cart from {switching.current} and add
               </button>
+            ) : inCart ? (
+              <Stepper name={dish.name} quantity={inCart} onSet={quantity => setQuantity(dish, quantity)} />
             ) : (
-              <button
-                type="button"
-                onClick={() => add(dish)}
-                aria-label={inCart ? `Added, ${inCart}: ${dish.name}. Add one more` : `Add ${dish.name}`}
-              >
-                {inCart ? `Added, ${inCart}` : 'Add'}
+              <button type="button" className="add" onClick={() => add(dish)} aria-label={`Add ${dish.name}`}>
+                Add
               </button>
             )}
             {notAdded?.id === dish.id && (
@@ -155,6 +156,7 @@ export function Menu({ asked, onAsk, onChange, at, onOpen, onClose, onLeave, ite
           </li>
         );
       })}
+      {more}
     </ul>
   );
   const alert = problem && (
@@ -172,6 +174,7 @@ export function Menu({ asked, onAsk, onChange, at, onOpen, onClose, onLeave, ite
             Back to all dishes
           </button>
         </div>
+        <p>{full.restaurant.about}</p>
         {alert}
         <p className="notice">{LABELS}</p>
         <div>{dishList(full.dishes)}</div>
@@ -216,11 +219,19 @@ export function Menu({ asked, onAsk, onChange, at, onOpen, onClose, onLeave, ite
           Back to chat
         </button>
       </div>
-      <form onSubmit={submit} className="row">
-        <label>
+      <form onSubmit={submit} className="search" role="search">
+        <Icon name="search" />
+        <label className="unseen" htmlFor="query">
           Dish, cuisine or restaurant
-          <input name="query" defaultValue={asked.query} placeholder="masala dosa under 200" maxLength={200} />
         </label>
+        <input
+          id="query"
+          name="query"
+          defaultValue={asked.query}
+          placeholder="Dish, cuisine or restaurant"
+          maxLength={200}
+          enterKeyHint="search"
+        />
         <button className="primary">Search</button>
       </form>
       <div className="filters" role="group" aria-label="Cuisine">
@@ -241,6 +252,16 @@ export function Menu({ asked, onAsk, onChange, at, onOpen, onClose, onLeave, ite
             {name}
           </button>
         ))}
+        <label className="sort">
+          <span className="unseen">Order</span>
+          <select value={asked.sort} onChange={event => onAsk({ ...asked, sort: event.target.value })}>
+            {Object.entries(ORDER).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
       {alert}
       {found && (
@@ -262,16 +283,22 @@ export function Menu({ asked, onAsk, onChange, at, onOpen, onClose, onLeave, ite
       )}
       {places.map(place => (
         <div key={place.id}>
-          <h3>
-            {place.name}{' '}
-            <small>
-              {place.cuisine}, rated {place.rating}
-            </small>
-          </h3>
-          {dishList(place.dishes)}
-          <button type="button" className="plain" onClick={() => openFull(place.id)}>
-            All dishes of {place.name}
-          </button>
+          <div className="place">
+            <h3>{place.name}</h3>
+            <span className="rating">
+              <span className="unseen">Rated </span>★ {place.rating}
+            </span>
+            <small>{place.cuisine}</small>
+          </div>
+          {dishList(
+            place.dishes,
+            <li className="whole">
+              <button type="button" onClick={() => openFull(place.id)}>
+                <Icon name="utensils" />
+                Full menu<span className="unseen"> of {place.name}</span>
+              </button>
+            </li>,
+          )}
         </div>
       ))}
       {places.length > 0 && <small>{LABELS}</small>}
