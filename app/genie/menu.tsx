@@ -42,6 +42,9 @@ type Props = {
 /** Browse and add without Genie: the shop works even when the model does not. */
 export function Menu({ asked, onAsk, onChange, onClose, items, avoid, cuisines }: Props) {
   const [found, setFound] = useState<Found | null>(null);
+  /** What the list on the page answers. Until it is what was asked, the list is an old one. */
+  const [answered, setAnswered] = useState<Asked | null>(null);
+  const isLooking = answered !== asked;
   const [full, setFull] = useState<FullMenu | null>(null);
   const [problem, setProblem] = useState('');
   /** A dish from another restaurant: adding it would empty the cart, so ask. */
@@ -56,6 +59,7 @@ export function Menu({ asked, onAsk, onChange, onClose, items, avoid, cuisines }
       const isGood = answer.ok && !answer.data.code;
       setProblem(isGood ? '' : messageOf(answer));
       if (isGood) setFound(answer.data);
+      setAnswered(asked);
     });
     return () => {
       isOld = true;
@@ -148,7 +152,7 @@ export function Menu({ asked, onAsk, onChange, onClose, items, avoid, cuisines }
 
   const places = found?.restaurants.length ? found.restaurants : (found?.similar ?? []);
   return (
-    <section className="menu" aria-label="Menu">
+    <section className="menu" aria-label="Menu" aria-busy={isLooking}>
       <div className="cart-head">
         <h2>Menu</h2>
         <button type="button" className="plain" onClick={onClose}>
@@ -184,12 +188,14 @@ export function Menu({ asked, onAsk, onChange, onClose, items, avoid, cuisines }
       {alert}
       {found && (
         <p className="notice" role="status">
-          {found.restaurants.length
-            ? `Showing ${found.restaurants.reduce((sum, place) => sum + place.dishes.length, 0)} dishes you can have.`
-            : found.similar?.length
-              ? 'We do not have that. These come closest.'
-              : 'Nothing fits. Try another dish.'}
-          {found.hidden && hiddenLine(found.hidden)}
+          {isLooking
+            ? 'Looking…'
+            : found.restaurants.length
+              ? `Showing ${found.restaurants.reduce((sum, place) => sum + place.dishes.length, 0)} dishes you can have.`
+              : found.similar?.length
+                ? 'We do not have that. These come closest.'
+                : 'Nothing fits. Try another dish.'}
+          {!isLooking && found.hidden && hiddenLine(found.hidden)}
         </p>
       )}
       {found && !found.restaurants.length && (asked.cuisine || asked.limits.length > 0) && (

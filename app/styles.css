@@ -922,6 +922,11 @@ small button.plain {
 .menu > * + * {
   margin-top: 16px;
 }
+/* An old list, shown until the new one is here. Not for a moment that nobody would notice. */
+.menu[aria-busy='true'] > div:has(.list) {
+  opacity: 0.4;
+  transition: opacity 0s 0.2s;
+}
 .menu h3 small {
   display: inline;
   font-family: var(--text);
