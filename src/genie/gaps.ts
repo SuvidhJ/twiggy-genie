@@ -54,9 +54,27 @@ const NOT_A_FOOD =
   /^(?:a|an|the|my|this|that|any|no|not|some|such|have|has|with|food|serious|severe|bad|mild|other|anything|nothing|it|them|these|which|many|and|or|se|ki|kisi|koi|mujhe|किसी|कोई|मुझे|खाने)$/i;
 const NOT_ALLERGIC = /\b(?:not|no|never|nahi|nahin)\b[^.!?,]*\b(?:allerg|intoleran)|n['’]t\b[^.!?,]*\ballerg|नहीं/i;
 
-/** The food in "I am allergic to sesame", when our menus have no label for it. */
+/** Allergies that are common and have no label here. Only these are read out of a list: "to peanuts and want a dosa". */
+const UNLABELLED =
+  'sesame|til|mustard|celery|lupin|sulphites?|sulfites?|garlic|onions?|tomato(?:es)?|mushrooms?|corn|coconut|kiwis?' +
+  '|bananas?|strawberr(?:y|ies)|mango(?:es)?';
+const LISTED = new RegExp(
+  `(?:,|\\b(?:and|or|aur)\\b|&)\\s*(${UNLABELLED})(?=\\s*(?:$|[,.!?&]|(?:and|or|aur|too)\\b))`,
+  'giu',
+);
+const IN_A_LIST = /\b(?:allergic|intolerant|allergy|allergies) (?:to|with|from) ([^.!?]+)/iu;
+
+/** The foods in "I am allergic to sesame and kiwi", when our menus have no label for them. */
 export function allergyWithoutLabel(text: string): string | null {
   if (NOT_ALLERGIC.test(text)) return null;
+  const foods = [
+    firstWithoutLabel(text),
+    ...(IN_A_LIST.exec(text)?.[1]?.matchAll(LISTED) ?? []).map(found => found[1]!),
+  ];
+  return [...new Set(foods.filter(food => food !== null).map(food => food.toLowerCase()))].join(', ') || null;
+}
+
+function firstWithoutLabel(text: string): string | null {
   for (const pattern of NAMED_ALLERGY) {
     const food = pattern.exec(text)?.[1]?.toLowerCase();
     if (food && !NOT_A_FOOD.test(food) && !allergensIn(food.split(' ')[0]!).length) return food;

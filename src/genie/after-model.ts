@@ -110,7 +110,8 @@ async function sayWhatIsMissing(turn: Turn, { guard, said }: AfterModel): Promis
   else if (guard.hasSearched && !guard.hasFound && !guard.noSuchPlace && isSilent) say(turn, nothingFound(hindi));
 
   const unlabelled = allergyWithoutLabel(text);
-  if (unlabelled && !saysItCannot(said, unlabelled)) say(turn, cannotCheck(unlabelled, hindi));
+  if (unlabelled && !unlabelled.split(', ').every(food => saysItCannot(said, food)))
+    say(turn, cannotCheck(unlabelled, hindi));
   const wanted = (await cannotLeaveOut(text)).filter(food => !saysItCannot(said, food));
   if (wanted.length && guard.hasAdded) say(turn, cannotPromise(wanted, hindi));
   const limit = guard.hasAdded && !admitsIt(said) && !saysItCostsMore(said) ? await limitIn(text) : undefined;

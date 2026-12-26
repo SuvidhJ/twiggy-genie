@@ -1,10 +1,10 @@
 // Steps 1 and 2 of a reply: allergies, before anything else sees the message.
 import { ALLERGENS } from '../commerce/allergens.ts';
 import { closingLines } from './after-model.ts';
-import { readAllergies } from './allergy-reader.ts';
+import { type Mentions, readAllergies } from './allergy-reader.ts';
 import { allergyState, setAllergyState, takeWaiting } from './chat-store.ts';
-import { foodPart, plainName, searchIfBlocked } from './gaps.ts';
-import { noneWithout, nowAvoiding, whatInstead } from './lines.ts';
+import { allergyWithoutLabel, foodPart, plainName, searchIfBlocked } from './gaps.ts';
+import { cannotCheck, noneWithout, nowAvoiding, whatInstead } from './lines.ts';
 import { nudge } from './live.ts';
 import { dishesInResult, userText } from './shown-dishes.ts';
 import { type Turn, say, showSearch, showStatus } from './turn.ts';
@@ -13,17 +13,19 @@ import { allergyAnswer } from './yes-or-no.ts';
 /** Returns a note for the model, '' when this message was not about allergies, or null when nothing is left to do. */
 export async function handleAllergies(turn: Turn): Promise<string | null> {
   const { chatId, text, hindi } = turn;
-  let { named, asking } = await allergyState(chatId);
+  const { named, asking } = await allergyState(chatId);
+  const mentions = await readAllergies(text);
 
   if (asking.length) {
-    const answer = allergyAnswer(text);
+    const answer = answerAbout(text, mentions);
     const others = named.filter(allergen => !asking.includes(allergen));
-    if (answer) turn.wanted = userText(turn.past);
+    if (answer !== 'other') turn.wanted = userText(turn.past);
     if (answer === 'yes') {
-      const inCart = await avoid(turn, asking);
-      await setAllergyState(chatId, others);
+      const allergens = [...new Set([...asking, ...mentions.avoid])]; // "yes, and to milk too"
+      const inCart = await avoid(turn, allergens);
+      await setAllergyState(chatId, [...others, ...mentions.ask.filter(allergen => !asking.includes(allergen))]);
       await takeWaiting(chatId); // the preview may hold such a dish
-      say(turn, nowAvoiding(asking, inCart.out, inCart.left, hindi));
+      say(turn, nowAvoiding(allergens, inCart.out, inCart.left, hindi));
       const blocked = await searchIfBlocked(turn.call, turn.wanted);
       if (blocked) {
         showSearch(turn, blocked.query.trim(), blocked.result);
@@ -31,13 +33,13 @@ export async function handleAllergies(turn: Turn): Promise<string | null> {
         const instead = new Map(found.toReversed().map(dish => [plainName(dish.name), dish]));
         say(
           turn,
-          noneWithout(asking, found.filter(dish => instead.get(plainName(dish.name)) === dish).slice(0, 3), hindi),
+          noneWithout(allergens, found.filter(dish => instead.get(plainName(dish.name)) === dish).slice(0, 3), hindi),
         );
         await showOrder(turn);
         return null;
       }
       return (
-        `note: the user is allergic to ${asking.join(', ')}. This is saved and we already told them so; do not repeat it. ` +
+        `note: the user is allergic to ${allergens.join(', ')}. This is saved and we already told them so; do not repeat it. ` +
         (inCart.out.length ? `We also took ${inCart.out.join(', ')} out of the cart. ` : '') +
         'Carry on with what they asked before, using dishes without it'
       );
@@ -49,7 +51,6 @@ export async function handleAllergies(turn: Turn): Promise<string | null> {
     await setAllergyState(chatId, named); // they moved on; we ask again if such a dish comes up
   }
 
-  const mentions = await readAllergies(text);
   if (mentions.ask.length) await setAllergyState(chatId, [...named, ...mentions.ask]);
   if (mentions.unknown) return UNKNOWN_ALLERGY;
   if (!mentions.avoid.length) return mentions.ask.length ? justNamed(mentions.ask) : '';
@@ -63,8 +64,27 @@ export async function handleAllergies(turn: Turn): Promise<string | null> {
 
   // "Wait, I'm allergic to peanuts": the dish is out and the rest stays. A model kept adding things nobody asked for.
   if (await foodPart(text)) return `${saved}. We also took ${out.join(', ')} out of the cart and told them`;
+  const unlabelled = allergyWithoutLabel(text);
+  if (unlabelled) say(turn, cannotCheck(unlabelled, hindi));
   if (!(await showOrder(turn))) say(turn, whatInstead(hindi));
   return null;
+}
+
+const STARTS_WITH_YES = /^\W*(?:y|yes|yeah|yep|yup|haa?n?|ji)\b|^\s*(?:हाँ|हां|जी)(?![\p{L}\p{M}])/iu;
+const DENIES = /\b(?:no|not|nope|never|nahin?|(?:do|does|did|is|wo)n['’]?t)\b|नहीं/iu;
+const CAN_EAT = /\bcan (?:eat|have)\b|\b(?:fine|okay?|not|nahin?)\b|नहीं/iu;
+
+/**
+ * "Yes, I am allergic to it", "it makes me sick", "yes, and to milk too". A yes too many costs a dish; a no too many
+ * could cost far more, so a no is only one of the plain sentences that `allergyAnswer` knows.
+ */
+function answerAbout(text: string, mentions: Mentions) {
+  const answer = allergyAnswer(text);
+  if (answer !== 'other' || text.includes('?')) return answer;
+  const isIllness = mentions.unknown && !allergyWithoutLabel(text) && !DENIES.test(text);
+  const isYesAndMore =
+    STARTS_WITH_YES.test(text) && mentions.avoid.length + mentions.ask.length > 0 && !CAN_EAT.test(text);
+  return isIllness || isYesAndMore ? 'yes' : 'other';
 }
 
 /** What is left in the cart, to say yes to. False when nothing is. */

@@ -759,6 +759,48 @@ suite('allergies', () => {
     assert.deepEqual(answered.tools, ['ALLERGEN_BLOCKED']);
   });
 
+  test('the question answered in a sentence of their own', async () => {
+    const askedAbout = async () => {
+      const chat = await newChat();
+      await chat.say('something without peanuts please', 'Sure.');
+      assert.deepEqual((await chat.say('ok add that one', [add(peanut.id)], 'One moment.')).ask, ['peanut']);
+      return chat;
+    };
+    for (const text of ['Yes, I am allergic to it', 'yes i get hives', 'haan mujhe allergy hai', 'it makes me sick']) {
+      const reply = await (await askedAbout()).say(text, 'Fine.');
+      assert.match(reply.text, /I will avoid peanut from now on/, text);
+      assert.doesNotMatch(reply.text, /no label/, text);
+    }
+    const both = await askedAbout();
+    assert.match(
+      (await both.say('yes, and I am allergic to milk too', 'Fine.')).text,
+      /I will avoid peanut and dairy from now on/,
+    );
+
+    const none = await askedAbout();
+    assert.doesNotMatch((await none.say('no, I am not allergic to it', 'Fine.')).text, /I will avoid|no label/);
+    for (const text of ['I am not sure, maybe it makes me sick', 'yes I can eat peanuts', 'I am allergic to sesame'])
+      assert.doesNotMatch((await (await askedAbout()).say(text, 'Fine.')).text, /I will avoid/, text);
+  });
+
+  test('moving on from the question: the new dish is what they want', async () => {
+    const chat = await newChat();
+    const asked = await chat.say('prawn curry, no peanuts', [add(peanut.id)], 'One moment.');
+    assert.ok(asked.ask?.includes('peanut'));
+    const search = { tool: 'search_restaurants', input: { query: 'masala dosa' } };
+    const reply = await chat.say('forget it, masala dosa', [search], [add('D0001'), preview], 'Here.');
+    assert.ok(reply.confirm);
+    assert.doesNotMatch(reply.text, /What you asked for is not available/);
+  });
+
+  test('two allergies, one without a label: both are answered, also when no model is needed', async () => {
+    const chat = await newChat();
+    await chat.say('lemon rice', [add(peanut.id), preview], 'Here.');
+    const reply = await chat.say("wait, I'm allergic to peanuts and sesame");
+    assert.match(reply.text, /I will avoid peanut from now on/);
+    assert.match(reply.text, /no label for sesame/);
+  });
+
   test('a "no" to the allergy question is not a "no" to the order', async () => {
     const chat = await newChat();
     await chat.say('something without peanuts please', 'Sure.');

@@ -117,12 +117,13 @@ const ALLERGIC = `
   y|yes|yess|yeah|yep|yup|ha|haa|haan|han|ji|ji haan|haan ji|haanji|bilkul|of course
   |हाँ|हां|हा|जी|जी हाँ|जी हां|हाँ जी|हां जी|बिल्कुल`;
 const ALLERGIC_MORE =
-  'i am|very|badly|severely|allergic|hai|allergy hai|है|एलर्जी है|allergic hoon|i am allergic|im allergic';
-const ALLERGIC_ALONE = '(i am |im |very |severely )?allergic|allergy hai|एलर्जी है|मुझे एलर्जी है';
+  'i am|very|very much|a little|badly|severely|severe|unfortunately|bahut|please avoid it|allergic|hai|allergy hai|है|एलर्जी है|allergic hoon|i am allergic|im allergic';
+const ALLERGIC_ALONE = 'i am|(i am |im |very |severely )?allergic|allergy hai|एलर्जी है|मुझे एलर्जी है';
 const FINE = 'n|no|nope|nah|na|nahi|nahin|nahi ji|ji nahi|नहीं|नही|जी नहीं|नहीं जी';
-const FINE_MORE = 'im not|i am not|its fine|not allergic|im not allergic|no allergy|allergy nahi hai|hai|है|एलर्जी नहीं है';
+const FINE_MORE =
+  'im not|i am not|its fine|im fine|(i am |im )?not allergic( to (it|that|this|them))?|no allergy|allergy nahi hai|hai|है|एलर्जी नहीं है';
 const FINE_ALONE = `
-  its (fine|ok|okay|all right)|fine|not allergic|i am not( allergic)?|im not( allergic)?|no allergy
+  its (fine|ok|okay|all right)|fine|not allergic|(i am|im) not( allergic( to (it|that|this|them))?)?|no allergy
   |koi allergy nahi( hai)?|allergy nahi hai|(कोई )?एलर्जी नहीं है|कोई बात नहीं`;
 const exactly = (start: string, more: string, alone: string) =>
   new RegExp(`^(?:(?:${start})(?: (?:${more}))?|${alone})$`.replace(/\n\s*/g, ''));

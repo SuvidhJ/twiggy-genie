@@ -54,6 +54,16 @@ test('an allergy without a label', () => {
     assert.equal(allergyWithoutLabel(text), null, text);
 });
 
+test('every allergy without a label is named, and nothing else in the sentence', () => {
+  for (const [text, foods] of [
+    ["I'm allergic to peanuts and sesame", 'sesame'],
+    ['allergic to milk, mustard and kiwi', 'mustard, kiwi'],
+    ["I'm allergic to peanuts and want a dosa", null],
+    ["I'm allergic to peanuts, garlic naan please", null],
+  ] as const)
+    assert.equal(allergyWithoutLabel(text), foods, text);
+});
+
 test('only a "no" about the food itself counts', () => {
   assert.ok(saysNoTo('There is no cake here. Try a brownie.', 'cake'));
   assert.ok(!saysNoTo('A brownie, with no peanut listed. Like cake!', 'cake'));
