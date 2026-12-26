@@ -4,6 +4,8 @@ import { useRouter } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { SavedChat } from '../../src/genie/chat-store.ts';
 import { type Answer, api } from '../ui/api.ts';
+import { Icon } from '../ui/icons.tsx';
+import { Nav } from '../ui/nav.tsx';
 import type { SavedProfile } from '../ui/profile-form.tsx';
 import { Cart } from './cart.tsx';
 import { Chat } from './chat.tsx';
@@ -133,24 +135,25 @@ function Shop({ profile, cuisines, isGuest, chat, onNewChat }: Loaded & { onNewC
 
   return (
     <div className="shop" data-open={open}>
-      <header className="bar">
-        <Link href="/" className="brand">
-          Twiggy Genie
+      <Nav current={open} count={count} onShow={show} />
+      <header className="top">
+        <Link href="/profile" className="deliver">
+          <Icon name="pin" />
+          <span>
+            <small>Deliver to</small>
+            {profile.area ?? profile.city}
+          </span>
         </Link>
-        <nav>
-          <button
-            type="button"
-            className="plain"
-            aria-pressed={open === 'menu'}
-            onClick={() => show(open === 'menu' ? 'chat' : 'menu')}
-          >
-            Menu
+        {progress && (
+          <button type="button" className="under-way" onClick={() => show('cart')}>
+            <Icon name="bike" />
+            {progress}
           </button>
-          <button type="button" className="plain" onClick={startNew}>
-            New chat
-          </button>
-          <Link href="/profile">Profile</Link>
-        </nav>
+        )}
+        <button type="button" className="fresh" onClick={startNew}>
+          <Icon name="new" />
+          New chat
+        </button>
       </header>
       <main>
         <h1 className="unseen">Chat with Genie</h1>
@@ -182,21 +185,14 @@ function Shop({ profile, cuisines, isGuest, chat, onNewChat }: Loaded & { onNewC
         onClose={close}
         isGuest={isGuest}
       />
-      <button
-        type="button"
-        className="cart-bar"
-        onClick={() => show('cart')}
-        hidden={open === 'cart' || !(count || live?.orders.length)}
-      >
-        <span>
-          {count
-            ? `${count} item${count === 1 ? '' : 's'} from ${live?.restaurant?.name}`
-            : progress
-              ? `Your order: ${progress}`
-              : 'Your orders'}
-        </span>
-        <span>{count ? 'View cart' : 'View'}</span>
-      </button>
+      {count > 0 && open === 'menu' && (
+        <button type="button" className="cart-bar" onClick={() => show('cart')}>
+          <span>
+            {count} item{count === 1 ? '' : 's'} from {live?.restaurant?.name}
+          </span>
+          <span>View cart</span>
+        </button>
+      )}
     </div>
   );
 }

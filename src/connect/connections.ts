@@ -80,7 +80,7 @@ export const endConnection = (token: string, clientId: string) =>
     [clientId, token.match(SHAPE)?.[1], hash(token.match(SHAPE)?.[2] ?? ''), hash(token)],
   );
 
-// ---------- The list on the profile page. A connection that never exchanged its code is not one yet.
+// ---------- The list on the Connect page. A connection that never exchanged its code is not one yet.
 
 export const listConnections = (userId: string) =>
   db.query(

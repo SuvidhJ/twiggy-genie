@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { api, messageOf } from '../ui/api.ts';
+import { Icon } from '../ui/icons.tsx';
 import type { Live } from './use-live.ts';
 
 /** The host's side of a group order: the link, who joined, and the end of it. */
@@ -50,6 +51,7 @@ export function Friends({ live }: { live: Live }) {
     return (
       <div className="friends">
         <button type="button" onClick={openNew}>
+          <Icon name="friends" />
           Order with friends
         </button>
         {note && (

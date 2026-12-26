@@ -1,0 +1,313 @@
+/* The way around, and the frame of every page */
+.rail {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 14px 8px;
+  background: var(--brinjal);
+  color: #e9d8ec;
+}
+.rail-mark {
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 14px;
+  border-radius: 16px;
+  background: var(--turmeric);
+  color: var(--brinjal);
+}
+.mark {
+  width: 34px;
+  height: 34px;
+}
+.stop {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 9px 4px 7px;
+  border-radius: 14px;
+  font-size: 0.86rem;
+  line-height: 1.3;
+  text-decoration: none;
+}
+.stop:hover {
+  background: #ffffff1a;
+}
+.stop[aria-current] {
+  background: var(--turmeric);
+  color: var(--brinjal);
+  font-weight: 600;
+}
+.stop b {
+  position: absolute;
+  top: 3px;
+  left: calc(50% + 5px);
+  min-width: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--chilli);
+  color: light-dark(#fff, #2b1230);
+  font-size: 0.78rem;
+  line-height: 20px;
+  text-align: center;
+}
+.rail :focus-visible {
+  outline-color: #9dbbff;
+}
+.to-cart {
+  display: none;
+}
+.to-profile {
+  margin-top: auto;
+}
+.with-rail {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+}
+.with-rail > .rail {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+}
+.page {
+  width: 100%;
+  max-width: 800px;
+  margin-inline: auto;
+  padding: 40px 24px 72px;
+  display: grid;
+  gap: 24px;
+  align-content: start;
+}
+.page .card > * + * {
+  margin-top: 14px;
+}
+.page.wide {
+  max-width: 1100px;
+}
+.page.narrow {
+  max-width: 620px;
+}
+.bar {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  padding: 6px 20px;
+  background: var(--field);
+  color: var(--field-ink);
+}
+.brand .mark {
+  width: 30px;
+  height: 30px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.35rem;
+  text-decoration: none;
+}
+
+/* Chat, menu and cart side by side */
+.shop {
+  height: 100dvh;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / 88px minmax(0, 1fr) 372px;
+}
+.shop > .rail {
+  grid-area: 1 / 1 / -1 / 2;
+}
+.top {
+  grid-area: 1 / 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 24px;
+}
+.deliver {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-right: auto;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+}
+.deliver small {
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+.deliver:hover span {
+  text-decoration: underline;
+}
+.top button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 14px;
+}
+.top .icon {
+  width: 20px;
+  height: 20px;
+}
+.under-way {
+  display: none !important;
+}
+.shop > main {
+  display: contents;
+}
+.chat,
+.menu {
+  grid-area: 2 / 2;
+  min-width: 0;
+}
+/* What is covered cannot be reached by keyboard or screen reader either. */
+.shop[data-open='menu'] .chat {
+  visibility: hidden;
+}
+.cart {
+  grid-area: 1 / 3 / -1 / 4;
+  overflow-y: auto;
+  padding: 18px 22px 28px;
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+}
+.cart-bar {
+  display: none;
+}
+
+@media (max-width: 1120px) {
+  .shop {
+    grid-template-columns: 76px minmax(0, 1fr) 318px;
+  }
+  .with-rail {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+  .cart {
+    padding-inline: 16px;
+  }
+}
+@media (max-width: 860px) {
+  .shop {
+    grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
+  }
+  .rail,
+  .shop > .rail {
+    grid-area: 4 / 1;
+    flex-direction: row;
+    gap: 2px;
+    padding: 5px 6px max(5px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--quiet);
+  }
+  .with-rail {
+    display: block;
+    padding-bottom: 66px;
+  }
+  .with-rail > .rail {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 2;
+    height: auto;
+  }
+  .rail-mark,
+  .to-connect,
+  .to-safety {
+    display: none;
+  }
+  .stop {
+    flex: 1;
+    padding-block: 5px 4px;
+    font-size: 0.8rem;
+  }
+  .to-cart {
+    display: grid;
+  }
+  .to-profile {
+    margin: 0;
+  }
+  .stop:hover {
+    background: none;
+  }
+  .stop[aria-current] {
+    background: none;
+    color: var(--ink);
+  }
+  .stop[aria-current] .icon {
+    padding: 0 12px;
+    box-sizing: content-box;
+    border-radius: 999px;
+    background: var(--turmeric);
+    color: var(--brinjal);
+  }
+  .top {
+    grid-area: 1 / 1;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .under-way {
+    display: inline-flex !important;
+    min-height: 40px;
+    border-color: transparent;
+    background: var(--leaf-soft);
+    color: var(--leaf);
+  }
+  .top:has(.under-way) .fresh {
+    font-size: 0;
+    gap: 0;
+    padding-inline: 11px;
+  }
+  .chat,
+  .menu,
+  .cart {
+    grid-area: 2 / 1;
+  }
+  .cart {
+    z-index: 1;
+    display: none;
+    border: 0;
+  }
+  .shop[data-open='cart'] .cart {
+    display: block;
+  }
+  .shop[data-open='cart'] .chat {
+    visibility: hidden;
+  }
+  .cart-bar {
+    grid-area: 3 / 1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin: 0 10px 8px;
+    min-height: 50px;
+    border: 0;
+    border-radius: 16px;
+    background: var(--button);
+    color: var(--button-ink);
+  }
+  .cart-bar:hover:not(:disabled) {
+    background: var(--button);
+  }
+  .cart-bar > :first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cart-bar > :last-child {
+    flex: none;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .page {
+    padding: 24px 16px 40px;
+  }
+  .card {
+    padding: 20px 16px;
+  }
+}

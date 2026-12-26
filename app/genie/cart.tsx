@@ -2,9 +2,13 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { type Answer, api, messageOf, rupees, shop } from '../ui/api.ts';
+import { Icon } from '../ui/icons.tsx';
 import { overBudget } from '../ui/money.ts';
+import { Stepper } from '../ui/stepper.tsx';
+import { DishArt } from './dish-art.tsx';
 import { Friends } from './friends.tsx';
 import { Orders } from './orders.tsx';
+import { describe } from './person.ts';
 import { VegMark } from './veg-mark.tsx';
 import type { Live, LiveItem } from './use-live.ts';
 
@@ -49,14 +53,16 @@ export function Cart({ live, busy, onChange, onReview, onBrowse, onAgain, onClos
         </button>
       </div>
       {live ? (
-        <p className="avoiding">
-          <Link href="/profile">{describe(live)}</Link>
-        </p>
+        <Link href="/profile" className="avoiding">
+          <Icon name="shield" />
+          {describe(live)}
+        </Link>
       ) : (
         <p>Loading…</p>
       )}
       {live && !items.length && (
         <div className="empty">
+          <Icon name="bag" />
           <p>Nothing here yet. Ask Genie, or look around.</p>
           <button type="button" onClick={onBrowse}>
             Browse dishes
@@ -67,6 +73,7 @@ export function Cart({ live, busy, onChange, onReview, onBrowse, onAgain, onClos
       <ul className="list">
         {items.map(item => (
           <li key={item.line_id}>
+            <DishArt name={item.name} />
             <span>
               <VegMark type={item.veg_type} />
               {item.name}
@@ -90,25 +97,12 @@ export function Cart({ live, busy, onChange, onReview, onBrowse, onAgain, onClos
                 Remove
               </button>
             ) : (
-              <span className="stepper">
-                <button
-                  type="button"
-                  disabled={saving === item.line_id}
-                  aria-label={`One less ${item.name}`}
-                  onClick={() => setQuantity(item, item.quantity - 1)}
-                >
-                  −
-                </button>
-                <span aria-live="polite">{item.quantity}</span>
-                <button
-                  type="button"
-                  disabled={saving === item.line_id}
-                  aria-label={`One more ${item.name}`}
-                  onClick={() => setQuantity(item, item.quantity + 1)}
-                >
-                  +
-                </button>
-              </span>
+              <Stepper
+                name={item.name}
+                quantity={item.quantity}
+                disabled={saving === item.line_id}
+                onSet={quantity => setQuantity(item, quantity)}
+              />
             )}
           </li>
         ))}
@@ -139,12 +133,3 @@ export function Cart({ live, busy, onChange, onReview, onBrowse, onAgain, onClos
     </aside>
   );
 }
-
-const DIET: Record<string, string> = {
-  veg: 'Vegetarian',
-  jain: 'Jain',
-  eggetarian: 'Eggetarian',
-  nonveg: 'Eats everything',
-};
-const describe = ({ diet, avoid }: Live) =>
-  `${DIET[diet]}${avoid.length ? `, no ${avoid.join(', ').replaceAll('_', ' ')}` : ''}`;

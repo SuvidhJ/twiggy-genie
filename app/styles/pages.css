@@ -1,0 +1,465 @@
+/* The cart, and the orders under it */
+.cart > * + * {
+  margin-top: 14px;
+}
+.cart .close {
+  display: none;
+}
+.avoiding {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 10px;
+  border-radius: 999px;
+  background: var(--leaf-soft);
+  color: var(--leaf);
+  font-weight: 600;
+  text-decoration: none;
+}
+.avoiding:hover {
+  text-decoration: underline;
+}
+.avoiding .icon {
+  width: 20px;
+  height: 20px;
+}
+.sum {
+  display: grid;
+  gap: 10px;
+}
+.sum .total {
+  font-size: 1.15rem;
+}
+.sum .primary {
+  min-height: 50px;
+  font-size: 1.1rem;
+}
+small button.plain {
+  display: block;
+  min-height: 28px;
+  text-align: start;
+  padding: 0;
+  font-size: inherit;
+  color: var(--ink);
+}
+.friends,
+.orders {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.friends > * + * {
+  margin-top: 8px;
+}
+.friends > button:not(.plain) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+.friends .plain {
+  padding-inline: 0;
+}
+.orders li {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.orders li:last-child {
+  border: 0;
+}
+.orders p {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.orders button {
+  min-height: 38px;
+  margin-top: 4px;
+}
+.stage {
+  flex: none;
+  color: var(--quiet);
+}
+.stage.active {
+  color: var(--leaf);
+  font-weight: 600;
+}
+
+/* Receipts */
+.receipt-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+}
+.receipt li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 5px 0;
+}
+.receipt li > svg + span {
+  margin-right: auto;
+}
+.receipt li small {
+  display: inline;
+}
+.receipt li > :last-child {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.receipt .total {
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 2px dashed var(--line);
+}
+
+/* Profile and connections */
+.more {
+  display: grid;
+  gap: 10px;
+}
+.more a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 18px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  font-weight: 600;
+  text-decoration: none;
+}
+.more a:hover {
+  background: var(--raised);
+}
+.copy {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 8px;
+}
+.copy code,
+.copy pre {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--page);
+  overflow-x: auto;
+}
+.copy code {
+  overflow-wrap: anywhere;
+}
+.copy button {
+  flex: none;
+}
+.card summary {
+  min-height: 44px;
+  font-weight: 600;
+}
+.card summary::before {
+  content: '▸' / '';
+}
+.card [open] > summary::before {
+  content: '▾' / '';
+}
+
+/* Assistants */
+.lead {
+  display: grid;
+  gap: 10px;
+}
+.lead p {
+  max-width: 60ch;
+  font-size: 1.15rem;
+  color: var(--quiet);
+}
+.assistants {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+}
+.assistants > li {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 8px;
+  padding: 20px 22px 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.assistants > .wide {
+  grid-column: 1 / -1;
+}
+.assistants .button {
+  margin-top: 6px;
+}
+.assistants .copy {
+  width: 100%;
+}
+.ask {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.ask li {
+  padding: 9px 18px;
+  border-radius: 20px 20px 20px 5px;
+  background: var(--raised);
+}
+
+/* What an assistant may do, on the page with the Allow button */
+.terms {
+  display: grid;
+  gap: 10px;
+}
+.terms li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 10px;
+}
+.terms .icon {
+  width: 22px;
+  height: 22px;
+  color: var(--leaf);
+}
+.terms.not .icon {
+  color: var(--chilli);
+}
+
+/* A friend's table */
+.table-menu > * + * {
+  margin-top: 16px;
+}
+.unfit .dish-plate {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+.why {
+  padding-inline: 4px;
+  font-weight: 600;
+}
+.amounts {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+.amounts .stepper {
+  flex: 1;
+}
+
+/* First page */
+.hero {
+  background: var(--field);
+  color: var(--field-ink);
+}
+.hero > nav,
+.hero-body,
+.refusal,
+.steps,
+.elsewhere,
+footer {
+  width: min(100%, 1200px);
+  margin-inline: auto;
+  padding-inline: 24px;
+}
+.hero > nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-block: 16px;
+}
+.hero > nav > span {
+  display: flex;
+  gap: 24px;
+}
+.hero nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+}
+.hero-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 470px);
+  gap: 56px;
+  align-items: start;
+  padding-block: 20px 64px;
+}
+.hero h1 {
+  font-size: clamp(2.6rem, 6vw, 4.6rem);
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+  max-width: 11ch;
+}
+.hero-words > p {
+  margin-top: 18px;
+  font-size: 1.25rem;
+  max-width: 44ch;
+}
+.hero-words svg {
+  display: block;
+  width: min(100%, 480px);
+  margin-top: 20px;
+}
+.hero .card {
+  color: var(--ink);
+  box-shadow: var(--lifted);
+}
+.steps > h2,
+.refusal h2,
+.elsewhere h2 {
+  font-size: clamp(1.9rem, 4vw, 2.9rem);
+  letter-spacing: -0.01em;
+}
+.refusal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 56px;
+  align-items: center;
+  padding-block: 88px 72px;
+}
+.refusal > :first-child > p {
+  margin: 14px 0 24px;
+  max-width: 46ch;
+  font-size: 1.15rem;
+}
+.exchange {
+  display: grid;
+  gap: 14px;
+}
+.exchange .user {
+  justify-self: end;
+}
+.safety > .icon {
+  width: 38px;
+  height: 38px;
+}
+.steps {
+  padding-block: 24px 88px;
+}
+.steps ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+  margin-top: 28px;
+}
+.steps li > h3 {
+  margin: 18px 0 6px;
+  font-size: 1.35rem;
+}
+.scene {
+  display: grid;
+  align-content: center;
+  height: 210px;
+  padding: 20px;
+  border-radius: 24px;
+  background: light-dark(#ffedc0, #2b1734);
+  overflow: hidden;
+}
+.scene.bubbles {
+  gap: 8px;
+  justify-items: end;
+}
+.scene .ticket {
+  display: grid;
+  gap: 14px;
+  background: var(--surface);
+}
+.scene .ticket .total {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.scene .total > :nth-child(2) {
+  margin-right: auto;
+}
+.scene:has(.journey) {
+  padding: 0;
+}
+.scene .journey {
+  height: 210px;
+  border-radius: 0;
+}
+.elsewhere {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 48px;
+  width: min(100% - 48px, 1152px);
+  padding: 40px 44px;
+  border-radius: 28px;
+  background: var(--brinjal);
+  color: #ffe7a8;
+}
+.elsewhere > div {
+  flex: 1 1 420px;
+}
+.elsewhere p {
+  margin-top: 10px;
+  max-width: 52ch;
+}
+.elsewhere .button {
+  background: var(--turmeric);
+  border-color: var(--turmeric);
+  color: var(--brinjal);
+}
+.elsewhere .button:hover {
+  background: #ffd769;
+}
+footer {
+  padding-block: 40px;
+  color: var(--quiet);
+  font-size: 0.95rem;
+}
+@media (max-width: 860px) {
+  .cart .close {
+    display: block;
+  }
+  .hero-body,
+  .refusal,
+  .steps ol {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .hero-words svg {
+    display: none;
+  } /* the form matters more on a small screen */
+  .hero-body {
+    padding-block: 8px 36px;
+  }
+  .hero > nav,
+  .hero-body,
+  .refusal,
+  .steps,
+  footer {
+    padding-inline: 16px;
+  }
+  .refusal {
+    padding-block: 52px;
+  }
+  .steps {
+    padding-bottom: 52px;
+  }
+  .elsewhere {
+    width: calc(100% - 32px);
+    padding: 28px 22px;
+  }
+  .copy {
+    flex-wrap: wrap;
+  }
+  .copy code,
+  .copy pre {
+    flex-basis: 100%;
+  }
+}

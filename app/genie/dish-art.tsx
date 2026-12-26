@@ -148,3 +148,6 @@ export function DishArt({ name }: { name: string }) {
     </svg>
   );
 }
+
+/** The colour of the tile behind a dish. */
+export const tintOf = (_name: string) => 'light-dark(#ffe9b8, #3a2142)';

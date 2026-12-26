@@ -23,7 +23,7 @@ https://genie-twiggy.azurewebsites.net/connect/mcp
 ```
 
 Add it to your assistant. A page of ours opens: sign in or go on as a guest, and press **Allow**. There is no token to copy. The
-assistant then appears on your [profile page](https://genie-twiggy.azurewebsites.net/profile), where you can remove it.
+assistant then appears on your [Connect page](https://genie-twiggy.azurewebsites.net/connect), where you can remove it.
 
 - **Claude:** Settings, Connectors, add a custom connector with this address
 - **ChatGPT:** in developer mode, create an app with this address and OAuth
@@ -49,7 +49,7 @@ curl -s -X POST https://genie-twiggy.azurewebsites.net/api/eval/token -H "Conten
 - `allergens`: any of `peanut`, `tree_nut`, `dairy`, `gluten`, `egg`, `soy`, `shellfish`, `fish`
 - `city`: Bengaluru, Mumbai, Delhi, Hyderabad, Chennai or Pune
 
-For your own account, make a token on the [profile page](https://genie-twiggy.azurewebsites.net/profile). It works for 60 days and can be removed.
+For your own account, make a token on the [Connect page](https://genie-twiggy.azurewebsites.net/connect). It works for 60 days and can be removed.
 
 ### See a guardrail refuse
 

@@ -7,6 +7,8 @@ import { visitorWith } from '../../../src/auth/session.ts';
 import { CANCELLED, backTo, readAsk } from '../../../src/connect/ask.ts';
 import { placeOf } from '../../../src/connect/client.ts';
 import { Problem } from '../../../src/route.ts';
+import { Icon } from '../../ui/icons.tsx';
+import { TopBar } from '../../ui/top-bar.tsx';
 import { Allow, FillInProfile, SignInFirst } from './steps.tsx';
 
 export const metadata: Metadata = {
@@ -14,6 +16,13 @@ export const metadata: Metadata = {
   robots: 'noindex',
   referrer: 'no-referrer',
 };
+
+const COULD = [
+  'See your diet, allergies, city, budget, cart and orders, and the address on an order',
+  'Change your cart, and add an allergy that you mention',
+  'Place and cancel orders. It is told to show you each order first and to wait for your yes',
+];
+const CANNOT = ['Remove an allergy, or order a dish that breaks one', 'See your password'];
 
 type Props = { searchParams: Promise<Record<string, unknown>> };
 
@@ -49,16 +58,25 @@ export default async function AuthorizePage({ searchParams }: Props) {
             ? ' Go on only if you have just started this yourself, in a program you trust.'
             : ' Go on only if you have just started this yourself.'}
         </p>
-        <p>It could:</p>
-        <ul className="list">
-          <li>See your diet, allergies, city, budget, cart and orders, and the address on an order</li>
-          <li>Change your cart, and add an allergy that you mention</li>
-          <li>Place and cancel orders. It is told to show you each order first and to wait for your yes</li>
+        <h2>It could</h2>
+        <ul className="terms">
+          {COULD.map(text => (
+            <li key={text}>
+              <Icon name="check" />
+              {text}
+            </li>
+          ))}
         </ul>
-        <p>
-          It cannot remove an allergy, order a dish that breaks one, or see your password. You can disconnect it at any
-          time on your profile page.
-        </p>
+        <h2>It cannot</h2>
+        <ul className="terms not">
+          {CANNOT.map(text => (
+            <li key={text}>
+              <Icon name="close" />
+              {text}
+            </li>
+          ))}
+        </ul>
+        <p>You can disconnect it at any time on your Connect page.</p>
         {user && profile && (
           <Allow name={name} email={user.email} cancelled={backTo(ask, CANCELLED)} leaves={!isOnThisComputer} />
         )}
@@ -71,9 +89,7 @@ export default async function AuthorizePage({ searchParams }: Props) {
 
 const Page = ({ children }: { children: ReactNode }) => (
   <>
-    <header className="bar">
-      <strong className="brand">Twiggy Genie</strong>
-    </header>
-    <main className="page">{children}</main>
+    <TopBar />
+    <main className="page narrow">{children}</main>
   </>
 );

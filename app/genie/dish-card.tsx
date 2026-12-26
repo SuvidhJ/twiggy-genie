@@ -1,6 +1,7 @@
 import type { GenieMessage } from '../../src/genie/types.ts';
 import { rupees } from '../ui/api.ts';
-import { DishArt } from './dish-art.tsx';
+import { Icon, Spice } from '../ui/icons.tsx';
+import { DishArt, tintOf } from './dish-art.tsx';
 import { VegMark } from './veg-mark.tsx';
 
 export type CardDish = {
@@ -21,28 +22,37 @@ export const addMessage = ({ name, id }: CardDish) => `Add ${name} (${id})`;
 /** A dish to tap. The whole card is the button. */
 export const DishCard = ({ dish, onPick }: { dish: CardDish; onPick: (text: string) => void }) => (
   <button type="button" className="dish" onClick={() => onPick(addMessage(dish))}>
-    <DishArt name={dish.name} />
+    <DishFace dish={dish} />
+    <span className="dish-add">Add</span>
+  </button>
+);
+
+/** The picture and the facts of a dish: the same in the chat and on the menu. */
+export const DishFace = ({ dish }: { dish: CardDish }) => (
+  <>
+    <span className="dish-plate" style={{ background: tintOf(dish.name) }}>
+      <DishArt name={dish.name} />
+    </span>
     <span className="dish-words">
       <span className="dish-name">
         {dish.veg_type && <VegMark type={dish.veg_type} />}
         {dish.name}
       </span>
-      <small>{factsOf(dish)}</small>
-      {dish.allergens && <small>{allergensOf(dish)}</small>}
       {dish.restaurant && <small>{dish.restaurant}</small>}
+      <span className="facts">
+        <b>{rupees(dish.price)}</b>
+        {dish.eta_minutes !== undefined && (
+          <span>
+            <Icon name="clock" />
+            {dish.eta_minutes} min
+          </span>
+        )}
+        {dish.spice_level !== undefined && <Spice level={dish.spice_level} />}
+      </span>
+      {dish.allergens && <small>{allergensOf(dish)}</small>}
     </span>
-    <span className="dish-add">Add</span>
-  </button>
+  </>
 );
-
-export const factsOf = ({ price, eta_minutes, spice_level }: Partial<CardDish>) =>
-  [
-    price !== undefined && rupees(price),
-    eta_minutes !== undefined && `${eta_minutes} min`,
-    spice_level !== undefined && (spice_level ? `spice ${spice_level} of 5` : 'not spicy'),
-  ]
-    .filter(Boolean)
-    .join(' · ');
 
 /** What the restaurant says is in it. Never "free of": we only know what is listed. */
 export const allergensOf = ({ allergens = [] }: Partial<CardDish>) =>

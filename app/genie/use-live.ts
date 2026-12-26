@@ -20,6 +20,8 @@ export type LiveOrder = {
   items: { name: string; quantity: number }[];
   /** Null once it is delivered or cancelled. */
   minutes_left: number | null;
+  eta_minutes: number;
+  prep_minutes: number;
   placed_at: string;
 };
 export type Live = {

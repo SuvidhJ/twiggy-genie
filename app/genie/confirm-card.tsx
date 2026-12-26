@@ -2,12 +2,16 @@
 import { type FormEvent, useState } from 'react';
 import type { ConfirmCard as Card } from '../../src/genie/types.ts';
 import { api, messageOf, rupees } from '../ui/api.ts';
+import { Icon } from '../ui/icons.tsx';
 import { overBudget } from '../ui/money.ts';
 import { clockIn } from '../ui/when.ts';
+import { DishArt } from './dish-art.tsx';
 
 type Props = {
   card: Card;
   budget: number | null | undefined;
+  /** "Vegetarian, no peanut" */
+  checked: string | undefined;
   ordering: boolean;
   /** The cart is changing under it. */
   waiting: boolean;
@@ -18,17 +22,20 @@ type Props = {
 };
 
 /** The preview: everything the order will be, before anything is placed. */
-export function ConfirmCard({ card, budget, ordering, waiting, onYes, onNo, onMoved }: Props) {
+export function ConfirmCard({ card, budget, checked, ordering, waiting, onYes, onNo, onMoved }: Props) {
   const [isMoving, setMoving] = useState(false);
   const [clock] = useState(() => clockIn(card.eta_minutes)); // as it was when the card came
   const over = overBudget(card.items, budget);
   return (
     <section className="ticket" aria-label="Confirm your order">
-      <h2 tabIndex={-1}>{card.step === 2 ? 'This is a large order. Are you sure?' : 'Ready to order?'}</h2>
-      <p>{card.restaurant}</p>
+      <div className="ticket-head">
+        <h2 tabIndex={-1}>{card.step === 2 ? 'This is a large order. Are you sure?' : 'Ready to order?'}</h2>
+        <p>{card.restaurant}</p>
+      </div>
       <ul>
         {card.items.map((item, i) => (
           <li key={i}>
+            <DishArt name={item.name} />
             <span>
               {item.quantity} x {item.name}
               {item.by && <small> for {item.by}</small>}
@@ -48,13 +55,19 @@ export function ConfirmCard({ card, budget, ordering, waiting, onYes, onNo, onMo
       )}
       <dl className="delivery">
         <div>
-          <dt>Arrives</dt>
+          <dt>
+            <Icon name="clock" />
+            Arrives
+          </dt>
           <dd>
             in about {card.eta_minutes} minutes, around {clock}
           </dd>
         </div>
         <div>
-          <dt>To</dt>
+          <dt>
+            <Icon name="pin" />
+            To
+          </dt>
           <dd>
             {card.address}{' '}
             {!isMoving && card.step === 1 && (
@@ -64,6 +77,15 @@ export function ConfirmCard({ card, budget, ordering, waiting, onYes, onNo, onMo
             )}
           </dd>
         </div>
+        {checked && (
+          <div>
+            <dt>
+              <Icon name="shield" />
+              Checked
+            </dt>
+            <dd>{checked}</dd>
+          </div>
+        )}
       </dl>
       {isMoving ? (
         <Address onCancel={() => setMoving(false)} onSaved={onMoved} />
