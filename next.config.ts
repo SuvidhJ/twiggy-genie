@@ -25,6 +25,7 @@ function commit() {
 const config: NextConfig = {
   env: { COMMIT: commit() },
   output: 'standalone',
+  outputFileTracingIncludes: { '/mcp': ['./src/mcp/card/*'] }, // read while running, so the build cannot see them
   poweredByHeader: false,
   headers: async () => [
     {

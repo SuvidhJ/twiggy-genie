@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Twiggy</title>
+    <style>
+      /* card.css */
+    </style>
+  </head>
+  <body>
+    <!-- Drawings. --food and --bits are set for each dish: see plate() in elements.js. -->
+    <svg class="unseen" aria-hidden="true">
+      <symbol id="dish">
+        <circle cx="32" cy="33" r="30" fill="#c9b99a" />
+        <circle cx="32" cy="31.5" r="30" fill="#fbf4e6" />
+        <circle cx="32" cy="32" r="25" fill="#dcc9a3" />
+      </symbol>
+      <symbol id="bits">
+        <path
+          d="M20 25h5v4h-5zM34 22h5v4h-5zM28 35h5v4h-5zM39 33h5v4h-5zM23 36h4v4h-4z"
+          fill="var(--bits)"
+          stroke="var(--bits)"
+          stroke-linejoin="round"
+        />
+      </symbol>
+      <symbol id="dosa">
+        <use href="#dish" />
+        <path d="M12 40 45 16c4 1 6 5 5 9L19 46c-4 0-7-2-7-6Z" fill="var(--bits)" />
+        <path d="M12 38 44 15c3 1 5 4 4 7L18 43c-3 0-6-2-6-5Z" fill="var(--food)" />
+        <circle cx="45" cy="42" r="7" fill="#fff" />
+        <circle cx="45" cy="42" r="5.2" fill="#d2481f" />
+      </symbol>
+      <symbol id="rice">
+        <use href="#dish" />
+        <path d="M14 38c0-13 8-21 18-21s18 8 18 21c0 6-8 9-18 9s-18-3-18-9Z" fill="#0002" />
+        <path d="M15 36c0-12 8-19 17-19s17 7 17 19c0 6-8 8-17 8s-17-2-17-8Z" fill="var(--food)" />
+        <use href="#bits" />
+      </symbol>
+      <symbol id="noodles">
+        <use href="#dish" />
+        <circle cx="32" cy="32" r="18" fill="var(--food)" />
+        <path
+          d="M18 28c8-8 20-8 28 0M17 34c10-8 20-8 30 0M20 41c8-7 16-7 24 0"
+          fill="none"
+          stroke="#b9772a"
+          stroke-width="1.8"
+        />
+        <use href="#bits" />
+      </symbol>
+      <symbol id="bun">
+        <use href="#dish" />
+        <path d="M14 37h36v4c0 4-3 6-7 6H21c-4 0-7-2-7-6Z" fill="var(--food)" />
+        <path d="M13 34c6-4 12 4 19 0s12 4 19 0v5H13Z" fill="var(--bits)" />
+        <path d="M14 33c0-11 8-17 18-17s18 6 18 17Z" fill="var(--food)" />
+        <path d="M22 24c3-3 7-4 10-4" stroke="#fff9" stroke-width="2.4" stroke-linecap="round" fill="none" />
+      </symbol>
+      <symbol id="balls">
+        <use href="#dish" />
+        <path d="M15 26a9 9 0 1 1 18 0 9 9 0 1 1-18 0M31 28a9 9 0 1 1 18 0 9 9 0 1 1-18 0" fill="var(--food)" />
+        <path d="M22 41a9 9 0 1 1 18 0 9 9 0 1 1-18 0" fill="var(--food)" stroke="#0002" />
+        <path
+          d="M19 23a3 3 0 1 1 6 0 3 3 0 1 1-6 0M35 25a3 3 0 1 1 6 0 3 3 0 1 1-6 0M26 38a3 3 0 1 1 6 0 3 3 0 1 1-6 0"
+          fill="var(--bits)"
+        />
+      </symbol>
+      <symbol id="bread">
+        <use href="#dish" />
+        <circle cx="28" cy="34" r="15" fill="var(--bits)" />
+        <circle cx="27" cy="32" r="15" fill="var(--food)" />
+        <path d="M20 28l4 3M30 25l3 4M24 38l5 1" stroke="var(--bits)" stroke-width="2.4" stroke-linecap="round" />
+        <circle cx="44" cy="41" r="8" fill="#fff" />
+        <circle cx="44" cy="41" r="6" fill="#b5441d" />
+      </symbol>
+      <symbol id="grill">
+        <use href="#dish" />
+        <rect x="16" y="20" width="32" height="13" rx="6" fill="var(--food)" />
+        <rect x="16" y="35" width="32" height="13" rx="6" fill="var(--food)" />
+        <path
+          d="M23 21l-3 11M32 21l-3 11M41 21l-3 11M23 36l-3 11M32 36l-3 11M41 36l-3 11"
+          stroke="var(--bits)"
+          stroke-width="2"
+        />
+      </symbol>
+      <symbol id="curry">
+        <use href="#dish" />
+        <circle cx="32" cy="32" r="19" fill="#fff" />
+        <circle cx="32" cy="33" r="16" fill="var(--food)" />
+        <use href="#bits" />
+      </symbol>
+      <!-- The marks on Indian food packs: a dot for vegetarian, a triangle for the rest. -->
+      <symbol id="veg">
+        <rect x="5" y="5" width="54" height="54" rx="8" fill="none" stroke="currentColor" stroke-width="7" />
+        <circle cx="32" cy="32" r="14" fill="currentColor" />
+      </symbol>
+      <symbol id="other">
+        <rect x="5" y="5" width="54" height="54" rx="8" fill="none" stroke="currentColor" stroke-width="7" />
+        <path d="M32 17 46 45H18Z" fill="currentColor" />
+      </symbol>
+      <symbol id="shield">
+        <path d="M32 4 55 13v17c0 14-9 25-23 30C18 55 9 44 9 30V13Z" fill="var(--leaf)" />
+        <path d="M21 32l8 8 15-17" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" />
+      </symbol>
+      <symbol id="rider">
+        <path d="M3 17h19v17H3Z" fill="#ffc52e" stroke="#2b1230" stroke-width="2" stroke-linejoin="round" />
+        <path d="M27 21c5-3 10 0 9 6l-2 8 8 3-1 8H29l-4-9Z" fill="#b3231b" />
+        <circle cx="34" cy="13" r="7" fill="#ffc52e" stroke="#2b1230" stroke-width="2" />
+        <path
+          d="M8 46c0-7 5-10 13-10h9l5 9h8l5-23h-7"
+          fill="none"
+          stroke="var(--button)"
+          stroke-width="5"
+          stroke-linejoin="round"
+        />
+        <g fill="var(--page)" stroke="var(--ink)" stroke-width="4">
+          <circle cx="15" cy="50" r="7" />
+          <circle cx="50" cy="50" r="7" />
+        </g>
+      </symbol>
+    </svg>
+    <main>
+      <fieldset id="card"><p class="quiet">One moment…</p></fieldset>
+      <p id="news" class="unseen" role="status"></p>
+    </main>
+    <script type="module">
+      /* card.js */
+    </script>
+  </body>
+</html>

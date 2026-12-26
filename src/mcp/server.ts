@@ -1,5 +1,6 @@
 // The MCP server: publishes the tools and runs them for the signed-in user.
 import { McpServer, createMcpHandler } from '@modelcontextprotocol/server';
+import { cardFor, registerCard } from './card.ts';
 import { inputSchema } from './fields.ts';
 import { type ToolName, outputSchema } from './outputs.ts';
 import { runTool } from './run-tool.ts';
@@ -10,16 +11,24 @@ const INSTRUCTIONS =
   'show the preview, wait for a clear yes, then place_order. Safety rules are checked by the server and cannot be switched off. ' +
   'If a tool refuses, tell the user why and offer what it suggests.';
 
+/** The lists and the card are the same for everyone and change only with a new version. */
+const FOR_AN_HOUR = { ttlMs: 3_600_000, cacheScope: 'public' } as const;
+const NEVER_CHANGES = { listChanged: false };
+
 export const mcpHandler = createMcpHandler(() => {
   const server = new McpServer(
     { name: 'twiggy', version: '1.0.0' },
     {
-      capabilities: { tools: { listChanged: false } },
+      capabilities: { tools: NEVER_CHANGES, resources: NEVER_CHANGES },
       instructions: INSTRUCTIONS,
-      // The list is the same for everyone and changes only with a new version.
-      cacheHints: { 'tools/list': { ttlMs: 3_600_000, cacheScope: 'public' } },
+      cacheHints: {
+        'tools/list': FOR_AN_HOUR,
+        'resources/list': FOR_AN_HOUR,
+        'resources/read': FOR_AN_HOUR,
+      },
     },
   );
+  registerCard(server);
   for (const [name, tool] of Object.entries(TOOLS) as [ToolName, (typeof TOOLS)[ToolName]][]) {
     server.registerTool(
       name,
@@ -28,6 +37,7 @@ export const mcpHandler = createMcpHandler(() => {
         description: tool.description,
         inputSchema: inputSchema(tool.input),
         outputSchema: outputSchema(name),
+        _meta: cardFor(name),
         annotations: {
           readOnlyHint: tool.kind === 'reads',
           destructiveHint: tool.kind === 'destructive',
