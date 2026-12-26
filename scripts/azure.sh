@@ -3,6 +3,7 @@
 #   NAME=twiggy-genie-abc AI_URL=https://... AI_KEY=... bash scripts/azure.sh
 # Later versions are deployed by .github/workflows/ci.yml, or by hand:
 #   az webapp deploy -g twiggy -n $NAME --src-path app.zip --type zip
+# When db/migrations has a new file, bring the database up to date first: OWNER_DATABASE_URL=... npm run migrate
 set -euo pipefail
 : "${NAME:?Choose a name that is unique in all of Azure}"
 : "${AI_URL:?The address of the model API, ending in /v1}" "${AI_KEY:?Its key}"

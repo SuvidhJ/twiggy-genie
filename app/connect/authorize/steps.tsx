@@ -40,21 +40,24 @@ type Props = {
 export function Allow({ name, email, cancelled, leaves }: Props) {
   const router = useRouter();
   const [problem, setProblem] = useState('');
-  const [answered, setAnswered] = useState<'yes' | 'no' | null>(null);
+  const [step, setStep] = useState<'asking' | 'sending' | 'allowed' | 'cancelled'>('asking');
   const isGuest = email.endsWith('@guest.invalid');
 
   async function allow() {
     setProblem('');
-    setAnswered('yes');
+    setStep('sending');
     // The server reads the request again from what the assistant sent. Nothing that this page shows is trusted.
     const answer = await api('POST', '/connect/allow', Object.fromEntries(new URLSearchParams(location.search)));
-    if (answer.ok) return location.assign(answer.data.url);
-    setAnswered(null);
+    if (answer.ok) {
+      setStep('allowed');
+      return location.assign(answer.data.url);
+    }
+    setStep('asking');
     setProblem(messageOf(answer));
     if (answer.status === 401) router.refresh(); // logged out in another tab
   }
   function cancel() {
-    setAnswered('no');
+    setStep('cancelled');
     location.assign(cancelled);
   }
   async function change() {
@@ -65,10 +68,10 @@ export function Allow({ name, email, cancelled, leaves }: Props) {
     else setProblem(messageOf(answer));
   }
 
-  if (answered && !leaves)
+  if (!leaves && (step === 'allowed' || step === 'cancelled'))
     return (
       <p className="notice" role="status">
-        {answered === 'yes'
+        {step === 'allowed'
           ? `Go back to ${name}. You can close this page.`
           : 'Nothing was connected. You can close this page.'}
       </p>
@@ -81,10 +84,10 @@ export function Allow({ name, email, cancelled, leaves }: Props) {
         </p>
       )}
       <div className="row">
-        <button type="button" className="primary" onClick={allow} disabled={answered !== null}>
-          {answered === 'yes' ? 'One moment…' : 'Allow'}
+        <button type="button" className="primary" onClick={allow} disabled={step !== 'asking'}>
+          {step === 'asking' ? 'Allow' : 'One moment…'}
         </button>
-        <button type="button" onClick={cancel} disabled={answered !== null}>
+        <button type="button" onClick={cancel} disabled={step !== 'asking'}>
           Cancel
         </button>
       </div>

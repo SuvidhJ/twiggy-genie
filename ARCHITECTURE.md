@@ -23,9 +23,10 @@ OpenAPI description is made from that table.
 
 | Folder | Holds |
 |---|---|
-| `db/` | The schema with its constraints, the dataset, one build script |
+| `db/` | The first schema with its constraints, the dataset, one build script, and numbered migrations |
 | `src/commerce/` | Search, cart, orders, group orders. **The only code that changes a cart or an order** |
 | `src/mcp/` | The 13 tools, their schemas, tokens and the HTTP door |
+| `src/connect/` | Connecting an assistant by pressing Allow (OAuth): who asks, what was allowed, its tokens |
 | `src/api/` | The REST API: addresses, status codes, OpenAPI |
 | `src/genie/` | One reply from start to end, and what our code decides without the model |
 | `src/auth/` | Accounts (Better Auth), profiles, test users |
@@ -105,8 +106,36 @@ The prompt shapes how Genie talks. None of the safety rules depend on it.
 | Polling the database every 2 seconds for live updates, plus a nudge | Push between servers | Also sees changes made through Claude | One small query for each open tab |
 | Tests on a real Postgres | A fake one | Locks, constraints and rights are part of the design | `npm test` takes up to a minute |
 
+## Connecting an assistant with one address
+
+`/mcp` takes a pasted token and says nothing about a sign-in. `/connect/mcp` has the same tools behind OAuth 2.1, as the
+[MCP standard](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) describes it. They are two addresses because
+Cursor ignores a pasted token as soon as a server offers a sign-in. The issuer is `/connect`, so its documents have addresses of their
+own, and the ones a client would try for `/mcp` stay 404.
+
+1. The 401 names a document, that names `/connect` as the place to sign in, and that says how.
+2. The assistant says who it is: with the address of a document about itself, or by registering. We store no registration: its id holds
+   it.
+3. The person sees who asks and where the answer goes, signs in if needed, and presses Allow. The assistant gets a code, once.
+4. It exchanges the code for a token that lasts an hour and a refresh token, which is replaced each time it is used.
+
+| Danger | What stops it |
+|---|---|
+| A stranger sends you our real page, and their own server gets the code | Answers go only to a program on your computer or to an address of Claude, ChatGPT, Cursor or VS Code. Others use `/mcp` |
+| A stolen code or refresh token | A code needs its verifier (PKCE). Anything used twice ends the whole connection. One exception: a refresh token repeated within a minute gets the same answer, because answers get lost |
+| Our server is told to read a document inside our own network | Https and names only. The address found for the name must be public and is the one used. No redirects, 20 KB, 5 seconds |
+| A token from one address used at the other | Refused, both ways, and by the REST API |
+| Another site presses Allow | The page cannot be framed, and a change must come from our own origin |
+
+**Why our own code and not `@better-auth/oauth-provider`.** It is maintained and does more: secrets, scopes, OpenID. We need one kind of
+client and one kind of access. For that it brings about 10,000 lines and seven more tables, and the rule about where answers may go
+would still be ours. Ours is six small files and one table. `tests/connect.test.ts` runs it with the official MCP client and tries
+every line of the table above; only the frame was tried by hand. What it costs: we must follow changes of the standard ourselves.
+
 ## Data
 
+- `db/schema.sql` is the database as it was first built and does not change any more; a test holds it to that. Every change is a file in
+  `db/migrations`, which runs once, completely or not at all. A new database runs the same files, and a test compares the two.
 - `restaurants.raw_description` is kept as delivered, eight of them with planted instructions. The app's database login can read
   every other column of that table, and cannot change a price.
 - `carts` has one row for each user. Two foreign keys together make a cart with dishes from two restaurants impossible.
@@ -120,7 +149,7 @@ The prompt shapes how Genie talks. None of the safety rules depend on it.
 - Every answer has an `x-request-id`. The log has one JSON line for each request and each tool call: which one, how it ended, how
   long it took. Never what a user wrote, and never a token.
 - `/api/health` says which commit is running. A query stops after 15 seconds, so one slow query cannot hold a connection.
-- Expired sessions, tokens and rate counters are deleted every six hours.
+- Expired sessions, connections, tokens and rate counters are deleted every six hours.
 - When the live connection breaks, the page says so and connects again by itself, also after an error answer during a deployment.
 
 ## Group orders
@@ -132,6 +161,4 @@ order, in case somebody joined later. The model is told "Guest 2", never the nam
 ## What we would do next
 
 - Move Stop and the nudge into Postgres notifications, so that more than one server can run.
-- Offer sign-in to outside assistants through OAuth instead of a pasted token.
-- Numbered database migrations: today the schema is applied once, to an empty database.
 - Ask restaurants for labels beyond the seven allergens.
