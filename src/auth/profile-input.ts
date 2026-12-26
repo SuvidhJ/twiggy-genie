@@ -65,14 +65,17 @@ export function readProfile(sent: unknown): Profile | { problem: string } {
   const area = typeof body.area === 'string' && body.area ? body.area : null;
   if (area && !Object.hasOwn(areasOf(city), area))
     return { problem: `area must be one of ${Object.keys(areasOf(city)).join(', ')}.` };
-  const address = typeof body.address === 'string' ? body.address.replace(/[\0\s]+/g, ' ').trim() : '';
-  if (address.length > 200) return { problem: 'address must be at most 200 characters.' };
+  const address = readAddress(body.address);
+  if (address.length > LONGEST_ADDRESS) return { problem: `address must be at most ${LONGEST_ADDRESS} characters.` };
 
   const [lat, lng] = area
     ? (areasOf(city)[area] as [number, number])
     : [CITY_CENTRES[city]!.lat, CITY_CENTRES[city]!.lng];
   return { diet, ...listed, budget, city, area, address: address || 'Default address', lat, lng };
 }
+
+export const LONGEST_ADDRESS = 200;
+export const readAddress = (sent: unknown) => (typeof sent === 'string' ? sent.replace(/[\0\s]+/g, ' ').trim() : '');
 
 /** Sorts them into the allergens our dishes are labelled for and the ones we can only warn about. */
 function readAllergens(sent: unknown) {

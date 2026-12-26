@@ -3,12 +3,22 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { type Answer, api, messageOf, rupees, shop } from '../ui/api.ts';
 import { Friends } from './friends.tsx';
+import { Orders } from './orders.tsx';
 import { VegMark } from './veg-mark.tsx';
 import type { Live, LiveItem } from './use-live.ts';
 
-type Props = { live: Live | null; onReview: () => void; onClose: () => void };
+type Props = {
+  live: Live | null;
+  busy: boolean;
+  /** Runs a change to the cart. An order card that is open follows it. */
+  onChange: (change: () => Promise<Answer>) => Promise<Answer>;
+  onReview: () => void;
+  onBrowse: () => void;
+  onAgain: (text: string) => void;
+  onClose: () => void;
+};
 
-export function Cart({ live, onReview, onClose }: Props) {
+export function Cart({ live, busy, onChange, onReview, onBrowse, onAgain, onClose }: Props) {
   const [problem, setProblem] = useState('');
   const [saving, setSaving] = useState('');
   const items = live?.items ?? [];
@@ -18,7 +28,7 @@ export function Cart({ live, onReview, onClose }: Props) {
 
   async function change(item: LiveItem, send: () => Promise<Answer>) {
     setSaving(item.line_id);
-    const answer = await send();
+    const answer = await onChange(send);
     setProblem(answer.ok && !answer.data.code ? '' : messageOf(answer));
     setSaving('');
   }
@@ -44,7 +54,14 @@ export function Cart({ live, onReview, onClose }: Props) {
       ) : (
         <p>Loading…</p>
       )}
-      {live && !items.length && <p className="empty">Nothing here yet. Ask Genie, or open the menu.</p>}
+      {live && !items.length && (
+        <div className="empty">
+          <p>Nothing here yet. Ask Genie, or look around.</p>
+          <button type="button" onClick={onBrowse}>
+            Browse dishes
+          </button>
+        </div>
+      )}
       {live?.restaurant && <h3>{live.restaurant.name}</h3>}
       <ul className="list">
         {items.map(item => (
@@ -117,6 +134,7 @@ export function Cart({ live, onReview, onClose }: Props) {
         </div>
       )}
       {live && <Friends live={live} />}
+      {live && <Orders orders={live.orders} busy={busy} onAgain={onAgain} />}
     </aside>
   );
 }

@@ -38,12 +38,15 @@ export function say({ writer }: Turn, text: string) {
   writer.write({ type: 'text-delta', id, delta: text });
   writer.write({ type: 'text-end', id });
 }
-/** A search that our code made and speaks of: shown as a step, and "the first one" can then mean its dishes. */
-export function showSearch({ writer }: Turn, query: string, output: object) {
-  const call = { toolCallId: generateId(), toolName: 'search_restaurants', dynamic: true };
-  writer.write({ type: 'tool-input-available', ...call, input: { query } });
-  writer.write({ type: 'tool-output-available', toolCallId: call.toolCallId, dynamic: true, output });
+/** A call that our code made: shown as a step like the model's own, and the model sees it in its next reply. */
+export function showCall({ writer }: Turn, toolName: string, input: object, output: object) {
+  const toolCallId = generateId();
+  writer.write({ type: 'tool-input-available', toolCallId, toolName, dynamic: true, input });
+  writer.write({ type: 'tool-output-available', toolCallId, dynamic: true, output });
 }
+/** "The first one" can then mean its dishes. */
+export const showSearch = (turn: Turn, query: string, output: object) =>
+  showCall(turn, 'search_restaurants', { query }, output);
 /** Buttons go to the page only. After a reload they come from the database. */
 export const show = ({ writer }: Turn, type: 'data-confirm' | 'data-ask', data: any) =>
   writer.write({ type, data, transient: true });

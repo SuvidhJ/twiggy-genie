@@ -5,13 +5,14 @@ import { type VoiceLanguage, speak, useMicrophone } from './voice.ts';
 type Props = {
   busy: boolean;
   isReplying: boolean;
+  placeholder: string;
   onSend: (text: string) => void;
   onStop: () => void;
   /** Genie's newest finished reply, for reading aloud. */
   spoken: string;
 };
 
-export function Composer({ busy, isReplying, onSend, onStop, spoken }: Props) {
+export function Composer({ busy, isReplying, placeholder, onSend, onStop, spoken }: Props) {
   const [text, setText] = useState('');
   const [language, setLanguage] = useState<VoiceLanguage>('en-IN');
   const [aloud, setAloud] = useState(false);
@@ -40,13 +41,33 @@ export function Composer({ busy, isReplying, onSend, onStop, spoken }: Props) {
         rows={1}
         maxLength={1000}
         value={text}
-        placeholder="What do you feel like eating?"
+        placeholder={placeholder}
         enterKeyHint="send"
         onChange={event => setText(event.target.value)}
         onKeyDown={event => {
           if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) send(event);
         }}
       />
+      {microphone.isAvailable && (
+        <button
+          type="button"
+          className="mic"
+          aria-pressed={microphone.isOn}
+          aria-label={microphone.isOn ? 'Stop listening' : 'Speak'}
+          onClick={() => microphone.toggle(language, text)}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
+            <path
+              d="M6 11a6 6 0 0 0 12 0M12 17v4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          </svg>
+        </button>
+      )}
       {isReplying ? (
         <button type="button" className="primary" onClick={onStop}>
           Stop
@@ -57,11 +78,6 @@ export function Composer({ busy, isReplying, onSend, onStop, spoken }: Props) {
         </button>
       )}
       <div className="voice">
-        {microphone.isAvailable && (
-          <button type="button" aria-pressed={microphone.isOn} onClick={() => microphone.toggle(language, text)}>
-            {microphone.isOn ? 'Stop listening' : 'Speak'}
-          </button>
-        )}
         <button
           type="button"
           aria-pressed={aloud}

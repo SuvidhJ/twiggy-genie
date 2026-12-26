@@ -1,8 +1,9 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { api, rupees } from '../ui/api.ts';
+import { api } from '../ui/api.ts';
+import { type CardDish, DishCard } from './dish-card.tsx';
 
-type Ideas = { why: string; dishes: { id: string; name: string; price: number; restaurant: string }[] };
+type Ideas = { why: string; dishes: CardDish[] };
 
 /** Three dishes for the weather and the time of day. Shows nothing until they are here, and nothing when they fail. */
 export function Ideas({ onPick }: { onPick: (text: string) => void }) {
@@ -16,12 +17,9 @@ export function Ideas({ onPick }: { onPick: (text: string) => void }) {
   return (
     <div className="ideas">
       <h3>{ideas.why}</h3>
-      <div className="starters">
+      <div className="dishes">
         {ideas.dishes.map(dish => (
-          <button key={dish.id} type="button" onClick={() => onPick(`Add ${dish.name} (${dish.id})`)}>
-            {dish.name}, {rupees(dish.price)}
-            <small>{dish.restaurant}</small>
-          </button>
+          <DishCard key={dish.id} dish={dish} onPick={onPick} />
         ))}
       </div>
     </div>

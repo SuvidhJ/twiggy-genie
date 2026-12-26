@@ -82,7 +82,7 @@ $m.result.content[0].text
 | Asked for | Where to see it |
 |---|---|
 | M1 Accounts, profile, one owner for each cart and order | Sign up. Another user's order id answers `NOT_FOUND` |
-| M2 Shop with filters, arrival time and order stages | **Menu** in the chat page, or `search_restaurants` |
+| M2 Shop with filters, arrival time and order stages | **Menu** in the chat page: cuisine, price, time, rating and spice, and what each menu hides from you and why. Or `search_restaurants` |
 | M3 MCP server | `/mcp`, 13 typed tools |
 | M4 Genie: changes, questions, confirmation | "Something nice", "make it two", "swap the paneer for something less spicy" |
 | M5 Guardrails in code | `src/commerce` and the constraints in `db/schema.sql` |
@@ -93,6 +93,7 @@ $m.result.content[0].text
 | Bonus: voice | **Speak** and **Read aloud** under the message box, in Chrome or Edge. Speech never sends itself |
 | Bonus: Hinglish, and Hindi | "Kuch teekha, 300 ke andar", "मसाला डोसा चाहिए" |
 | Bonus: group orders | **Order with friends** in the cart. Friends need no account |
+| Taps that need no model | Tap a dish, or **Order again** under your orders: the answer comes from our code, at once and at no cost, under the same rules |
 | Bonus: weather and time of day | The dishes under the first message, with the reason |
 
 ## Evals

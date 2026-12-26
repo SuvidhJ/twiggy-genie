@@ -106,6 +106,21 @@ export const cannotPromise = (left: string[], hindi: boolean) =>
 export const nothingOrdered = (hindi: boolean) =>
   hindi ? 'कुछ भी ऑर्डर नहीं हुआ। आपका कार्ट वैसा ही है।' : 'Nothing was ordered. Your cart is as it was.';
 
+// ---------- Answers to a tap. The page's buttons are in English.
+
+const WHY_REFUSED: Record<string, (refusal: Record<string, any>) => string> = {
+  ALLERGEN_BLOCKED: ({ hit }) => `contains ${foods(hit, false)}, which you avoid, so I did not add it`,
+  DIET_BLOCKED: () => 'does not fit your diet, so I did not add it',
+  RESTAURANT_CLOSED: () => 'cannot be ordered now: the restaurant is closed',
+  GROUP_OPEN: () =>
+    'was not added: friends have dishes from another restaurant in your cart. End the group order first',
+};
+export const tapRefused = (dish: string, refusal: Record<string, any>) =>
+  `${dish} ${WHY_REFUSED[refusal.code]?.(refusal) ?? 'could not be added'}.`;
+export const otherRestaurant = (current: string) =>
+  `Your cart has dishes from ${current}, and one order comes from one restaurant. Shall I empty it first?`;
+export const noSuchOrder = 'I could not find that order.';
+
 const LIMIT = {
   en: "Genie has reached today's limit. You can still browse the menu, edit your cart and order from the cart panel.",
   hi: 'Genie की आज की सीमा पूरी हो गई है। आप मेन्यू देख सकते हैं, कार्ट बदल सकते हैं और कार्ट से ऑर्डर कर सकते हैं।',

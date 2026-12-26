@@ -1,7 +1,8 @@
 // One reply from Genie, start to finish. The order of the steps is the design:
 //   1. the answer to an open allergy question   2. allergies in the new message
-//   3. a yes or no to a waiting preview         4. only then the model
-// Steps 1 to 3 are plain code, so they work the same whatever the model does, and even when it is down.
+//   3. a yes or no to a waiting preview         4. a tap on a dish or an old order
+//   5. only then the model
+// Steps 1 to 4 are plain code, so they work the same whatever the model does, and even when it is down.
 import {
   convertToModelMessages,
   createUIMessageStream,
@@ -27,6 +28,7 @@ import { NOT_A_YES, answerToOrder, handleWaitingPreview, hindiPortions, setPorti
 import { PROMPT } from './prompt.ts';
 import { guardReply } from './reply-guard.ts';
 import { dishesLastShown, genieJustAsked, userText } from './shown-dishes.ts';
+import { handleTap } from './tapped.ts';
 import { ToolGuard } from './tool-guard.ts';
 import { KnownPrices, onlyTrue } from './truth-filter.ts';
 import { type Request, type Turn, countSpending, readCart, say, show, showStatus, wantsHindi } from './turn.ts';
@@ -94,6 +96,7 @@ export function streamReply(request: Request) {
       if (allergyNote === null) return;
       const preview = await handleWaitingPreview(turn, allergyNote !== '');
       if (preview === 'answered') return;
+      if (await handleTap(turn)) return;
       if (!(await mayUseModel(userId, request.address))) {
         say(turn, limitReached(turn.hindi));
         return showStatus(turn);
@@ -114,7 +117,7 @@ export function streamReply(request: Request) {
   });
 }
 
-// ---------- Step 4: the model
+// ---------- Step 5: the model
 
 async function askModel(
   turn: Turn,

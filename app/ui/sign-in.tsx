@@ -24,6 +24,7 @@ export function SignIn() {
   const [mode, setMode] = useState<Mode>('try');
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
+  const [craving, setCraving] = useState('');
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -62,8 +63,21 @@ export function SignIn() {
           saved={null}
           button="Start chatting"
           before={becomeGuest}
-          onSaved={() => router.push('/genie')}
-        />
+          onSaved={() => {
+            if (craving.trim()) sessionStorage.setItem('craving', craving.trim());
+            router.push('/genie');
+          }}
+        >
+          <label>
+            What do you feel like eating?
+            <input
+              value={craving}
+              onChange={event => setCraving(event.target.value)}
+              maxLength={300}
+              placeholder="Something spicy under ₹300 (or leave it empty)"
+            />
+          </label>
+        </ProfileForm>
       ) : (
         <form onSubmit={submit} className="stack">
           {mode === 'up' && (

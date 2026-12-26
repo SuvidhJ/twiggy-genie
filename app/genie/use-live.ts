@@ -11,12 +11,14 @@ export type LiveItem = {
   by: string | null;
   shared: boolean;
 };
-type LiveOrder = {
+export type LiveOrder = {
   id: string;
   total: number;
   status: string;
   restaurant: string;
-  eta_minutes: number;
+  items: { name: string; quantity: number }[];
+  /** Null once it is delivered or cancelled. */
+  minutes_left: number | null;
   placed_at: string;
 };
 export type Live = {

@@ -53,6 +53,7 @@ Code decides the cases where a mistake would hurt. The model decides the rest.
 | Situation | Who decides |
 |---|---|
 | "yes", "haan kar do", "no", "ruko" while a preview waits | Code (`yes-or-no.ts`). A mixed message, such as "yes but make it two", is not a yes |
+| A tap on a dish or on **Order again** | Code (`tapped.ts`). The message names the dish by its id, so there is nothing to understand. It costs nothing and does not count towards the daily limit |
 | Any other answer to a preview: "looks right, send it over", "just one, no wait, two" | The small model sorts it into agreeing, changing portions, asking or something else (`answer-reader.ts`). Agreeing is not enough to order: Genie asks for a plain yes |
 | "I'm allergic to peanuts" | Code (`allergy-reader.ts`) saves it before the model starts and tells the user so. A dish that breaks it leaves the cart, the rest stays (`allergy-steps.ts`) |
 | "peanuts and I are enemies" | Code holds back any dish with peanut and asks "Are you allergic to it?" |

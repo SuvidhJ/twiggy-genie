@@ -1,15 +1,8 @@
 'use client';
 import { useState } from 'react';
 import { api, messageOf, rupees, shop } from '../ui/api.ts';
+import { STAGES, namesIn, stageName } from './orders.tsx';
 import type { Live } from './use-live.ts';
-
-const STAGES = [
-  ['PLACED', 'Placed'],
-  ['ACCEPTED', 'Accepted'],
-  ['PREPARING', 'Cooking'],
-  ['OUT_FOR_DELIVERY', 'On the way'],
-  ['DELIVERED', 'Delivered'],
-] as const;
 
 /** Follows one order inside the chat. The server pushes each change. */
 export function OrderTracker({ orderId, live }: { orderId: string; live: Live | null }) {
@@ -36,7 +29,14 @@ export function OrderTracker({ orderId, live }: { orderId: string; live: Live | 
   return (
     <section className="tracker" aria-label={`Order ${orderId}`}>
       <p>
-        <strong>{cancelled ? 'Cancelled' : STAGES[stage]?.[1]}</strong> {order.restaurant}, {rupees(order.total)}
+        <strong>{stageName(order.status)}</strong>
+        {order.minutes_left !== null && `arrives in about ${order.minutes_left} min`}
+      </p>
+      <p>
+        {order.restaurant}
+        <small>
+          {namesIn(order)}, {rupees(order.total)}
+        </small>
       </p>
       {!cancelled && (
         <ol>

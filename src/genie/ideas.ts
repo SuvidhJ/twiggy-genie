@@ -105,12 +105,13 @@ export function moodFor(hour: number, weather: Weather | null, city: string): Mo
 const IDEAS = `
   with fitting as (
     select distinct on (split_part(d.name, ' (', 1)) d.id, d.name, d.price, r.name as restaurant, d.rating,
+      d.veg_type, d.spice_level,
       array_position($5::text[], r.cuisine) as place, d.spice_level between $6 and $7 as right_spice
     from dishes d join restaurants r on r.id = d.restaurant_id
     where r.city = $1 and r.is_open and dish_problem(d, $2, $3) is null and d.price <= coalesce($4, d.price)
     order by split_part(d.name, ' (', 1), right_spice desc, place nulls last, d.rating desc, d.id
   )
-  select id, name, price, restaurant from fitting order by right_spice desc, place nulls last, rating desc, id limit 3`;
+  select id, name, price, restaurant, veg_type, spice_level from fitting order by right_spice desc, place nulls last, rating desc, id limit 3`;
 
 const hourInIndia = (at: Date) =>
   Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', hour12: false }).format(at)) %

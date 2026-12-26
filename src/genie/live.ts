@@ -39,7 +39,11 @@ const STATE = `
     s.budget, s.diet, array(select distinct unnest(s.avoid || s.unverified_allergens) order by 1) as avoid,
     coalesce((select json_agg(json_build_object('id', o.id, 'total', o.total, 'status', order_status(o, now()),
         'restaurant', (select name from restaurants where id = o.snapshot->>'restaurant_id'),
-        'eta_minutes', o.eta_minutes, 'placed_at', o.placed_at) order by o.placed_at desc)
+        'items', (select json_agg(json_build_object('name', i->>'name', 'quantity', (i->>'quantity')::int))
+          from jsonb_array_elements(o.snapshot->'items') i),
+        'minutes_left', case when order_status(o, now()) not in ('DELIVERED', 'CANCELLED') then
+          greatest(1, ceil(o.eta_minutes - extract(epoch from now() - o.placed_at) / 60 * o.speed))::int end,
+        'placed_at', o.placed_at) order by o.placed_at desc)
       from (select * from orders where user_id = $1 order by placed_at desc limit 5) o), '[]') as orders
   from (select $1::text as id) me left join shoppers s on s.user_id = me.id`;
 

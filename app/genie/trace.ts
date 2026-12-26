@@ -4,11 +4,11 @@ type Data = Record<string, any> | undefined;
 
 const LINES: Record<string, (input: Data, output: Data) => string> = {
   search_restaurants: (input, output) =>
-    `Searched ${input?.query || input?.cuisine || 'the menus'}${limitsIn(input)}${output && !output.code ? `: ${output.total_matches} found` : ''}`,
+    `Searched ${input?.query || input?.cuisine || 'the menus'}${limitsIn(input)}${foundIn(output)}`,
   get_menu: (_, output) => `Read the menu${output?.restaurant ? ` of ${output.restaurant.name}` : ''}`,
   suggest_swaps: (_, output) => `Looked for a swap${output?.instead_of ? ` for ${output.instead_of.name}` : ''}`,
   add_to_cart: (input, output) =>
-    `${output?.items ? 'Added' : 'Add'} ${input?.quantity ?? 1} x ${nameIn(input, output)}`,
+    output?.items ? `Added ${input?.quantity ?? 1} x ${nameIn(input, output)}` : 'Add a dish',
   update_cart: (input, output) =>
     input?.quantity === 0
       ? `${output?.items ? 'Removed' : 'Remove'} a dish`
@@ -26,9 +26,12 @@ export const describeStep = (tool: string, input?: unknown, output?: unknown) =>
   LINES[tool]?.(input as Data, output as Data) ?? tool;
 
 const nameIn = (input: Data, output: Data) =>
-  output?.items?.find((item: any) => item.dish_id === String(input?.dish_id).toUpperCase())?.name ??
-  input?.dish_id ??
-  'a dish';
+  output?.items?.find((item: any) => item.dish_id === String(input?.dish_id).toUpperCase())?.name ?? 'a dish';
+
+const foundIn = (output: Data) =>
+  output && !output.code
+    ? `: ${output.total_matches} found${output.hidden?.allergen ? `, ${output.hidden.allergen} hidden for your allergies` : ''}`
+    : '';
 
 const limitsIn = (input: Data) =>
   [

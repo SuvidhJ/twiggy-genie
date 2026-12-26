@@ -1,18 +1,26 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import { dishesNamedBy } from '../../src/genie/shown-dishes.ts';
-import type { ConfirmCard as Card } from '../../src/genie/types.ts';
-import { rupees } from '../ui/api.ts';
+import type { ConfirmCard as Card, GenieMessage } from '../../src/genie/types.ts';
 import type { SavedProfile } from '../ui/profile-form.tsx';
 import { Composer } from './composer.tsx';
 import { ConfirmCard } from './confirm-card.tsx';
+import { DishCard, withDetails } from './dish-card.tsx';
 import { Ideas } from './ideas.tsx';
 import { Message } from './message.tsx';
 import { startersFor } from './starters.ts';
 import type { Genie } from './use-genie.ts';
 import type { Live } from './use-live.ts';
 
-export function Chat({ genie, live, profile }: { genie: Genie; live: Live | null; profile: SavedProfile }) {
+type Props = {
+  genie: Genie;
+  live: Live | null;
+  profile: SavedProfile;
+  /** The user is changing the cart, and the order card is about to follow. */
+  isChanging: boolean;
+};
+
+export function Chat({ genie, live, profile, isChanging }: Props) {
   const { messages, isReplying, finishing, confirm, ask, notice, error, unanswered, send } = genie;
   const busy = isReplying || finishing;
   const last = messages.at(-1);
@@ -20,7 +28,9 @@ export function Chat({ genie, live, profile }: { genie: Genie; live: Live | null
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' });
   }, [messages, confirm, ask, notice, busy]);
-  const dishes = last?.role === 'assistant' && !confirm && !ask ? dishesNamedBy(last) : [];
+  const isOpen = last?.role === 'assistant' && !busy && !confirm && !ask;
+  const dishes = isOpen ? withDetails(last, dishesNamedBy(last)) : [];
+  const blockedTap = isOpen ? tapForAnotherRestaurant(messages) : undefined;
 
   return (
     <main className="chat">
@@ -41,18 +51,33 @@ export function Chat({ genie, live, profile }: { genie: Genie; live: Live | null
           </section>
         )}
         {messages.map((message, i) => (
-          <Message key={message.id} message={message} live={live} isRunning={isReplying && i === messages.length - 1} />
+          <Message
+            key={message.id}
+            message={message}
+            live={live}
+            isRunning={isReplying && i === messages.length - 1}
+            isSettled={message !== last || (!busy && Boolean(confirm))}
+            onPick={isOpen && message === last ? send : undefined}
+          />
         ))}
         {busy && last?.role === 'user' && <p className="thinking">Genie is thinking</p>}
         {finishing && last?.role !== 'user' && <p className="thinking">Still finishing your last reply</p>}
 
-        {!busy && dishes.length > 0 && (
-          <div className="starters" aria-label="Add one of these">
+        {dishes.length > 0 && (
+          <div className="dishes">
             {dishes.map(dish => (
-              <button key={dish.id} type="button" onClick={() => send(`Add ${dish.name} (${dish.id})`)}>
-                Add {dish.name}, {rupees(dish.price)}
-              </button>
+              <DishCard key={dish.id} dish={dish} onPick={send} />
             ))}
+          </div>
+        )}
+        {blockedTap && (
+          <div className="starters">
+            <button type="button" className="primary" onClick={() => send(`${blockedTap} instead of my cart`)}>
+              Empty the cart and add it
+            </button>
+            <button type="button" onClick={genie.review}>
+              Keep my cart
+            </button>
           </div>
         )}
         {!busy && ask && (
@@ -67,7 +92,7 @@ export function Chat({ genie, live, profile }: { genie: Genie; live: Live | null
         )}
         {!busy &&
           confirm &&
-          (isOutdated(confirm, live) && !genie.ordering ? (
+          (isOutdated(confirm, live) && !genie.ordering && !isChanging ? (
             <div className="notice">
               <p>The cart has changed since you saw the total.</p>
               <button type="button" onClick={genie.review}>
@@ -75,7 +100,15 @@ export function Chat({ genie, live, profile }: { genie: Genie; live: Live | null
               </button>
             </div>
           ) : (
-            <ConfirmCard card={confirm} ordering={genie.ordering} onYes={genie.placeOrder} onNo={genie.keepCart} />
+            <ConfirmCard
+              key={confirm.confirmation_id}
+              card={confirm}
+              ordering={genie.ordering}
+              waiting={isChanging}
+              onYes={genie.placeOrder}
+              onNo={genie.keepCart}
+              onMoved={genie.review}
+            />
           ))}
         {notice && (
           <p className="notice" role="status">
@@ -101,6 +134,7 @@ export function Chat({ genie, live, profile }: { genie: Genie; live: Live | null
       <Composer
         busy={busy}
         isReplying={isReplying}
+        placeholder={confirm ? 'Say yes, or change it' : 'What would you like?'}
         onSend={send}
         onStop={genie.stop}
         spoken={busy ? '' : spokenLine(last)}
@@ -117,6 +151,27 @@ function isOutdated(card: Card, live: Live | null) {
       .toSorted()
       .join();
   return live !== null && live.items.length > 0 && tally(card.items) !== tally(live.items);
+}
+
+/** The dish or order they tapped, when the last reply could not add it to a cart from somewhere else. */
+function tapForAnotherRestaurant(messages: GenieMessage[]) {
+  const refused = messages
+    .at(-1)!
+    .parts.find(
+      part =>
+        part.type === 'dynamic-tool' &&
+        part.state === 'output-available' &&
+        (part.output as { code?: string })?.code === 'DIFFERENT_RESTAURANT',
+    );
+  const id = refused && 'input' in refused && (refused.input as { dish_id?: string })?.dish_id;
+  if (!id) return;
+  const said = messages
+    .filter(({ role }) => role === 'user')
+    .map(({ parts }) => (parts[0] as { text?: string }).text ?? '');
+  const last = said.at(-1)!;
+  if (/^Order again \(ord_[\da-f]+\)$/.test(last)) return last;
+  // An answer about an allergy may have come after the tap.
+  return said.slice(-2).findLast(text => text.startsWith('Add ') && text.endsWith(` (${id})`));
 }
 
 type Last = Genie['messages'][number] | undefined;

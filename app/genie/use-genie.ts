@@ -81,8 +81,8 @@ export function useGenie(saved: SavedChat | null) {
   const review = async () => {
     setNotice('');
     const answer = await api('POST', '/api/order/preview', { id });
-    if (answer.ok && answer.data.confirm) setConfirm(answer.data.confirm);
-    else setNotice(answer.data?.message ?? messageOf(answer));
+    if (answer.ok) setConfirm(answer.data.confirm ?? null);
+    if (!answer.data?.confirm) setNotice(answer.data?.message ?? messageOf(answer));
   };
 
   /** Sends the same id again when no answer comes: the server orders at most once for each id. */

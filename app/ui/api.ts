@@ -5,7 +5,11 @@ export { rupees } from '../../src/genie/lines.ts';
 export type Answer = { ok: boolean; status: number; data: any };
 
 /** Never throws: a lost connection comes back as status 0. */
-export async function api(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: object): Promise<Answer> {
+export async function api(
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+  path: string,
+  body?: object,
+): Promise<Answer> {
   try {
     const response = await fetch(path, {
       method,

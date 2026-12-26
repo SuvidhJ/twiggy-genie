@@ -1,5 +1,5 @@
 'use client';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, type ReactNode, useState } from 'react';
 import AREAS from '../../src/auth/areas.json';
 import { api, messageOf } from './api.ts';
 
@@ -38,9 +38,11 @@ type Props = {
   /** Runs before saving, for example to make the account. Returns a problem to show, or nothing. */
   before?: () => Promise<string | undefined>;
   onSaved: () => void;
+  /** Fields above the others. */
+  children?: ReactNode;
 };
 
-export function ProfileForm({ saved, short = false, button, before, onSaved }: Props) {
+export function ProfileForm({ saved, short = false, button, before, onSaved, children }: Props) {
   const [city, setCity] = useState(saved?.city ?? 'Bengaluru');
   const [problem, setProblem] = useState('');
   const [saving, setSaving] = useState(false);
@@ -67,6 +69,7 @@ export function ProfileForm({ saved, short = false, button, before, onSaved }: P
 
   return (
     <form onSubmit={save} className="stack">
+      {children}
       <fieldset>
         <legend>I eat</legend>
         <div className="chips">
