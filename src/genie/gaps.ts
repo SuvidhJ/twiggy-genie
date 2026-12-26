@@ -91,8 +91,12 @@ export async function namesOtherDishes(reply: string, inOrder: string[]) {
   );
 }
 
+const sumOf = (numbers: number[]) => numbers.reduce((sum, n) => sum + n, 0);
 /** "Your cart now has two, total ₹544", or "has 2 dosas (₹544)", and the order is ₹272. */
-export const namesAnotherTotal = (reply: string, total: number) =>
+export const misstatesOrder = (reply: string, total: number, quantities: number[]) =>
+  [...reply.matchAll(/\bnow (?:has |have )?(\d{1,2})\b(?! ?min)/gi)].some(
+    ([, count]) => ![...quantities, quantities.length, sumOf(quantities)].includes(Number(count)),
+  ) ||
   [...reply.matchAll(/\b(?:total\w*\b[^₹.\d]{0,20}|cart now has \d+ [^₹.]{0,40})₹\s?(\d[\d,]*)/gi)].some(
     ([, amount]) => Number(amount!.replaceAll(',', '')) !== total,
   );

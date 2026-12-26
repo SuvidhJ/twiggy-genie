@@ -56,6 +56,29 @@ describe('the truth filter', () => {
     assert.equal(await left('Dal is ₹280 cheaper than the ₹999 thali.'), '[price]');
   });
 
+  test('a sentence that breaks off before a tool call is dropped', async () => {
+    const say = (id: string, delta: string) => [
+      { type: 'text-start', id },
+      { type: 'text-delta', id, delta },
+      { type: 'text-end', id },
+    ];
+    const read = async (chunks: any[]) => {
+      const stream = onlyTrue(simulateReadableStream<UIMessageChunk>({ chunks }), {
+        prices: new KnownPrices(),
+        hasOrder: false,
+        instead: why => `[${why}]`,
+      });
+      let out = '';
+      for await (const chunk of stream) if (chunk.type === 'text-delta') out += chunk.delta;
+      return out;
+    };
+    const call = { type: 'tool-input-start', toolCallId: 'c', toolName: 'add_to_cart' };
+    assert.equal(await read([...say('a', 'Here it is. I’ve added another Mas'), call]), 'Here it is. ');
+    assert.equal(await read([...say('a', 'Added another Mas'), ...say('b', 'Masala Dosa, two.')]), 'Masala Dosa, two.');
+    assert.equal(await read([...say('a', 'Let me look.'), call]), 'Let me look.');
+    assert.equal(await read([...say('a', 'No full stop'), { type: 'finish' }]), 'No full stop');
+  });
+
   test('"cheaper" must be cheaper', async () => {
     const offer = 'If you’d like a cheaper option, try the Rasmalai for ₹280.';
     assert.equal(await left(`Here it is. ${offer}`, { chosen: 180 }), 'Here it is. ');

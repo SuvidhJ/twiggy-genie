@@ -19,20 +19,24 @@ const foods = (allergens: string[], hindi: boolean) =>
     ? allergens.map(allergen => IN_HINDI[allergen] ?? allergen).join(' और ')
     : allergens.map(allergen => allergen.replace('_', ' ')).join(' and ');
 
-export function nowAvoiding(allergens: string[], stillInCart: string[], hindi: boolean) {
+export function nowAvoiding(allergens: string[], takenOut: string[], stillInCart: string[], hindi: boolean) {
   const names = stillInCart.join(', ');
+  const out = takenOut.join(', ');
   if (hindi) {
     return (
       `ठीक है। अब से मैं ${foods(allergens, true)} वाली चीज़ें नहीं दूंगा।` +
+      (out && ` मैंने ${out} को आपके कार्ट से हटा दिया है।`) +
       (names && ` आपके कार्ट में अभी भी ${names} है। ऑर्डर से पहले उसे हटा दें।`)
     );
   }
   return (
     `Got it. I will avoid ${foods(allergens, false)} from now on.` +
+    (out && ` I took ${out} out of your cart.`) +
     (names && ` Your cart still has ${names}. Please remove it before you order.`)
   );
 }
 
+export const whatInstead = (hindi: boolean) => (hindi ? 'इसकी जगह क्या मंगाना चाहेंगे?' : 'What would you like instead?');
 export const nowPortions = (quantity: number, name: string) => `${quantity} × ${name}.`;
 
 export const areYouAllergic = (allergens: string[], hindi: boolean) =>

@@ -3,6 +3,7 @@ import './helpers/database.ts';
 import assert from 'node:assert/strict';
 import { suite, test } from 'node:test';
 
+const { misstatesOrder } = await import('../src/genie/gaps.ts');
 const { claimsOfAdding, dishesItSaid, meantToAdd, saidAnotherDish } = await import('../src/genie/follow-through.ts');
 
 const KHICHDI = { id: 'D1', name: 'Millet Khichdi', price: 322, restaurant: 'Spice House 94' };
@@ -83,6 +84,17 @@ suite('what counts as saying it', () => {
     assert.ok(!meantToAdd('Let me know which one you’d like, and I’ll add it.', 'something light'));
     assert.ok(meantToAdd('I’ve added the Idli Sambar. It has no peanut.', 'something light'), 'a "no" elsewhere');
   });
+});
+
+test('another number or total than the order has', () => {
+  const wrong = (reply: string, total: number, ...quantities: number[]) => misstatesOrder(reply, total, quantities);
+  assert.ok(wrong('Your cart now has 2 dosas (₹544).', 272, 1));
+  assert.ok(wrong('Masala Dosa (Large) – now 2 pieces.', 272, 1));
+  assert.ok(wrong('The total is ₹544.', 272, 1));
+  assert.ok(!wrong('Your cart now has 2 dosas, total ₹544.', 544, 2));
+  assert.ok(!wrong('Your cart now has 3 dishes.', 900, 1, 2));
+  assert.ok(!wrong('It should be there in 20 minutes from now.', 272, 1));
+  assert.ok(!wrong('It is now 20 minutes away.', 272, 1));
 });
 
 test('another dish than the order holds', async () => {

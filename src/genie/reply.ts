@@ -91,6 +91,7 @@ export function streamReply(request: Request) {
       show(turn, 'data-ask', null);
 
       const allergyNote = await handleAllergies(turn);
+      if (allergyNote === null) return;
       const preview = await handleWaitingPreview(turn, allergyNote !== '');
       if (preview === 'answered') return;
       if (!(await mayUseModel(userId, request.address))) {

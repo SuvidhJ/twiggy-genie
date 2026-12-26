@@ -1,15 +1,17 @@
 // Steps 1 and 2 of a reply: allergies, before anything else sees the message.
 import { ALLERGENS } from '../commerce/allergens.ts';
+import { closingLines } from './after-model.ts';
 import { readAllergies } from './allergy-reader.ts';
 import { allergyState, setAllergyState, takeWaiting } from './chat-store.ts';
-import { nowAvoiding } from './lines.ts';
+import { foodPart } from './gaps.ts';
+import { nowAvoiding, whatInstead } from './lines.ts';
 import { nudge } from './live.ts';
 import { userText } from './shown-dishes.ts';
-import { type Turn, say } from './turn.ts';
+import { type Turn, say, showStatus } from './turn.ts';
 import { allergyAnswer } from './yes-or-no.ts';
 
-/** Returns a note for the model, or '' when this message was not about allergies. */
-export async function handleAllergies(turn: Turn): Promise<string> {
+/** Returns a note for the model, '' when this message was not about allergies, or null when nothing is left to do. */
+export async function handleAllergies(turn: Turn): Promise<string | null> {
   const { chatId, text, hindi } = turn;
   let { named, asking } = await allergyState(chatId);
 
@@ -21,17 +23,10 @@ export async function handleAllergies(turn: Turn): Promise<string> {
       const inCart = await avoid(turn, asking);
       await setAllergyState(chatId, others);
       await takeWaiting(chatId); // the preview may hold such a dish
-      say(
-        turn,
-        nowAvoiding(
-          asking,
-          inCart.map(dish => dish.name),
-          hindi,
-        ),
-      );
+      say(turn, nowAvoiding(asking, inCart.out, inCart.left, hindi));
       return (
         `note: the user is allergic to ${asking.join(', ')}. This is saved and we already told them so; do not repeat it. ` +
-        (inCart.length ? `Not allowed now, still in the cart: ${list(inCart)}. ` : '') +
+        (inCart.out.length ? `We also took ${inCart.out.join(', ')} out of the cart. ` : '') +
         'Carry on with what they asked before, using dishes without it'
       );
     }
@@ -46,13 +41,21 @@ export async function handleAllergies(turn: Turn): Promise<string> {
   if (mentions.ask.length) await setAllergyState(chatId, [...named, ...mentions.ask]);
   if (mentions.unknown) return UNKNOWN_ALLERGY;
   if (!mentions.avoid.length) return mentions.ask.length ? justNamed(mentions.ask) : '';
-  const inCart = await avoid(turn, mentions.avoid);
-  return (
-    `note: the user just said they avoid ${mentions.avoid.join(', ')}; this is already saved` +
-    (inCart.length
-      ? `. In the cart but not allowed now: ${list(inCart)}. Remove it, tell the user, and offer another dish`
-      : '')
-  );
+  const { out, left } = await avoid(turn, mentions.avoid);
+  const saved = `note: the user just said they avoid ${mentions.avoid.join(', ')}; this is already saved`;
+  if (!out.length) return saved;
+
+  // "Wait, I'm allergic to peanuts": the dish is out and the rest stays. A model kept adding things nobody asked for.
+  await takeWaiting(chatId);
+  say(turn, nowAvoiding(mentions.avoid, out, left, hindi));
+  if (await foodPart(text)) return `${saved}, and we took ${out.join(', ')} out of the cart and told them`;
+  const cart = await turn.call('view_cart');
+  if (cart.items?.length) await closingLines(turn, { needsPreview: true });
+  else {
+    say(turn, whatInstead(hindi));
+    await showStatus(turn);
+  }
+  return null;
 }
 
 const justNamed = (allergens: string[]) =>
@@ -63,17 +66,21 @@ const UNKNOWN_ALLERGY =
   `note: if the user just named an allergy, our menus have no label for it. Our labels are only ${ALLERGENS.join(', ')}. ` +
   'Say that you cannot check for it, and never call a dish free of it';
 
-type Dish = { dish_id: string; name: string };
-const list = (dishes: Dish[]) => dishes.map(dish => `${dish.name} (${dish.dish_id})`).join(', ');
-
-/** Saves them and returns the dishes in the cart that now break the rule. */
-async function avoid(turn: Turn, allergens: string[]): Promise<Dish[]> {
-  const inCart = new Map<string, Dish>();
+/** Saves them, and takes the dishes that now break the rule out of the cart. A friend's dish is theirs to change. */
+async function avoid(turn: Turn, allergens: string[]) {
+  const conflicts = new Map<string, string>();
   for (const allergen of allergens) {
     const result = await turn.call('avoid_allergen', { allergen });
     turn.writer.write({ type: 'data-step', data: { tool: 'avoid_allergen', outcome: allergen } });
-    for (const dish of result.cart_conflicts ?? []) inCart.set(dish.dish_id, dish);
+    for (const { dish_id, name } of result.cart_conflicts ?? []) conflicts.set(dish_id, name);
+  }
+  const out: string[] = [];
+  const left: string[] = [];
+  for (const [dish_id, name] of conflicts) {
+    const isOut = !(await turn.call('update_cart', { dish_id, quantity: 0 })).code;
+    if (isOut) turn.writer.write({ type: 'data-step', data: { tool: 'update_cart', outcome: 'done' } });
+    (isOut ? out : left).push(name);
   }
   nudge(turn.userId); // the page shows what is avoided
-  return [...inCart.values()];
+  return { out, left };
 }

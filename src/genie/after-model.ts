@@ -11,7 +11,7 @@ import {
   cannotLeaveOut,
   foodPart,
   foodsNotSold,
-  namesAnotherTotal,
+  misstatesOrder,
   namesOtherDishes,
   saysItCannot,
   saysNoTo,
@@ -168,7 +168,11 @@ export async function closingLines(turn: Turn, reply: Closing) {
       const names = card.items.map(({ name }) => name);
       const isMisnamed =
         reply.nameDishes ||
-        namesAnotherTotal(said, card.total) ||
+        misstatesOrder(
+          said,
+          card.total,
+          card.items.map(({ quantity }) => quantity),
+        ) ||
         (await saidAnotherDish(said, names)) ||
         (await namesOtherDishes(said, names));
       const dishes = isMisnamed ? card.items.map(({ name, quantity }) => `${quantity} × ${name}`).join(', ') : '';

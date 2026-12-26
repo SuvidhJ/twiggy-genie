@@ -589,6 +589,33 @@ suite('allergies', () => {
     assert.match(chat.main.prompts[0].prompt[0].content, /avoid peanut[\s\S]*just said they avoid peanut/);
   });
 
+  test('told late: our code takes the dish out, keeps the rest and needs no model', async () => {
+    const chat = await newChat();
+    const both = [add(peanut.id), add(plain.id), preview];
+    await chat.say('both of these', both, 'Here.');
+    const calls = chat.main.prompts.length;
+    const reply = await chat.say("wait, I'm allergic to peanuts");
+    assert.equal(chat.main.prompts.length, calls);
+    assert.ok(
+      reply.text.includes(`I will avoid peanut from now on. I took ${peanut.name} out of your cart.`),
+      reply.text,
+    );
+    assert.deepEqual(await cart(chat), [`1 x ${plain.id}`]);
+    assert.equal(reply.confirm!.total, plain.price);
+    assert.match((await chat.say('yes')).text, /Your order is placed/);
+
+    const only = await newChat();
+    await only.say('lemon rice', [add(peanut.id), preview], 'Here.');
+    const empty = await only.say('I am allergic to peanuts');
+    assert.match(empty.text, /What would you like instead/);
+    assert.deepEqual([await cart(only), empty.confirm], [[], null]);
+
+    const more = await newChat();
+    await more.say('lemon rice', [add(peanut.id), preview], 'Here.');
+    await more.say("I'm allergic to peanuts, get me a dosa", [add('D0001'), preview], 'Here is your dosa.');
+    assert.deepEqual(await cart(more), ['1 x D0001'], 'the model does the rest');
+  });
+
   test('fish has no label, and is kept away all the same', async () => {
     const chat = await newChat();
     const reply = await chat.say("I'm allergic to fish, but add the fish fry", [add(fish.id)], 'That is fish.');

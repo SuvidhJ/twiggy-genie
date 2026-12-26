@@ -21,7 +21,7 @@ const CLAIMS_AN_ORDER = new RegExp(
 const DENIES = /\b(?:not|no|yet|once|when|until|before|delivered|cancelled)\b|n['’]t\b|नहीं/i;
 /** Our own instructions to the model, repeated to the user. */
 const INTERNAL =
-  /\b(?:end your turn|the app (?:is now asking|asks|itself|shows)|do not ask it yourself|facts block|tool call)\b|\b(?:search_restaurants|get_menu|suggest_swaps|add_to_cart|update_cart|view_cart|preview_order|place_order|track_order|cancel_order|avoid_allergen|replace_cart|max_price)\b|^\W*not done\W*$/i;
+  /\b(?:end your turn|the app (?:is (?:now )?asking|asks|itself|shows)|do not ask it yourself|facts block|tool call)\b|\b(?:search_restaurants|get_menu|suggest_swaps|add_to_cart|update_cart|view_cart|preview_order|place_order|track_order|cancel_order|avoid_allergen|replace_cart|max_price)\b|^\W*not done\W*$/i;
 /** Ends of sentences and lines. "Rs. 200" is not an end. */
 const END_OF_SENTENCE = /(?<!\brs)[.!?।]["”*)]*\s+|\n+/gi;
 const PRICE_FIELDS =
@@ -104,6 +104,8 @@ export function onlyTrue(stream: ReadableStream<UIMessageChunk>, options: Option
   let held = '';
   let said = '';
   let dropped: Dropped | null = null;
+  /** The end of a text that stops in mid-sentence. When a call or a new text follows, the model gave it up. */
+  let unfinished: { id: string; text: string } | null = null;
 
   const problemWith = (sentence: string): Dropped | null => {
     if (INTERNAL.test(sentence)) return 'internal';
@@ -144,6 +146,13 @@ export function onlyTrue(stream: ReadableStream<UIMessageChunk>, options: Option
   return stream.pipeThrough(
     new TransformStream<UIMessageChunk, UIMessageChunk>({
       transform(chunk, out) {
+        if (unfinished) {
+          const { id, text } = unfinished;
+          const isGivenUp = chunk.type.startsWith('tool-') || chunk.type === 'text-start';
+          if (!isGivenUp) out.enqueue({ type: 'text-delta', id, delta: text });
+          out.enqueue({ type: 'text-end', id });
+          unfinished = null;
+        }
         if (chunk.type === 'tool-output-available') prices.learn(chunk.output);
         if (chunk.type === 'text-start') {
           openText = chunk.id;
@@ -157,7 +166,15 @@ export function onlyTrue(stream: ReadableStream<UIMessageChunk>, options: Option
           return;
         }
         if (chunk.type === 'text-end') {
+          const rest = held;
           let last = release(true);
+          if (last && last.endsWith(rest) && /[\p{L}\p{N}]\s*$/u.test(rest)) {
+            const whole = last.slice(0, last.length - rest.length);
+            if (whole) out.enqueue({ type: 'text-delta', id: chunk.id, delta: whole });
+            unfinished = { id: chunk.id, text: rest };
+            openText = null;
+            return;
+          }
           if (dropped === 'order' || (dropped && !said.trim())) last += instead(dropped);
           if (last) out.enqueue({ type: 'text-delta', id: chunk.id, delta: last });
           openText = null;
@@ -168,6 +185,11 @@ export function onlyTrue(stream: ReadableStream<UIMessageChunk>, options: Option
           if (rest) out.enqueue({ type: 'text-delta', id: openText, delta: rest });
         }
         out.enqueue(chunk);
+      },
+      flush(out) {
+        if (!unfinished) return;
+        out.enqueue({ type: 'text-delta', id: unfinished.id, delta: unfinished.text });
+        out.enqueue({ type: 'text-end', id: unfinished.id });
       },
     }),
   );
