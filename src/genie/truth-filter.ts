@@ -1,6 +1,7 @@
 // Drops what the user must not read: a price that nothing gave the model, an order it never placed, our own instructions.
 // The text is held back sentence by sentence, so the reply still streams.
 import type { UIMessageChunk } from 'ai';
+import { claimsOfAdding } from './follow-through.ts';
 
 const PRICE = /(?:₹|\brs\.?)\s?(\d[\d,]*)|(\d[\d,]*)\s?(?:rupees|rs\b|रुपये|रुपए)/gi;
 /** "₹70 cheaper" is a sum the model did, not a price. It must be the difference of two known prices. */
@@ -79,18 +80,26 @@ export class KnownPrices {
     [1, ...this.portions].some(portions => [...this.known].some(price => this.known.has(price + sum / portions)));
 }
 
-export type Dropped = 'price' | 'order' | 'internal';
+/** An offer that is said to cost less than what was chosen. */
+const CHEAPER = /\b(?:cheaper|less expensive|lower[- ](?:cost|priced?))\b/i;
+
+export type Dropped = 'price' | 'order' | 'internal' | 'held';
 
 type Options = {
   prices: KnownPrices;
   /** An order is really on its way, so the model may speak of it. */
   hasOrder: boolean;
+  /** The dish waits for an answer about an allergy, so it was not added. */
+  isHeldBack?: () => boolean;
+  /** What the chosen dish costs, for all its portions. */
+  chosenFor?: () => number | undefined;
   /** Said when nothing true is left, and always after a false order. */
   instead: (why: Dropped) => string;
   onFalseOrder?: () => void;
 };
 
-export function onlyTrue(stream: ReadableStream<UIMessageChunk>, { prices, hasOrder, instead, onFalseOrder }: Options) {
+export function onlyTrue(stream: ReadableStream<UIMessageChunk>, options: Options) {
+  const { prices, hasOrder, instead, onFalseOrder } = options;
   let openText: string | null = null;
   let held = '';
   let said = '';
@@ -99,6 +108,10 @@ export function onlyTrue(stream: ReadableStream<UIMessageChunk>, { prices, hasOr
   const problemWith = (sentence: string): Dropped | null => {
     if (INTERNAL.test(sentence)) return 'internal';
     if (!hasOrder && CLAIMS_AN_ORDER.test(sentence) && !DENIES.test(sentence)) return 'order';
+    if (options.isHeldBack?.() && claimsOfAdding(sentence).length) return 'held';
+    const chosen = options.chosenFor?.();
+    const named = pricesIn(sentence).map(Number);
+    if (chosen && CHEAPER.test(sentence) && named.length && named.every(price => price > chosen)) return 'price';
     const sums = [...sentence.matchAll(DIFFERENCE)].map(([, sum]) => Number(digits(sum!)));
     if (sums.some(sum => !prices.isDifference(sum))) return 'price';
     if (pricesIn(sentence.replace(DIFFERENCE, '')).some(price => !prices.has(Number(price), sentence))) return 'price';

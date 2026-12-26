@@ -5,9 +5,13 @@ import { type UIMessageChunk, simulateReadableStream } from 'ai';
 import { KnownPrices, onlyTrue } from '../src/genie/truth-filter.ts';
 
 /** The text that is left, sent a few letters at a time as a model does. */
-async function left(text: string, { hasOrder = false, end = 'text-end' } = {}) {
+async function left(
+  text: string,
+  { hasOrder = false, end = 'text-end', isHeldBack = false, chosen = undefined as number | undefined } = {},
+) {
   const prices = new KnownPrices();
   prices.learn({ price: 280, total: 560 });
+  prices.learn({ price: 180 });
   prices.learnFromUser('dinner under 1,500 please');
   const chunks: any[] = [
     { type: 'text-start', id: 't' },
@@ -17,6 +21,8 @@ async function left(text: string, { hasOrder = false, end = 'text-end' } = {}) {
   const stream = onlyTrue(simulateReadableStream<UIMessageChunk>({ chunks }), {
     prices,
     hasOrder,
+    isHeldBack: () => isHeldBack,
+    chosenFor: () => chosen,
     instead: why => `[${why}]`,
   });
   let out = '';
@@ -43,6 +49,25 @@ describe('the truth filter', () => {
     assert.equal(await left('Biryani is 199 rupees.'), '[price]');
     assert.equal(await left('Biryani is around ₹\u202f35.'), '[price]', 'with the thin space some models write');
     assert.equal(await left('Dal is ₹280 cheaper than the ₹999 thali.'), '[price]');
+  });
+
+  test('"cheaper" must be cheaper', async () => {
+    const offer = 'If you’d like a cheaper option, try the Rasmalai for ₹280.';
+    assert.equal(await left(`Here it is. ${offer}`, { chosen: 180 }), 'Here it is. ');
+    assert.equal(await left(offer, { chosen: 560 }), offer);
+    assert.equal(await left('A cheaper one is ₹180, not ₹280.', { chosen: 280 }), 'A cheaper one is ₹180, not ₹280.');
+    assert.equal(
+      await left('I’ve added the cheaper dal (₹180).', { chosen: 180 }),
+      'I’ve added the cheaper dal (₹180).',
+    );
+    assert.equal(await left(offer), offer, 'nothing chosen yet');
+  });
+
+  test('a dish that waits for the answer about an allergy is not said to be added', async () => {
+    const text = 'I’ve added the Lemon Rice to your cart. It is mild.';
+    assert.equal(await left(text, { isHeldBack: true }), 'It is mild.');
+    assert.equal(await left('I’ve added the Lemon Rice.', { isHeldBack: true }), '[held]');
+    assert.equal(await left(text), text);
   });
 
   test('drops sums that are wrong', async () => {

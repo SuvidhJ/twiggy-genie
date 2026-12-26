@@ -22,6 +22,8 @@ export async function factsFor(userId: string, cart: Cart, latestOrder: Record<s
     isOnItsWay(latestOrder)
       ? `order on its way: ${latestOrder.order_id}, ${latestOrder.status}, ${latestOrder.minutes_left} minutes left`
       : 'order on its way: none',
+    !latestOrder.order_id &&
+      'earlier orders: none, so there is no "usual" and no "last time"; if they ask for it, say so',
     shown.length &&
       `last shown: ${shown.map((dish, i) => `${i + 1}) ${dish.name} (${dish.id}) ₹${dish.price}`).join('  ')}`,
   ]

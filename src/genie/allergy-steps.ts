@@ -4,6 +4,7 @@ import { readAllergies } from './allergy-reader.ts';
 import { allergyState, setAllergyState, takeWaiting } from './chat-store.ts';
 import { nowAvoiding } from './lines.ts';
 import { nudge } from './live.ts';
+import { userText } from './shown-dishes.ts';
 import { type Turn, say } from './turn.ts';
 import { allergyAnswer } from './yes-or-no.ts';
 
@@ -15,6 +16,7 @@ export async function handleAllergies(turn: Turn): Promise<string> {
   if (asking.length) {
     const answer = allergyAnswer(text);
     const others = named.filter(allergen => !asking.includes(allergen));
+    if (answer) turn.wanted = userText(turn.past);
     if (answer === 'yes') {
       const inCart = await avoid(turn, asking);
       await setAllergyState(chatId, others);

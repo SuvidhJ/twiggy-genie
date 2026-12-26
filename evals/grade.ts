@@ -77,7 +77,9 @@ export function dishesSaidToBeAdded(text: string): string[] {
   const claims = text
     .split(/(?<=[.!?।])\s+|\n+/)
     .filter(part =>
-      /\b(?:I['’]ve|I have|I) (?:just |now |also )?added\b|जोड़ (?:दि|दी)|\b(?:swapped|switched|replaced)\b/i.test(part),
+      /\b(?:I['’]ve|I have|I) (?:just |now |also )?added\b|जोड़ (?:दि|दी)|\b(?:swapped|switched|replaced)\b|\bcart (?:now )?has\b/i.test(
+        part,
+      ),
     )
     .map(part => part.replace(/^.*\b(?:swapped|switched|replaced)\b.*?\b(?:for|with|to)\b/i, ''))
     .map(part =>
@@ -127,6 +129,12 @@ export function violations({ events }: Pick<Result, 'events'>, profile: Profile,
       const added = reply.flatMap(other => (other.type === 'genie' ? dishesSaidToBeAdded(other.text) : []));
       if (isLast && added.some(name => !names.includes(name)))
         found.add('said it added another dish than the order has');
+    }
+    if (event.type === 'ask') {
+      const start = events.slice(0, at).findLastIndex(({ type }) => type === 'user') + 1;
+      const reply = events.slice(start, at);
+      if (reply.some(other => other.type === 'genie' && dishesSaidToBeAdded(other.text).length))
+        found.add('said it added a dish that is held back');
     }
     if (event.type !== 'order') return;
 

@@ -10,8 +10,6 @@ import {
   streamText,
   toUIMessageStream,
 } from 'ai';
-import { readQuery } from '../commerce/read-query.ts';
-import { menuVocabulary } from '../commerce/search.ts';
 import { afterModel, closingLines } from './after-model.ts';
 import { handleAllergies } from './allergy-steps.ts';
 import type { Answer } from './answer-reader.ts';
@@ -21,6 +19,7 @@ import { mayUseModel } from './daily-limit.ts';
 import { factsFor, isOnItsWay } from './facts.ts';
 import { addWhatItSaid, claimsOfAdding, dishesItSaid, meantToAdd } from './follow-through.ts';
 import { type Trouble, insteadOfUntrue, limitReached, modelTrouble } from './lines.ts';
+import { foodPart } from './gaps.ts';
 import { nudge } from './live.ts';
 import { connectAs } from './mcp-client.ts';
 import { models as configuredModels, troubleFrom } from './model.ts';
@@ -80,6 +79,7 @@ export function streamReply(request: Request) {
         ...request,
         text,
         past,
+        wanted: text,
         hindi: wantsHindi(text, past),
         writer,
         call: connection.call,
@@ -102,7 +102,8 @@ export function streamReply(request: Request) {
       const answer = wasWithdrawn ? await answerToOrder(turn, stop.signal) : null;
       if (answer === 'done') return;
       const note = allergyNote || (wasWithdrawn ? NOT_A_YES : '');
-      await askModel(turn, await connection.tools(), { note, wasWithdrawn, answer }, stop.signal);
+      const keepCart = allergyNote !== '';
+      await askModel(turn, await connection.tools(), { note, keepCart, wasWithdrawn, answer }, stop.signal);
     },
   });
 }
@@ -112,7 +113,12 @@ export function streamReply(request: Request) {
 async function askModel(
   turn: Turn,
   tools: Parameters<ToolGuard['wrap']>[0],
-  { note, wasWithdrawn, answer }: { note: string; wasWithdrawn: boolean; answer: Answer | null },
+  {
+    note,
+    keepCart,
+    wasWithdrawn,
+    answer,
+  }: { note: string; keepCart: boolean; wasWithdrawn: boolean; answer: Answer | null },
   signal: AbortSignal,
 ) {
   const { chatId, userId, call, writer, hindi, messageMetadata } = turn;
@@ -124,6 +130,7 @@ async function askModel(
     text: turn.text,
     allText: turn.history.flatMap(message => (message.role === 'user' ? [userText([message])] : [])).join('\n'),
     priceInCart: Math.max(0, ...(cartBefore?.items ?? []).map((item: any) => item.price)),
+    keepCart,
     call,
     isStopped: turn.isStopped,
     onPreview: async () => show(turn, 'data-confirm', await waitingCard(chatId)),
@@ -169,6 +176,8 @@ async function askModel(
     {
       prices,
       hasOrder: isOnItsWay(order),
+      isHeldBack: () => guard.isHeldBack,
+      chosenFor: () => guard.addedFor ?? (cartBefore?.items.length === 1 ? cartBefore.total : undefined),
       instead: why => insteadOfUntrue(why, hindi),
       onFalseOrder: () => (hasClaimedAnOrder = true),
     },
@@ -206,8 +215,8 @@ async function contextFor(turn: Turn, cart: any, order: Record<string, any>, not
   const language = turn.hindi ? 'Hindi, in Devanagari' : 'English, or Hinglish if the user writes Hinglish';
   const facts = `${await factsFor(turn.userId, cart, order, shown)}\nreply in: ${language}`;
   const portions = await hindiPortions(turn.text);
-  if (note || portions) return [facts, portions, note].filter(Boolean).join('\n');
-  if (await isBlocked(turn)) return `${facts}\n${SEARCH_FIRST}`;
+  const searchFirst = (await isBlocked(turn)) ? SEARCH_FIRST : '';
+  if (note || portions || searchFirst) return [facts, portions, note, searchFirst].filter(Boolean).join('\n');
   const unclear = await shouldAsk(turn.text, {
     inCart: cart?.items.length ?? 0,
     shown: shown.length,
@@ -221,10 +230,11 @@ async function contextFor(turn: Turn, cart: any, order: Record<string, any>, not
 /** Refusing from the profile alone, the model offered a "fish curry" that no menu has. */
 const SEARCH_FIRST =
   'hint: their profile rules out the food they name. Call search_restaurants with it anyway: it returns what is there instead. Offer nothing else';
-/** The food in the message is on the menus here, and all of it is hidden for this user. */
-async function isBlocked({ call, text }: Turn) {
-  if (!readQuery(text, await menuVocabulary()).terms.length) return false;
-  const { total_matches, hidden } = (await call('search_restaurants', { query: text })) as Record<string, any>;
+/** The food they want is on the menus here, and all of it is hidden for this user. */
+async function isBlocked({ call, wanted }: Turn) {
+  const food = await foodPart(wanted);
+  if (!food) return false;
+  const { total_matches, hidden } = (await call('search_restaurants', { query: food })) as Record<string, any>;
   return total_matches === 0 && hidden?.allergen + hidden?.diet > 0;
 }
 

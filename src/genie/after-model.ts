@@ -5,10 +5,11 @@ import { menuVocabulary } from '../commerce/search.ts';
 import { readAllergies } from './allergy-reader.ts';
 import type { Answer } from './answer-reader.ts';
 import { allergyState, setAllergyState, setWaiting, takeWaiting, waitingCard } from './chat-store.ts';
-import { refuses, saidAnotherDish, saidToBeRemoved } from './follow-through.ts';
+import { refuses, saidAnotherDish, saidToBeRemoved, withoutOffers } from './follow-through.ts';
 import {
   allergyWithoutLabel,
   cannotLeaveOut,
+  foodPart,
   foodsNotSold,
   namesAnotherTotal,
   namesOtherDishes,
@@ -38,6 +39,9 @@ const IS_QUESTION = /\?\s*$/;
 /** The reply already says that something is missing. */
 const ADMITS_IT = /\b(?:no|not|none|unavailable|instead|closest|nahin?)\b|n['’]t\b|नहीं/i;
 
+/** "If you’d prefer a plain one instead" is an offer, and admits nothing. */
+const admitsIt = (said: string) => ADMITS_IT.test(withoutOffers(said));
+
 type AfterModel = {
   guard: ToolGuard;
   /** What the user has read so far. */
@@ -66,7 +70,7 @@ export async function afterModel(turn: Turn, reply: AfterModel) {
     said,
     nameDishes: hasClaimedAnOrder,
     needsPreview: !hasFailed && (guard.needsPreview || hasRemoved || isUnchanged),
-    isSomethingElse: !hasGap && guard.hasAdded && !ADMITS_IT.test(said) && (await isSomethingElse(turn, reply)),
+    isSomethingElse: !hasGap && guard.hasAdded && !admitsIt(said) && (await isSomethingElse(turn, reply)),
   });
 }
 
@@ -84,7 +88,7 @@ async function askAboutRefusal({ chatId, text }: Turn, { guard, said }: AfterMod
 /** Says what we do not have, cannot check or cannot do, when the model did not. True: they asked for a food we lack. */
 async function sayWhatIsMissing(turn: Turn, { guard, said }: AfterModel): Promise<boolean> {
   const { text, hindi } = turn;
-  const isSilent = !guard.hasAdded && !ADMITS_IT.test(said);
+  const isSilent = !guard.hasAdded && !admitsIt(said);
   const missing = await foodsNotSold(text, guard.notUnderstood);
   const unsaid = missing.filter(food => !saysNoTo(said, food));
   if (guard.noSuchPlace && isSilent) say(turn, placeNotFound(hindi));
@@ -120,13 +124,17 @@ async function removeWhatItSaid(turn: Turn, said: string, before: { dish_id: str
   return hasRemoved;
 }
 
-/** Asks the search itself about the user's own words. "Dal and naan" is two dishes, which no single dish matches. */
-async function isNotSold({ call, text }: Turn) {
-  if (/\b(?:and|with|aur|plus)\b|[,&+]|और/i.test(text)) return false;
-  const { terms, understood } = readQuery(text, await menuVocabulary());
+/** Asks the search itself about the user's own words: all of them, for the limits, and the part that names the food. */
+async function isNotSold({ call, wanted }: Turn) {
+  const { terms, understood } = readQuery(wanted, await menuVocabulary());
   if (!terms.length && !understood.cuisine) return false; // "It's fine" names no food
-  return (await call('search_restaurants', { query: text })).total_matches === 0;
+  for (const query of new Set([wanted, (await foodPart(wanted)) ?? wanted])) {
+    if (SEVERAL.test(query)) continue; // "dal and naan" is two dishes, which no single dish matches
+    if ((await call('search_restaurants', { query })).total_matches === 0) return true;
+  }
+  return false;
 }
+const SEVERAL = /\b(?:and|with|aur|plus)\b|[,&+]|और/i;
 
 type Closing = {
   /** What the model wrote. When it names other dishes than the order has, the app names the right ones. */

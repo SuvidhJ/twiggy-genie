@@ -16,6 +16,7 @@ const SAYS_ADDED =
 const DENIES = /\b(?:not|nothing|cannot|unable)\b|n['’]t\b|नहीं/i;
 
 const HAS_ADDED = /\badded\b|\bI(?:['’]ve| have) put\b|जोड़ (?:दि|दी)|डाल दि/i;
+const CART_HAS = /\bcart (?:now |still )*(?:has|holds|contains|includes)\b/i;
 /** "I swapped the dosa for the idli": what follows is the new dish. */
 const HAS_SWAPPED = /^.*\b(?:swapped|switched|replaced)\b.*?\b(?:for|with|to)\b/i;
 const BY_THE_USER = /\byou(?:['’]ve| have)? added\b/i;
@@ -24,10 +25,15 @@ const ON_CONDITION = /\?|\b(?:if|once|when|after|until|before|let me know|which|
 const ANOTHER_ONE =
   /\b(?:replacing|if you|as an alternative|alternatively|an alternative|or (?:you|try)|you (?:could|can|might|may)|instead of)\b.*/i;
 
+const sentencesOf = (reply: string) => reply.split(/(?<=[.!?।])\s+|\n+/);
+/** What it says about the dish it chose, without "if you’d like something else, ...". */
+export const withoutOffers = (reply: string) =>
+  sentencesOf(reply)
+    .map(sentence => sentence.replace(ANOTHER_ONE, ''))
+    .join(' ');
 /** The parts of a reply with this verb, without denials, offers and the alternatives beside it. */
 const claimsWith = (verb: RegExp, reply: string) =>
-  reply
-    .split(/(?<=[.!?।])\s+|\n+/)
+  sentencesOf(reply)
     .filter(sentence => verb.test(sentence) && !DENIES.test(sentence) && !BY_THE_USER.test(sentence))
     .map(sentence => sentence.replace(ANOTHER_ONE, ''))
     .filter(claim => verb.test(claim) && !ON_CONDITION.test(claim));
@@ -58,7 +64,7 @@ export function dishesItSaid(reply: string, known: ShownDish[], inCart: { dish_i
 export async function saidAnotherDish(reply: string, inOrder: string[]) {
   const names = (await allDishNames()).toSorted((a, b) => b.length - a.length); // "masala dosa" is in "mysore masala dosa"
   const holds = new Set(inOrder.map(plainName));
-  return claimsOfAdding(reply).some(claim => {
+  return [...claimsOfAdding(reply), ...claimsWith(CART_HAS, reply)].some(claim => {
     let rest = claim.toLowerCase().replace(/\s+/g, ' ');
     return names.some(name => {
       if (!rest.includes(name)) return false;

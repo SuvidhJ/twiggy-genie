@@ -399,6 +399,61 @@ suite('ordering', () => {
     assert.deepEqual(await cart(chat), ['1 x D0001'], 'what is in the cart is not added again');
   });
 
+  test('a dish held back for a question about an allergy is not said to be added', async () => {
+    const chat = await newChat();
+    const reply = await chat.say(
+      'peanuts and I are enemies. Get me lemon rice',
+      [add(peanut.id)],
+      `I’ve added the ${peanut.name} to your cart.`,
+    );
+    assert.deepEqual(reply.ask, ['peanut']);
+    assert.doesNotMatch(reply.text, /added/);
+  });
+
+  test('an allergy told late never empties the rest of the cart', async () => {
+    const chat = await newChat();
+    await chat.say('a dosa and lemon rice', [add('D0001')], 'Here.');
+    const elsewhere = { tool: 'add_to_cart', input: { dish_id: 'D0002', replace_cart: true } };
+    const {
+      rows: [other],
+    } = await owner.query(`select d.id, d.name from dishes d join restaurants r on r.id = d.restaurant_id
+      where r.city = 'Bengaluru' and r.is_open and d.allergens = '{}'
+        and d.restaurant_id <> (select restaurant_id from dishes where id = 'D0001') order by d.id limit 1`);
+    elsewhere.input.dish_id = other.id;
+    chat.backup.script.push([elsewhere], [elsewhere]);
+    await chat.say("wait, I'm allergic to peanuts", [elsewhere], `I’ve added the ${other.name}.`);
+    assert.deepEqual(await cart(chat), ['1 x D0001']);
+  });
+
+  test('something else is said to be something else, also beside an offer with "instead"', async () => {
+    const chat = await newChat();
+    const reply = await chat.say(
+      'prawn curry please',
+      [add('D0001'), preview],
+      'I added the Mysore Masala Dosa. If you’d prefer a plain one instead, it’s also available.',
+    );
+    assert.match(reply.text, /What you asked for is not available/);
+  });
+
+  test('after the answer about an allergy, the dish they wanted is still what counts', async () => {
+    const chat = await newChat();
+    await chat.say('peanuts and I are enemies. Get me lemon rice', [add(peanut.id)], 'One moment.');
+    const reply = await chat.say("I'm allergic", [add('D0001'), preview], 'The Mysore Masala Dosa is in your cart.');
+    assert.match(JSON.stringify(chat.main.prompts.at(-1).prompt[0]), /rules out the food they name/);
+    assert.match(reply.text, /What you asked for is not available/);
+  });
+
+  test('someone who never ordered has no last time', async () => {
+    const chat = await newChat();
+    const facts = () => JSON.stringify(chat.main.prompts.at(-1).prompt[0]);
+    await chat.say('the same as last time', 'Which dish?');
+    assert.match(facts(), /earlier orders: none/);
+    await chat.say('dosa', [add('D0001'), preview], 'Here.');
+    await chat.say('yes');
+    await chat.say('the same as last time', 'Which dish?');
+    assert.doesNotMatch(facts(), /earlier orders: none/);
+  });
+
   test('a dish that could not be added is not said to be there', async () => {
     const chat = await newChat({ allergens: ['peanut'] });
     const reply = await chat.say('lemon rice', [add(peanut.id)], `I’ve added the ${peanut.name}.`);

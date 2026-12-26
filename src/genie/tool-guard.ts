@@ -40,6 +40,8 @@ type Options = {
   allText: string;
   /** The highest price of a dish that was in the cart, or 0. */
   priceInCart: number;
+  /** This message only told us about an allergy: the rest of the cart stays. */
+  keepCart: boolean;
   call: CallTool;
   /** The user pressed Stop. */
   isStopped: () => boolean;
@@ -69,6 +71,10 @@ export class ToolGuard {
   hasAdded = false;
   /** Its dish was refused only because the cart holds another restaurant. */
   mustReplaceCart = false;
+  /** Its dish waits until the user has answered about an allergy. */
+  isHeldBack = false;
+  /** What the dish it added costs, for all its portions. */
+  addedFor: number | undefined;
   /** Words of its searches that are on no menu. */
   notUnderstood = new Set<string>();
 
@@ -133,6 +139,7 @@ export class ToolGuard {
         exclude: input.exclude.filter((word: unknown) => !query.includes(String(word).toLowerCase())),
       };
     }
+    if (name === 'add_to_cart' && this.options.keepCart) input = { ...input, replace_cart: undefined };
     if (name === 'suggest_swaps') input = { ...input, exclude: this.unwantedIn(input.exclude) };
     const stop =
       this.reasonNotToRun(name, input) ??
@@ -153,12 +160,14 @@ export class ToolGuard {
     if (result.code && inOrder) await this.markRefused(name);
     else if (name === 'add_to_cart') {
       this.hasAdded = true;
+      const added = result.items?.find((item: any) => item.dish_id === String(input.dish_id).toUpperCase());
+      this.addedFor = added && added.price * added.quantity;
       this.added.add(keyOf(input));
     } else if (name === 'update_cart') this.added.clear(); // a dish taken out may come back
 
     if (!result.code && (name === 'add_to_cart' || name === 'update_cart'))
       this.needsPreview = result.items?.length > 0;
-    if (name === 'add_to_cart') this.mustReplaceCart = result.code === 'DIFFERENT_RESTAURANT';
+    if (name === 'add_to_cart') this.mustReplaceCart = result.code === 'DIFFERENT_RESTAURANT' && !this.options.keepCart;
     if (result.similar_restaurants && !result.similar_restaurants.length) this.noSuchPlace = true;
     if (name === 'search_restaurants' && !result.code) this.hasSearched = true;
     // A model that searches for the whole message tells us nothing about which of its words are food.
@@ -269,6 +278,7 @@ export class ToolGuard {
       [dishes, named],
     )) as [{ found: string[] }];
     if (!found.length) return null;
+    this.isHeldBack = true;
     await this.markRefused(name);
     await setAllergyState(chatId, named, found);
     return {

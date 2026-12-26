@@ -11,6 +11,8 @@ export type Event =
   | { type: 'preview'; total?: number; items?: Item[] }
   /** Prices and portions in what a tool returned. Genie may name no others. */
   | { type: 'facts'; prices: number[]; portions?: number[] }
+  /** The app asks whether the user is allergic, and holds the dish back. */
+  | { type: 'ask' }
   | { type: 'order'; order: Order };
 export type Reply = {
   text: string;
@@ -131,6 +133,7 @@ export class Person {
           break;
         case 'data-ask':
           reply.ask = part.data;
+          if (part.data) this.events.push({ type: 'ask' });
           break;
         case 'message-metadata':
           reply.spent = part.messageMetadata;

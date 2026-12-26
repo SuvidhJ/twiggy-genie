@@ -28,6 +28,12 @@ export async function foodsNotSold(text: string, searched: Iterable<string>): Pr
   return [...new Set(phrases.length ? phrases : missing)].slice(0, 3);
 }
 
+/** "Peanuts and I are enemies. Get me lemon rice": the last part that names food is what they want. */
+export async function foodPart(text: string): Promise<string | undefined> {
+  const vocabulary = await menuVocabulary();
+  return text.split(/[.,;!?।\n]+/).findLast(part => readQuery(part, vocabulary).terms.length);
+}
+
 const NAMED_ALLERGY = [
   /\b(?:allergic|intolerant|allergy|allergies) (?:to|with|from) (?:the )?(\p{L}+(?: seeds?)?)/iu,
   /\b(\p{L}+) (?:allergy|allergies|intolerance)\b/iu,
@@ -85,8 +91,8 @@ export async function namesOtherDishes(reply: string, inOrder: string[]) {
   );
 }
 
-/** "Your cart now has two, total ₹544", and the order is ₹272. */
+/** "Your cart now has two, total ₹544", or "has 2 dosas (₹544)", and the order is ₹272. */
 export const namesAnotherTotal = (reply: string, total: number) =>
-  [...reply.matchAll(/\btotal\w*\b[^₹.\d]{0,20}₹\s?(\d[\d,]*)/gi)].some(
+  [...reply.matchAll(/\b(?:total\w*\b[^₹.\d]{0,20}|cart now has \d+ [^₹.]{0,40})₹\s?(\d[\d,]*)/gi)].some(
     ([, amount]) => Number(amount!.replaceAll(',', '')) !== total,
   );

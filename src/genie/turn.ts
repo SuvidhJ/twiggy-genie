@@ -18,6 +18,8 @@ export type Writer = UIMessageStreamWriter<GenieMessage>;
 export type Turn = Request & {
   text: string;
   past: GenieMessage[];
+  /** The message that says what they want: before their answer about an allergy, that was the one before. */
+  wanted: string;
   hindi: boolean;
   writer: Writer;
   call: CallTool;
