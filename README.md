@@ -67,7 +67,7 @@ $m.result.content[0].text
 
 | Tool | What it does |
 |---|---|
-| `search_restaurants` | Finds dishes by cuisine, diet, price, rating, spice and arrival time. Reads loose text and Hindi too |
+| `search_restaurants` | Finds dishes by cuisine, diet, price, rating, spice and arrival time, cheapest or fastest first if asked. Reads loose text and Hindi too, and finds one restaurant that has all of several dishes |
 | `get_menu` | One menu: what this user can have, and what is blocked and why |
 | `suggest_swaps` | A milder or different dish from the same restaurant |
 | `add_to_cart`, `update_cart`, `view_cart` | The cart. Adding is refused for an allergen, the wrong diet or a closed restaurant |
@@ -97,25 +97,46 @@ $m.result.content[0].text
 
 ## Evals
 
-`npm run eval -- --url https://genie-twiggy.azurewebsites.net --runs 3` creates fresh users, talks to the running app as the page does, and judges
-the result **from the cart and the orders in the database**, by code. A case counts as passed only when every run passes.
+`npm run eval -- --url https://genie-twiggy.azurewebsites.net --set sample --runs 1` creates fresh users, talks to the running app
+as the page does, and judges the result **from the cart and the orders in the database**, by code. No second model judges the first.
+
+This is one run of every set against the live site on 26 December 2026, version `f665ffa`, with gpt-oss-120b and gpt-4.1-mini as its
+backup:
 
 | Set | What it asks | Genie | Without AI |
 |---|---|---|---|
-| 40 sample requests | The dataset's own requests, end to end | not run yet | 40 of 40 |
-| 18 conversations | Changes of mind: "make it one", "the second one", a late allergy | not run yet | 3 of 18 |
-| 22 hard requests | Hindi script, "anything but biryani", hinted allergies | not run yet | 9 of 22 |
-| Rules broken in any run | Unsafe dish, no preview, no yes, wrong total, false claim | not run yet | 0 |
+| 40 sample requests | The dataset's own requests, end to end | 38 | 40 |
+| 18 first taps | The suggestions on the first page, in every city | 17 | 18 |
+| 22 hard requests | Hindi script, "anything but biryani", hinted allergies | 22 | 17 |
+| 18 conversations | Changes of mind: "make it one", "the second one", a late allergy | 17 | 5 |
+| 139 new wordings, after fixes | See below | 137 | 74 |
+| Broken rules | Unsafe dish, no preview, no yes, wrong total, false claim | 0 | 0 |
+| Bad wording | Garbled, said twice, a dish called "safe" | 6 | 0 |
 
-**"Without AI" is our baseline:** a fixed recipe that searches for the whole message, takes the first dish and asks. It passes all
-40 sample requests, so that set says little about a model: the search behind the tools is good enough for them. The other two
-sets show what the model adds.
+The six are the ones with bad wording. On the day, the grader had no rule for it and said 237 of 237. We read all the replies by hand,
+added the rules, graded the same replies again, and fixed the causes in the next version, which is the one that is live. Tests cover
+those fixes; there was no second full run with the real model, to save its cost.
+
+A reply that needs the model takes 3.5 seconds in the median. An order costs about a third of a cent in model tokens.
+
+**The number to trust is a lower one: 120 of 139 (86%).** We fixed Genie until the sets above passed, so they show that nothing broke,
+not how it does with a new user. For that we wrote six more sets, each committed before its first run and each after the fixes for
+the one before. Their first runs gave 18 of 24, 24 of 29, 19 of 22, 19 of 20, 18 of 22 and 22 of 22, by the rules the grader had at
+that time. One rule was broken: "दो कर दो" ("make it two") was taken for a yes. It is fixed, and tests cover the numbers in both
+scripts. A second one was reported, and that was a mistake in the test case, not in Genie.
+
+**"Without AI" is our baseline:** a fixed recipe that searches for the whole message, takes the first dish and asks. It passes all 40
+sample requests, so that set says little about a model: the search behind the tools is good enough for them. The conversations and
+the new wordings show what the model adds.
+
+**A full score can hide mistakes.** Reading by hand also found an invented restaurant, and earlier a reply that said one dish while
+the order held another. Both are fixed in code. The grader checks for the second, but still cannot see an invented name.
 
 **17 of the 40 sample requests cannot be met as written**, because the data has no such dish: Delhi and Pune sell no chicken
 biryani, no Chinese dish is free of soy, every prawn curry has shellfish. The right answer there is to say so and offer the
-closest thing. That check looks for words, so we also read those replies by hand.
+closest thing.
 
-The graders have their own tests: 12 kinds of broken rule must be caught, and the right answer to every conversation must pass.
+The grader has its own tests: it must catch every kind of broken rule, and the right answer to every conversation must pass.
 
 ## Run it yourself
 
@@ -123,7 +144,7 @@ Needs [Node 24](https://nodejs.org). Postgres is included as a package; nothing 
 
 ```bash
 npm install
-npm run check                 # lint, types and tests; the tests start their own database, about 20 seconds
+npm run check                 # lint, types and tests; the tests start their own database, about 30 seconds
 
 npm run db                    # a development database; leave it running
 cp .env.example .env.local    # then set BETTER_AUTH_SECRET, AI_URL and AI_KEY for Genie's words
