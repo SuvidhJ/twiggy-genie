@@ -34,6 +34,19 @@ suite('what an app is told about the card', () => {
     assert.doesNotMatch(text.replace('http://www.w3.org/2000/svg', ''), /https?:|src=|url\(|@import|fetch\(/);
     assert.doesNotMatch(text, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(/);
   });
+
+  test('ready-made requests ask for the preview first', async () => {
+    const { prompts } = await ask('prompts/list');
+    assert.deepEqual(
+      prompts.map((prompt: any) => prompt.name),
+      ['order_food', 'my_usual'],
+    );
+    const { messages } = await ask('prompts/get', {
+      name: 'order_food',
+      arguments: { craving: 'dosa', budget: '300' },
+    });
+    assert.match(messages[0].content.text, /dosa, for at most ₹300 in total.*only after I say yes/);
+  });
 });
 
 suite('the card', () => {
