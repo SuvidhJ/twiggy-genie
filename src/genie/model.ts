@@ -16,7 +16,24 @@ const BACKUP = process.env.BACKUP_MODEL ?? 'gpt-4.1-mini';
 
 export type Models = { main: LanguageModel; backup: LanguageModel };
 
-/** `main` moves to the backup by itself when it cannot start. `backup` is for when the main model answers badly. */
+type Streamed = Awaited<ReturnType<ReturnType<ReturnType<typeof createOpenAICompatible>>['doStream']>>;
+type Part = Streamed['stream'] extends ReadableStream<infer P> ? P : never;
+/** Passes a stream on. When it ends without a word or a call, another one takes its place. */
+const orElse = (stream: Streamed['stream'], instead: () => PromiseLike<{ stream: Streamed['stream'] }>) => {
+  let hasAnswered = false;
+  return stream.pipeThrough(
+    new TransformStream<Part, Part>({
+      async transform(part, out) {
+        if (part.type === 'tool-call' || part.type === 'error' || (part.type === 'text-delta' && part.delta.trim()))
+          hasAnswered = true;
+        if (part.type !== 'finish' || hasAnswered) return out.enqueue(part);
+        for await (const other of (await instead()).stream) if (other.type !== 'stream-start') out.enqueue(other);
+      },
+    }),
+  );
+};
+
+/** `main` moves to the backup by itself when it cannot start, or writes nothing. `backup` is for when the main model answers badly. */
 export function models(): Models {
   const host = createOpenAICompatible({
     name: 'genie',
@@ -44,7 +61,12 @@ export function models(): Models {
         specificationVersion: 'v4',
         wrapStream: async ({ doStream, params }) => {
           try {
-            return await doStream();
+            const result = await doStream();
+            const instead = () => {
+              console.error(`${MAIN} wrote nothing, using ${BACKUP}`);
+              return backup.doStream(params);
+            };
+            return { ...result, stream: orElse(result.stream, instead) };
           } catch (error) {
             if (params.abortSignal?.aborted) throw error;
             console.error(`${MAIN} did not start, using ${BACKUP}:`, String((error as Error).message).slice(0, 300));

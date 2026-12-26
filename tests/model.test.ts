@@ -7,6 +7,8 @@ import { streamText } from 'ai';
 
 const asked: any[] = [];
 let isFull = false;
+/** Models that think and then write nothing. */
+let silent: string[] = [];
 const host = createServer(async (request, response) => {
   let body = '';
   for await (const part of request) body += part;
@@ -19,7 +21,8 @@ const host = createServer(async (request, response) => {
   const chunk = (more: object) =>
     `data: ${JSON.stringify({ id: 'x', created: 0, model: `${sent.model}-2025`, choices: [], ...more })}\n\n`;
   response.writeHead(200, { 'content-type': 'text/event-stream' });
-  response.write(chunk({ choices: [{ index: 0, delta: { content: 'Hello' }, finish_reason: 'stop' }] }));
+  const delta = silent.includes(sent.model) ? { reasoning_content: 'Hm.' } : { content: 'Hello' };
+  response.write(chunk({ choices: [{ index: 0, delta, finish_reason: 'stop' }] }));
   response.write(chunk({ usage: { prompt_tokens: 1000, completion_tokens: 100, total_tokens: 1100 } }));
   response.end('data: [DONE]\n\n');
 });
@@ -43,6 +46,20 @@ test('the main model answers, thinks little and tells us what it used', async ()
   assert.equal(text, 'Hello');
   assert.equal(asked[0].reasoning_effort, 'low');
   assert.equal(costOf(model, usage), (1000 * 0.15 + 100 * 0.6) / 1e6);
+});
+
+test('when it writes nothing, the backup answers in its place', async context => {
+  context.mock.method(console, 'error', () => {});
+  silent = ['gpt-oss-120b'];
+  const { text, model } = await ask();
+  assert.equal(text, 'Hello');
+  assert.match(model, /^gpt-4\.1-mini/);
+  assert.deepEqual(asked[1].messages, asked[0].messages);
+
+  silent = ['gpt-oss-120b', 'gpt-4.1-mini'];
+  assert.equal((await ask()).text, '');
+  assert.equal(asked.length, 2, 'and only once');
+  silent = [];
 });
 
 test('when it is full, the backup answers the same question, without the setting it does not know', async context => {

@@ -10,6 +10,8 @@ import {
   streamText,
   toUIMessageStream,
 } from 'ai';
+import { readQuery } from '../commerce/read-query.ts';
+import { menuVocabulary } from '../commerce/search.ts';
 import { afterModel, closingLines } from './after-model.ts';
 import { handleAllergies } from './allergy-steps.ts';
 import type { Answer } from './answer-reader.ts';
@@ -205,6 +207,7 @@ async function contextFor(turn: Turn, cart: any, order: Record<string, any>, not
   const facts = `${await factsFor(turn.userId, cart, order, shown)}\nreply in: ${language}`;
   const portions = await hindiPortions(turn.text);
   if (note || portions) return [facts, portions, note].filter(Boolean).join('\n');
+  if (await isBlocked(turn)) return `${facts}\n${SEARCH_FIRST}`;
   const unclear = await shouldAsk(turn.text, {
     inCart: cart?.items.length ?? 0,
     shown: shown.length,
@@ -213,6 +216,16 @@ async function contextFor(turn: Turn, cart: any, order: Record<string, any>, not
   return unclear
     ? `${facts}\nhint: nothing in this message says what food is wanted; if they want food, ask one short question`
     : facts;
+}
+
+/** Refusing from the profile alone, the model offered a "fish curry" that no menu has. */
+const SEARCH_FIRST =
+  'hint: their profile rules out the food they name. Call search_restaurants with it anyway: it returns what is there instead. Offer nothing else';
+/** The food in the message is on the menus here, and all of it is hidden for this user. */
+async function isBlocked({ call, text }: Turn) {
+  if (!readQuery(text, await menuVocabulary()).terms.length) return false;
+  const { total_matches, hidden } = (await call('search_restaurants', { query: text })) as Record<string, any>;
+  return total_matches === 0 && hidden?.allergen + hidden?.diet > 0;
 }
 
 /** Cut at a user message, so that a tool call is never separated from its result. */
