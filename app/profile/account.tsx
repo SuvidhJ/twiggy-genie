@@ -1,5 +1,5 @@
 'use client';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { api, messageOf } from '../ui/api.ts';
 
 export type Account = { is_guest: boolean; email: string | null };
@@ -9,6 +9,11 @@ export function AccountCard({ account, onKept }: { account: Account; onKept: (ac
   const [problem, setProblem] = useState('');
   const [done, setDone] = useState('');
   const [saving, setSaving] = useState(false);
+  // The link to it is older than this card, which comes with the profile.
+  const card = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (location.hash === '#account') card.current!.scrollIntoView();
+  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,7 +49,7 @@ export function AccountCard({ account, onKept }: { account: Account; onKept: (ac
   );
 
   return (
-    <section className="card" id="account">
+    <section ref={card} className="card" id="account">
       <h2>{account.is_guest ? 'Keep your orders and chats' : 'Your account'}</h2>
       {account.is_guest ? (
         <p>You are here as a guest, only in this browser. Add an email and a password to come back from anywhere.</p>

@@ -44,7 +44,16 @@ test('nobody takes over an account this way', async () => {
   assert.equal((await keepAs(guest, { ...good, email: known.email })).status, 409, 'an email that is in use');
   assert.equal((await keepAs(known, good)).status, 409, 'not a guest');
   assert.equal((await keepAs(new Visitor(), good)).status, 401, 'not signed in');
-  for (const wrong of [{ name: ' ' }, { email: 'asha' }, { email: 'a@guest.invalid' }, { password: 'short' }])
+  for (const wrong of [
+    { name: ' ' },
+    { email: 'asha' },
+    { email: 'a@guest.invalid' },
+    { password: 'short' },
+    { name: 'a\0' },
+    // The login refuses these, so they must not be saved.
+    { email: 'asha@gmail.c' },
+    { email: 'a..b@example.com' },
+  ])
     assert.equal((await keepAs(guest, { ...good, ...wrong })).status, 400, JSON.stringify(wrong));
   assert.deepEqual(await accountOf(guest), { is_guest: true, email: null });
   assert.equal((await known.signIn()).status, 200, 'their password is as it was');

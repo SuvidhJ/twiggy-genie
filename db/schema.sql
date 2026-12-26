@@ -194,7 +194,7 @@ create table cart_items (
 
 -- ---------- 6. Previews and orders. No order can exist without a preview of the same user, stage and total.
 create table previews (
-  id_hash text primary key,                             -- the confirmation id itself is never stored
+  id_hash text primary key,                             -- the id itself is not stored here
   user_id text not null references users on delete cascade,
   stage integer not null default 1 check (stage in (1, 2)),
   snapshot jsonb not null,

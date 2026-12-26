@@ -15,7 +15,7 @@ type Order = {
   items: { dish_id: string; name: string; quantity: number; price: number; added_by?: string }[];
 };
 const isOver = (status: string) => status === 'DELIVERED' || status === 'CANCELLED';
-const MOST = 50;
+const MOST = 20; // what the history gives at most
 
 /** Every order with what it cost, to look up or to have again. */
 export default function OrdersPage() {

@@ -1,7 +1,7 @@
 'use client';
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport } from 'ai';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SavedChat } from '../../src/genie/chat-store.ts';
 import type { ConfirmCard, GenieMessage } from '../../src/genie/types.ts';
 import { api, messageOf } from '../ui/api.ts';
@@ -49,14 +49,33 @@ export function useGenie(saved: SavedChat | null) {
   const { setMessages, sendMessage, clearError } = chat;
   const isReplying = chat.status === 'submitted' || chat.status === 'streaming';
 
+  const sentHere = useRef(0);
+  useEffect(() => {
+    sentHere.current = countSent(chat.messages);
+  }, [chat.messages]);
+
+  /**
+   * Shows what the server has. 'missing': it never got the last message, so that stays on the page and can be sent
+   * again. 'away': we could not ask.
+   */
   const reload = useCallback(async () => {
     const { ok, data } = await api('GET', `/api/chat?id=${id}`);
-    if (!ok || !data.chat) return;
-    setMessages(data.chat.messages);
+    if (!ok) return 'away';
+    const messages: GenieMessage[] = data.chat?.messages ?? [];
+    if (countSent(messages) < sentHere.current) return 'missing';
+    if (!data.chat) return 'shown';
+    setMessages(messages);
     setConfirm(data.chat.confirm);
     setAsk(data.chat.ask);
     setFinishing(data.chat.busy);
+    return data.chat.busy || messages.at(-1)?.role !== 'user' ? 'shown' : 'unanswered';
   }, [id, setMessages]);
+
+  // The connection broke in the middle of a reply. The server finishes and saves it all the same.
+  const { error } = chat;
+  useEffect(() => {
+    if (error) void reload().then(found => found === 'shown' && clearError());
+  }, [error, reload, clearError]);
 
   useEffect(() => {
     if (!finishing) return;
@@ -78,6 +97,14 @@ export function useGenie(saved: SavedChat | null) {
     clearError();
     if (unanswered) setMessages(messages => messages.slice(0, -1));
     void sendMessage({ text: text.trim() });
+  };
+
+  /** The server may have the message although no answer came. Sending it twice could add a dish twice. */
+  const sendAgain = async () => {
+    const found = await reload();
+    if (found === 'away') setNotice('No connection. Try again in a moment.');
+    else if (found === 'shown') clearError();
+    else send(unanswered);
   };
 
   /** Asks the server for the total and shows the same card Genie would. */
@@ -125,6 +152,7 @@ export function useGenie(saved: SavedChat | null) {
     isStale,
     error: chat.error && problemIn(chat.error),
     send,
+    sendAgain,
     review,
     placeOrder,
     keepCart: () => send('no'),
@@ -136,6 +164,8 @@ export function useGenie(saved: SavedChat | null) {
   };
 }
 export type Genie = ReturnType<typeof useGenie>;
+
+const countSent = (messages: GenieMessage[]) => messages.filter(({ role }) => role === 'user').length;
 
 /** The server's plain sentence, when it sent one. */
 function problemIn(error: Error) {

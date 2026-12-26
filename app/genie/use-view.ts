@@ -16,12 +16,17 @@ export function useView() {
   const show = (view: View, restaurant = '') => {
     if (view === open && restaurant === at) return;
     const query = new URLSearchParams({ ...(view !== 'chat' && { view }), ...(restaurant && { at: restaurant }) });
-    window.history.pushState({ opened: true }, '', query.size ? `/genie?${query}` : '/genie');
+    window.history.pushState({ opened: true, from: open }, '', query.size ? `/genie?${query}` : '/genie');
   };
   /** One step back. Someone who came by a link has no step to go back to. */
   const close = () => {
     if (window.history.state?.opened) window.history.back();
     else window.history.replaceState(null, '', at ? '/genie?view=menu' : '/genie');
   };
-  return { open, at, show, close };
+  /** To the chat, from wherever this was opened. */
+  const leave = () => {
+    if (window.history.state?.from === 'cart') show('chat');
+    else close();
+  };
+  return { open, at, show, close, leave };
 }

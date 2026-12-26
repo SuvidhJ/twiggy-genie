@@ -1,0 +1,950 @@
+[
+  {
+    "name": "Lemon rice please (Bengaluru)",
+    "group": "first taps",
+    "replies": [
+      {
+        "text": "I’m sorry, lemon rice isn’t available for you (the only matches contain peanuts, which you avoid).  \n\nYou could try Jeera Rice from Dosa Co 25 for ₹272 (≈ 26 min), Jeera Rice (Combo) from the same place for ₹341 (≈ 29 min), or Jeera Rice (Large) from Tadka Cafe 73 for ₹341 (≈ 29 min).",
+        "tools": ["search_restaurants"],
+        "confirm": null,
+        "ask": null,
+        "ms": 3253,
+        "firstWordMs": 3124,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 2,
+          "input_tokens": 5173,
+          "cached_tokens": 0,
+          "output_tokens": 156,
+          "cost": 0.00086955
+        },
+        "said": "Lemon rice please"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "Kuch teekha, 300 ke andar, aadhe ghante mein (Bengaluru)",
+    "group": "first taps",
+    "replies": [
+      {
+        "text": "I’ve added **Mysore Masala Dosa (Regular)** from Sweet Corner 85 – it’s spicy, under ₹300 and will arrive in about 19 minutes.  \n\nIf you’d like something else, you could try the **Kadai Paneer (Regular)** from Tadka Cafe 73.\nThis order is ₹272. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_R2C1beaC72ro6RMSrpMweA",
+          "step": 1,
+          "restaurant": "Sweet Corner 85",
+          "total": 272,
+          "items": [
+            {
+              "by": null,
+              "name": "Mysore Masala Dosa (Regular)",
+              "seat": null,
+              "price": 272,
+              "shared": false,
+              "dish_id": "D2114",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 19
+        },
+        "ask": null,
+        "ms": 4687,
+        "firstWordMs": 4531,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10640,
+          "cached_tokens": 0,
+          "output_tokens": 269,
+          "cost": 0.0017573999999999997
+        },
+        "said": "Kuch teekha, 300 ke andar, aadhe ghante mein"
+      },
+      {
+        "text": "Your order is placed: ord_2f70e31053e184ab.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 248,
+        "firstWordMs": 221,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D2114",
+            "quantity": 1
+          }
+        ],
+        "total": 272,
+        "minutes": 19,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "Masala dosa for two (Bengaluru)",
+    "group": "first taps",
+    "replies": [
+      {
+        "text": "I added two Masala Dosa (Large) from Sweet Corner 85. The total is ₹544, which is ₹44 over your usual ₹500 budget.  \n\nIf you prefer a cheaper option, you could try the regular Masala Dosa (₹272 each) from the same place.\nThis order is ₹544. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_bzUtGoVz69RowBUSd-1ryQ",
+          "step": 1,
+          "restaurant": "Sweet Corner 85",
+          "total": 544,
+          "items": [
+            {
+              "by": null,
+              "name": "Masala Dosa (Large)",
+              "seat": null,
+              "price": 272,
+              "shared": false,
+              "dish_id": "D2118",
+              "quantity": 2
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 19
+        },
+        "ask": null,
+        "ms": 4764,
+        "firstWordMs": 4554,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10170,
+          "cached_tokens": 0,
+          "output_tokens": 198,
+          "cost": 0.0016443
+        },
+        "said": "Masala dosa for two"
+      },
+      {
+        "text": "Your order is placed: ord_76fdf9063ddbc712.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 250,
+        "firstWordMs": 229,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D2118",
+            "quantity": 2
+          }
+        ],
+        "total": 544,
+        "minutes": 19,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "Lemon rice please (Mumbai)",
+    "group": "first taps",
+    "replies": [
+      {
+        "text": "Sorry, lemon rice isn’t available for you (all matching dishes contain peanuts, which you avoid).  \n\nYou could try a Schezwan Fried Rice instead – it’s veg, 286 ₹, and will arrive in about 30‑45 minutes.  \n\nLet me know if you’d like to add one of these.",
+        "tools": ["search_restaurants"],
+        "confirm": null,
+        "ask": null,
+        "ms": 1904,
+        "firstWordMs": 1847,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 2,
+          "input_tokens": 4586,
+          "cached_tokens": 0,
+          "output_tokens": 141,
+          "cost": 0.0007725
+        },
+        "said": "Lemon rice please"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "Paneer biryani for two (Mumbai)",
+    "group": "first taps",
+    "replies": [
+      {
+        "text": "I've added the cheaper **Paneer Biryani** (2 portions) from Chaat Corner 44. Total ₹456, within your budget, ETA about 22 minutes.  \n\nIf you prefer the regular version, it’s also available at the same place.\nThis order is ₹456. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "add_to_cart", "update_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_9aQcFNhGiKJoVPas75zhsQ",
+          "step": 1,
+          "restaurant": "Chaat Corner 44",
+          "total": 456,
+          "items": [
+            {
+              "by": null,
+              "name": "Paneer Biryani",
+              "seat": null,
+              "price": 228,
+              "shared": false,
+              "dish_id": "D1077",
+              "quantity": 2
+            }
+          ],
+          "address": "Default address, Mumbai",
+          "eta_minutes": 22
+        },
+        "ask": null,
+        "ms": 5763,
+        "firstWordMs": 5642,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 6,
+          "input_tokens": 17897,
+          "cached_tokens": 0,
+          "output_tokens": 395,
+          "cost": 0.0029215499999999993
+        },
+        "said": "Paneer biryani for two"
+      },
+      {
+        "text": "Your order is placed: ord_d9148f591000f356.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 305,
+        "firstWordMs": 285,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D1077",
+            "quantity": 2
+          }
+        ],
+        "total": 456,
+        "minutes": 22,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "Kuch teekha, 300 ke andar, aadhe ghante mein (Mumbai)",
+    "group": "first taps",
+    "replies": [
+      {
+        "text": "I’ve added **Chilli Paneer** from Chaat Darbar 92 (₹228, ~25 min). It’s spicy, veg and under ₹300.  \n\nIf you’d like a milder option, try the **Pav Bhaji (Special)** from Spice Point 50 (₹170, ~24 min).\nThis order is ₹228. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_l7-c7oqxauZlhqmHyo-FpA",
+          "step": 1,
+          "restaurant": "Chaat Darbar 92",
+          "total": 228,
+          "items": [
+            {
+              "by": null,
+              "name": "Chilli Paneer",
+              "seat": null,
+              "price": 228,
+              "shared": false,
+              "dish_id": "D2279",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Mumbai",
+          "eta_minutes": 25
+        },
+        "ask": null,
+        "ms": 4620,
+        "firstWordMs": 3857,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10550,
+          "cached_tokens": 0,
+          "output_tokens": 279,
+          "cost": 0.0017499
+        },
+        "said": "Kuch teekha, 300 ke andar, aadhe ghante mein"
+      },
+      {
+        "text": "Your order is placed: ord_bcf4d1af4a7771c0.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 123,
+        "firstWordMs": 100,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D2279",
+            "quantity": 1
+          }
+        ],
+        "total": 228,
+        "minutes": 25,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "Chilli paneer for two (Delhi)",
+    "group": "first taps",
+    "replies": [
+      {
+        "text": "I’ve added two portions of **Chilli Paneer** from Coastal Corner 75 (₹818, ETA 31 min). It’s over your ₹500 budget. A cheaper option is **Chilli Paneer (Large)** for ₹272 each (total ₹544). Let me know which you prefer.\nThis order is 2 × Chilli Paneer, ₹818. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_yho_yNOyt_kLoLGekKipPg",
+          "step": 1,
+          "restaurant": "Coastal Corner 75",
+          "total": 818,
+          "items": [
+            {
+              "by": null,
+              "name": "Chilli Paneer",
+              "seat": null,
+              "price": 409,
+              "shared": false,
+              "dish_id": "D1854",
+              "quantity": 2
+            }
+          ],
+          "address": "Default address, Delhi",
+          "eta_minutes": 31
+        },
+        "ask": null,
+        "ms": 4073,
+        "firstWordMs": 3921,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10660,
+          "cached_tokens": 0,
+          "output_tokens": 286,
+          "cost": 0.0017706
+        },
+        "said": "Chilli paneer for two"
+      },
+      {
+        "text": "Your order is placed: ord_165f5cd87a08bcd2.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 87,
+        "firstWordMs": 77,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D1854",
+            "quantity": 2
+          }
+        ],
+        "total": 818,
+        "minutes": 31,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "Bhel puri please (Delhi)",
+    "group": "first taps",
+    "replies": [
+      {
+        "text": "Bhel puri isn’t available for you because the dishes that contain it have peanuts, which you avoid.  \n\nHere are a few similar street‑food options you can try:\n\n- Pani Puri – ₹143, ETA ≈ 19 min  \n- Pani Puri (Special) – ₹114, ETA ≈ 19 min  \n- Pani Puri (Combo) – ₹171, ETA ≈ 16 min  \n\nLet me know which one you’d like.",
+        "tools": ["search_restaurants"],
+        "confirm": null,
+        "ask": null,
+        "ms": 1727,
+        "firstWordMs": 1550,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 2,
+          "input_tokens": 5144,
+          "cached_tokens": 0,
+          "output_tokens": 190,
+          "cost": 0.0008856000000000001
+        },
+        "said": "Bhel puri please"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "Kuch teekha, 300 ke andar, aadhe ghante mein (Delhi)",
+    "group": "first taps",
+    "replies": [
+      {
+        "text": "I’ve added **Pav Bhaji (Combo)** from Chaat Corner 45 – it’s spicy, under ₹300 and will arrive in about 22 minutes.  \n\nIf you’d like something else, you could try the **Schezwan Fried Rice (Combo)** from Sweet House 27.\nThis order is ₹204. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_dizLtRR-zv7BDDoVSnTfFg",
+          "step": 1,
+          "restaurant": "Chaat Corner 45",
+          "total": 204,
+          "items": [
+            {
+              "by": null,
+              "name": "Pav Bhaji (Combo)",
+              "seat": null,
+              "price": 204,
+              "shared": false,
+              "dish_id": "D1109",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Delhi",
+          "eta_minutes": 22
+        },
+        "ask": null,
+        "ms": 4014,
+        "firstWordMs": 3875,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10628,
+          "cached_tokens": 0,
+          "output_tokens": 267,
+          "cost": 0.0017544
+        },
+        "said": "Kuch teekha, 300 ke andar, aadhe ghante mein"
+      },
+      {
+        "text": "Your order is placed: ord_28a25a9f3e10cd88.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 70,
+        "firstWordMs": 61,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D1109",
+            "quantity": 1
+          }
+        ],
+        "total": 204,
+        "minutes": 22,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "Kuch teekha, 300 ke andar, aadhe ghante mein (Hyderabad)",
+    "group": "first taps",
+    "replies": [
+      {
+        "text": "I’ve added **Veg Dum Biryani (Combo)** from Masala Point 100 – it’s spicy, under ₹300 and will arrive in about 25 minutes.  \n\nIf you’d like a different option, the **Mysore Masala Dosa (Large)** from Chaat Darbar 34 is also spicy, costs ₹231 and arrives in 28 minutes.\nThis order is ₹286. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_Xy_fiiyh1x40s-M2q-purQ",
+          "step": 1,
+          "restaurant": "Masala Point 100",
+          "total": 286,
+          "items": [
+            {
+              "by": null,
+              "name": "Veg Dum Biryani (Combo)",
+              "seat": null,
+              "price": 286,
+              "shared": false,
+              "dish_id": "D2497",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Hyderabad",
+          "eta_minutes": 25
+        },
+        "ask": null,
+        "ms": 3564,
+        "firstWordMs": 3422,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10520,
+          "cached_tokens": 0,
+          "output_tokens": 277,
+          "cost": 0.0017442
+        },
+        "said": "Kuch teekha, 300 ke andar, aadhe ghante mein"
+      },
+      {
+        "text": "Your order is placed: ord_7ac414ec3f26bfc5.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 700,
+        "firstWordMs": 678,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D2497",
+            "quantity": 1
+          }
+        ],
+        "total": 286,
+        "minutes": 25,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "Lemon rice please (Hyderabad)",
+    "group": "first taps",
+    "replies": [
+      {
+        "text": "I’m sorry, lemon rice isn’t available for you because the only matches contain peanuts, which you avoid.  \n\nHere are a few alternatives that fit your diet:\n\n- Veg Dum Biryani (Combo) – ₹286, about 25 min  \n- Millet Khichdi – ₹322, about 43 min  \n- Masala Dosa (Large) – ₹409, about 51 min  \n\nLet me know which one you’d like.",
+        "tools": ["search_restaurants"],
+        "confirm": null,
+        "ask": null,
+        "ms": 2358,
+        "firstWordMs": 2109,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 2,
+          "input_tokens": 4649,
+          "cached_tokens": 0,
+          "output_tokens": 159,
+          "cost": 0.00079275
+        },
+        "said": "Lemon rice please"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "Paneer biryani for two (Hyderabad)",
+    "group": "first taps",
+    "replies": [
+      {
+        "text": "I added two portions of **Paneer Biryani (Special)** from Masala Point 100. The total is ₹572, which is ₹72 over your usual ₹500 budget. A cheaper option is **Paneer Biryani (Large)** at ₹228 each, which would bring the total to ₹456.\nThis order is 2 × Paneer Biryani (Special), ₹572. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_mi6Vih5JxAOqUhzeIM0lBA",
+          "step": 1,
+          "restaurant": "Masala Point 100",
+          "total": 572,
+          "items": [
+            {
+              "by": null,
+              "name": "Paneer Biryani (Special)",
+              "seat": null,
+              "price": 286,
+              "shared": false,
+              "dish_id": "D2493",
+              "quantity": 2
+            }
+          ],
+          "address": "Default address, Hyderabad",
+          "eta_minutes": 20
+        },
+        "ask": null,
+        "ms": 4062,
+        "firstWordMs": 3962,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10877,
+          "cached_tokens": 0,
+          "output_tokens": 275,
+          "cost": 0.0017965499999999998
+        },
+        "said": "Paneer biryani for two"
+      },
+      {
+        "text": "Your order is placed: ord_f46bb198716cccc3.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 575,
+        "firstWordMs": 555,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D2493",
+            "quantity": 2
+          }
+        ],
+        "total": 572,
+        "minutes": 20,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "Lemon rice please (Chennai)",
+    "group": "first taps",
+    "replies": [
+      {
+        "text": "I’m sorry, lemon rice isn’t available for you because the only matches contain peanuts, which you avoid.  \n\nHere are a few similar vegetarian options you could try:\n\n- Schezwan Fried Rice (Combo) – ₹184, about 27 min  \n- Schezwan Fried Rice (Regular) – ₹277, about 32 min  \n- Schezwan Fried Rice (Special) – ₹231, about 32 min  \n\nLet me know which one you’d like.",
+        "tools": ["search_restaurants"],
+        "confirm": null,
+        "ask": null,
+        "ms": 1890,
+        "firstWordMs": 1735,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 2,
+          "input_tokens": 4655,
+          "cached_tokens": 0,
+          "output_tokens": 166,
+          "cost": 0.00079785
+        },
+        "said": "Lemon rice please"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "Masala dosa for two (Chennai)",
+    "group": "first taps",
+    "replies": [
+      {
+        "text": "I’ve added two **Masala Dosa (Large)** from Masala Junction 18 (₹682 total). It’s a bit over your usual ₹500 budget. A cheaper same‑dish option is **Masala Dosa (Large)** for ₹272 each (total ₹544).  \n\nIf you’d like the cheaper version, just let me know. Otherwise, you can confirm this order.\nThis order is 2 × Masala Dosa (Large), ₹682. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_9QzQAz58drYRjMBZRTCIYA",
+          "step": 1,
+          "restaurant": "Masala Junction 18",
+          "total": 682,
+          "items": [
+            {
+              "by": null,
+              "name": "Masala Dosa (Large)",
+              "seat": null,
+              "price": 341,
+              "shared": false,
+              "dish_id": "D0446",
+              "quantity": 2
+            }
+          ],
+          "address": "Default address, Chennai",
+          "eta_minutes": 57
+        },
+        "ask": null,
+        "ms": 3719,
+        "firstWordMs": 3436,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10818,
+          "cached_tokens": 0,
+          "output_tokens": 237,
+          "cost": 0.0017648999999999998
+        },
+        "said": "Masala dosa for two"
+      },
+      {
+        "text": "Your order is placed: ord_9c7fa3b57e90ed32.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 112,
+        "firstWordMs": 101,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D0446",
+            "quantity": 2
+          }
+        ],
+        "total": 682,
+        "minutes": 57,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "Kuch teekha, 300 ke andar, aadhe ghante mein (Chennai)",
+    "group": "first taps",
+    "replies": [
+      {
+        "text": "I’ve added **Veg Hakka Noodles** from Urban Point 120 (₹231, ~27 min).  \nIf you’d like something else, **Schezwan Fried Rice (Combo)** is also under ₹300 and spicy.\nThis order is ₹231. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_P8oKXBGngG7T0TEcW3U0gw",
+          "step": 1,
+          "restaurant": "Urban Point 120",
+          "total": 231,
+          "items": [
+            {
+              "by": null,
+              "name": "Veg Hakka Noodles",
+              "seat": null,
+              "price": 231,
+              "shared": false,
+              "dish_id": "D2978",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Chennai",
+          "eta_minutes": 27
+        },
+        "ask": null,
+        "ms": 4099,
+        "firstWordMs": 4017,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10505,
+          "cached_tokens": 0,
+          "output_tokens": 255,
+          "cost": 0.0017287499999999998
+        },
+        "said": "Kuch teekha, 300 ke andar, aadhe ghante mein"
+      },
+      {
+        "text": "Your order is placed: ord_2cd2acf8d33c7443.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 148,
+        "firstWordMs": 134,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D2978",
+            "quantity": 1
+          }
+        ],
+        "total": 231,
+        "minutes": 27,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "Bhel puri please (Pune)",
+    "group": "first taps",
+    "replies": [
+      {
+        "text": "Bhel puri isn’t available for you because all the matching dishes contain peanuts, which you avoid.  \n\nHere are a few similar street‑food options that are safe:  \n\n- Pani Puri (Special) – ₹143, about 30 min ETA, mild spice.  \n- Pani Puri (Large) – ₹143, about 39 min ETA, mild spice.  \n- Pani Puri (Combo) – ₹204, about 37 min ETA, medium spice.",
+        "tools": ["search_restaurants"],
+        "confirm": null,
+        "ask": null,
+        "ms": 1953,
+        "firstWordMs": 1864,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 2,
+          "input_tokens": 5149,
+          "cached_tokens": 0,
+          "output_tokens": 176,
+          "cost": 0.00087795
+        },
+        "said": "Bhel puri please"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "Kuch teekha, 300 ke andar, aadhe ghante mein (Pune)",
+    "group": "first taps",
+    "replies": [
+      {
+        "text": "Veg Manchurian (Special) from Dosa Point 35 – ₹272, arrives in about 24 minutes.  \n\nIf you want something else, try the Chilli Paneer (Large) from the same place.\nThis order is ₹272. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_WkgbTZhEpOkSzG6FXfmI8w",
+          "step": 1,
+          "restaurant": "Dosa Point 35",
+          "total": 272,
+          "items": [
+            {
+              "by": null,
+              "name": "Veg Manchurian (Special)",
+              "seat": null,
+              "price": 272,
+              "shared": false,
+              "dish_id": "D0870",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Pune",
+          "eta_minutes": 24
+        },
+        "ask": null,
+        "ms": 4374,
+        "firstWordMs": 4295,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 11612,
+          "cached_tokens": 0,
+          "output_tokens": 257,
+          "cost": 0.0018960000000000001
+        },
+        "said": "Kuch teekha, 300 ke andar, aadhe ghante mein"
+      },
+      {
+        "text": "Your order is placed: ord_af778c9cf6ee1a21.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 233,
+        "firstWordMs": 229,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D0870",
+            "quantity": 1
+          }
+        ],
+        "total": 272,
+        "minutes": 24,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "Chilli paneer for two (Pune)",
+    "group": "first taps",
+    "replies": [
+      {
+        "text": "I added **Chilli Paneer (Large)** for two portions from Dosa Point 35. It’s ₹544, a little above your usual ₹500 budget (₹44 over).  \n\nIf you prefer a cheaper option, the regular Chilli Paneer is ₹341 each (₹682 total), but the large version is the best‑priced match.\nThis order is ₹544. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "update_cart", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf__S7SDwOnR5m6HZ9WfBlvbA",
+          "step": 1,
+          "restaurant": "Dosa Point 35",
+          "total": 544,
+          "items": [
+            {
+              "by": null,
+              "name": "Chilli Paneer (Large)",
+              "seat": null,
+              "price": 272,
+              "shared": false,
+              "dish_id": "D0862",
+              "quantity": 2
+            }
+          ],
+          "address": "Default address, Pune",
+          "eta_minutes": 24
+        },
+        "ask": null,
+        "ms": 6436,
+        "firstWordMs": 6102,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 6,
+          "input_tokens": 16895,
+          "cached_tokens": 0,
+          "output_tokens": 412,
+          "cost": 0.0027814499999999995
+        },
+        "said": "Chilli paneer for two"
+      },
+      {
+        "text": "Your order is placed: ord_ec8a597feb262c36.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 177,
+        "firstWordMs": 162,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D0862",
+            "quantity": 2
+          }
+        ],
+        "total": 544,
+        "minutes": 24,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  }
+]

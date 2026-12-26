@@ -169,6 +169,8 @@ the order held another. Both are fixed in code. The grader checks for the second
 biryani, no Chinese dish is free of soy, every prawn curry has shellfish. The right answer there is to say so and offer the
 closest thing.
 
+Every conversation of that run is in [evals/published](evals/published).
+
 The grader has its own tests: it must catch every kind of broken rule, and the right answer to every conversation must pass.
 
 ## Run it yourself

@@ -43,7 +43,7 @@ export function Cart({ live, busy, onChange, onReview, onBrowse, onAgain, onClos
   return (
     <aside className="cart" aria-label="Your cart">
       <div className="cart-head">
-        <h2>Your cart</h2>
+        <h2 tabIndex={-1}>Your cart</h2>
         <button type="button" className="plain close" onClick={onClose}>
           Close
         </button>

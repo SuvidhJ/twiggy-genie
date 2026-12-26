@@ -37,6 +37,7 @@ type Props = {
   onOpen: (restaurantId: string) => void;
   /** One step back: to all dishes, or to the chat. */
   onClose: () => void;
+  onLeave: () => void;
   items: LiveItem[];
   avoid: string[];
   /** Those of their city. */
@@ -44,13 +45,16 @@ type Props = {
 };
 
 /** Browse and add without Genie: the shop works even when the model does not. */
-export function Menu({ asked, onAsk, onChange, at, onOpen, onClose, items, avoid, cuisines }: Props) {
+export function Menu({ asked, onAsk, onChange, at, onOpen, onClose, onLeave, items, avoid, cuisines }: Props) {
   const [found, setFound] = useState<Found | null>(null);
   /** What the list on the page answers. Until it is what was asked, the list is an old one. */
   const [answered, setAnswered] = useState<Asked | null>(null);
   const isLooking = answered !== asked;
   const [full, setFull] = useState<FullMenu | null>(null);
   const [problem, setProblem] = useState('');
+  /** A dish that could not be added: said beside it, because the list is long. */
+  const [notAdded, setNotAdded] = useState<{ id: string; why: string } | null>(null);
+  const [tries, setTries] = useState(0);
   /** A dish from another restaurant: adding it would empty the cart, so ask. */
   const [switching, setSwitching] = useState<{ dish: Dish; current: string } | null>(null);
 
@@ -73,6 +77,8 @@ export function Menu({ asked, onAsk, onChange, at, onOpen, onClose, items, avoid
   useEffect(() => {
     let isOld = false;
     setFull(null);
+    setProblem('');
+    setNotAdded(null);
     if (!at) return;
     void shop('get_menu', { restaurant_id: at }).then(answer => {
       if (isOld) return;
@@ -82,7 +88,7 @@ export function Menu({ asked, onAsk, onChange, at, onOpen, onClose, items, avoid
     return () => {
       isOld = true;
     };
-  }, [at]);
+  }, [at, tries]);
 
   // A whole menu starts at its top. Back from it, the list is where it was.
   const panel = useRef<HTMLElement>(null);
@@ -101,7 +107,7 @@ export function Menu({ asked, onAsk, onChange, at, onOpen, onClose, items, avoid
     setSwitching(null);
     const answer = await onChange(() => shop('add_to_cart', { dish_id: dish.id, replace_cart: replace }));
     if (answer.data?.code === 'DIFFERENT_RESTAURANT') return setSwitching({ dish, current: answer.data.current });
-    setProblem(answer.ok && !answer.data.code ? '' : messageOf(answer));
+    setNotAdded(answer.ok && !answer.data.code ? null : { id: dish.id, why: messageOf(answer) });
   }
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -133,9 +139,18 @@ export function Menu({ asked, onAsk, onChange, at, onOpen, onClose, items, avoid
                 Empty the cart from {switching.current} and add
               </button>
             ) : (
-              <button type="button" onClick={() => add(dish)} aria-label={`Add ${dish.name}`}>
+              <button
+                type="button"
+                onClick={() => add(dish)}
+                aria-label={inCart ? `Added, ${inCart}: ${dish.name}. Add one more` : `Add ${dish.name}`}
+              >
                 {inCart ? `Added, ${inCart}` : 'Add'}
               </button>
+            )}
+            {notAdded?.id === dish.id && (
+              <p className="problem" role="alert">
+                {notAdded.why}
+              </p>
             )}
           </li>
         );
@@ -176,12 +191,28 @@ export function Menu({ asked, onAsk, onChange, at, onOpen, onClose, items, avoid
       </section>
     );
 
+  if (at && problem)
+    return (
+      <section ref={panel} className="menu" aria-label="Menu">
+        <div className="cart-head">
+          <h2 tabIndex={-1}>Menu</h2>
+          <button type="button" className="plain" onClick={onClose}>
+            Back to all dishes
+          </button>
+        </div>
+        {alert}
+        <button type="button" onClick={() => setTries(tries + 1)}>
+          Try again
+        </button>
+      </section>
+    );
+
   const places = found?.restaurants.length ? found.restaurants : (found?.similar ?? []);
   return (
     <section ref={panel} className="menu" aria-label="Menu" aria-busy={isLooking}>
       <div className="cart-head">
         <h2 tabIndex={-1}>Menu</h2>
-        <button type="button" className="plain" onClick={onClose}>
+        <button type="button" className="plain" onClick={onLeave}>
           Back to chat
         </button>
       </div>

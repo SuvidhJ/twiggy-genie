@@ -38,8 +38,7 @@ export function Chat({ genie, live, isLost, profile, isChanging }: Props) {
   const blockedTap = isOpen ? tapForAnotherRestaurant(messages) : undefined;
 
   return (
-    <main className="chat">
-      <h1 className="unseen">Chat with Genie</h1>
+    <div className="chat">
       <div className="log" role="log" aria-live="off" tabIndex={0} aria-label="Conversation">
         {messages.length === 0 && (
           <section className="welcome">
@@ -147,7 +146,7 @@ export function Chat({ genie, live, isLost, profile, isChanging }: Props) {
         {unanswered && (
           <div className="starters">
             {!error && <p>That reply was cut off.</p>}
-            <button type="button" onClick={() => send(unanswered)}>
+            <button type="button" onClick={genie.sendAgain}>
               Send again
             </button>
           </div>
@@ -168,7 +167,7 @@ export function Chat({ genie, live, isLost, profile, isChanging }: Props) {
         onStop={genie.stop}
         spoken={busy ? '' : spokenLine(last)}
       />
-    </main>
+    </div>
   );
 }
 

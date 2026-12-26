@@ -69,7 +69,7 @@ function Shop({ profile, cuisines, isGuest, chat, onNewChat }: Loaded & { onNewC
   const { live, isLost } = useLive();
   const genie = useGenie(chat);
   /** On a phone, one of these covers the chat. */
-  const { open, at, show, close } = useView();
+  const { open, at, show, close, leave } = useView();
   const [asked, setAsked] = useState(EVERYTHING);
   const [changing, setChanging] = useState(false);
   const count = live?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0;
@@ -81,13 +81,23 @@ function Shop({ profile, cuisines, isGuest, chat, onNewChat }: Loaded & { onNewC
   }, [progress]);
 
   // What they typed on the first page, or an old order they want again. Taken out first, so that it is sent once.
-  const { send } = genie;
-  const first = useRef(send);
+  // While an earlier reply is still being written, it waits.
+  const { send, finishing } = genie;
+  const sendNow = useRef(send);
   useEffect(() => {
+    sendNow.current = send;
+  });
+  useEffect(() => {
+    if (finishing) return;
     const craving = sessionStorage.getItem('craving');
     sessionStorage.removeItem('craving');
-    if (craving) first.current(craving);
-  }, []);
+    if (craving) sendNow.current(craving);
+  }, [finishing]);
+
+  // On a phone the button that opened the cart is gone now, so the keyboard goes on from its heading.
+  useEffect(() => {
+    if (open === 'cart') document.querySelector<HTMLElement>('.cart h2')?.focus({ preventScroll: true });
+  }, [open]);
 
   const startNew = () => {
     if (genie.isReplying) void genie.stop();
@@ -97,6 +107,7 @@ function Shop({ profile, cuisines, isGuest, chat, onNewChat }: Loaded & { onNewC
   const review = async () => {
     show('chat');
     await genie.review();
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('.ticket h2')?.focus({ preventScroll: true }));
   };
   /** Their own change to the cart: an open order card shows the new total by itself. */
   const change = async (run: () => Promise<Answer>) => {
@@ -132,22 +143,26 @@ function Shop({ profile, cuisines, isGuest, chat, onNewChat }: Loaded & { onNewC
           <Link href="/profile">Profile</Link>
         </nav>
       </header>
-      <Chat genie={genie} live={live} isLost={isLost} profile={profile} isChanging={changing} />
-      {open === 'menu' && (
-        // A new key when the diet or the allergies change: the old list has dishes that no longer fit.
-        <Menu
-          key={`${live?.diet} ${live?.avoid}`}
-          asked={asked}
-          onAsk={setAsked}
-          onChange={change}
-          at={at}
-          onOpen={id => show('menu', id)}
-          onClose={close}
-          items={live?.items ?? []}
-          avoid={live?.avoid ?? []}
-          cuisines={cuisines}
-        />
-      )}
+      <main>
+        <h1 className="unseen">Chat with Genie</h1>
+        <Chat genie={genie} live={live} isLost={isLost} profile={profile} isChanging={changing} />
+        {open === 'menu' && (
+          // A new key when the diet or the allergies change: the old list has dishes that no longer fit.
+          <Menu
+            key={`${live?.diet} ${live?.avoid}`}
+            asked={asked}
+            onAsk={setAsked}
+            onChange={change}
+            at={at}
+            onOpen={id => show('menu', id)}
+            onClose={close}
+            onLeave={leave}
+            items={live?.items ?? []}
+            avoid={live?.avoid ?? []}
+            cuisines={cuisines}
+          />
+        )}
+      </main>
       <Cart
         live={live}
         busy={genie.isReplying || genie.finishing}

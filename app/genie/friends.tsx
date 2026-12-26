@@ -7,6 +7,7 @@ import type { Live } from './use-live.ts';
 export function Friends({ live }: { live: Live }) {
   const [link, setLink] = useState('');
   const [note, setNote] = useState('');
+  const friends = live.friends.length;
   const isOpen = live.group_open;
   const canShare = typeof navigator !== 'undefined' && 'share' in navigator;
 
@@ -23,9 +24,16 @@ export function Friends({ live }: { live: Live }) {
     else setLink('');
   }, [isOpen, open]);
 
+  /** After its hour a link is dead, but the friends' dishes are still in the cart. A new group starts without them. */
+  const openNew = () => {
+    if (
+      !friends ||
+      window.confirm('Start a new group order? The friends of the last one and their dishes leave the cart.')
+    )
+      void open();
+  };
   async function end() {
-    if (live.friends.length && !window.confirm('End the group order? Your friends and their dishes will be removed.'))
-      return;
+    if (friends && !window.confirm('End the group order? Your friends and their dishes will be removed.')) return;
     const answer = await api('POST', '/api/group', { action: 'end' });
     setNote(answer.ok ? '' : messageOf(answer));
   }
@@ -41,7 +49,7 @@ export function Friends({ live }: { live: Live }) {
   if (!isOpen)
     return (
       <div className="friends">
-        <button type="button" onClick={open}>
+        <button type="button" onClick={openNew}>
           Order with friends
         </button>
         {note && (

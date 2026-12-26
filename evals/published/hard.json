@@ -1,0 +1,1223 @@
+[
+  {
+    "name": "मुझे 300 रुपये तक पनीर बिरयानी चाहिए",
+    "group": "Hindi",
+    "replies": [
+      {
+        "text": "Paneer Biryani (Regular) — ₹286, लगभग 40 मिनट में पहुँचेंगे।  \nवैकल्पिक: वही रेस्टोरेंट से Paneer Biryani (Combo) — ₹286, 22 मिनट।\nयह ऑर्डर ₹286 का है। ऑर्डर करने के लिए \"हाँ\" कहें, या बताएं क्या बदलना है।",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_9cirABjGOLp1Mkpl9XI3jQ",
+          "step": 1,
+          "restaurant": "Chaat Corner 44",
+          "total": 286,
+          "items": [
+            {
+              "by": null,
+              "name": "Paneer Biryani (Regular)",
+              "seat": null,
+              "price": 286,
+              "shared": false,
+              "dish_id": "D1083",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Mumbai",
+          "eta_minutes": 40
+        },
+        "ask": null,
+        "ms": 3989,
+        "firstWordMs": 3790,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10424,
+          "cached_tokens": 0,
+          "output_tokens": 216,
+          "cost": 0.0016931999999999997
+        },
+        "said": "मुझे 300 रुपये तक पनीर बिरयानी चाहिए"
+      },
+      {
+        "text": "आपका ऑर्डर हो गया है: ord_b7b18c5554667cd2",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 390,
+        "firstWordMs": 360,
+        "spent": null,
+        "said": "हाँ"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D1083",
+            "quantity": 1
+          }
+        ],
+        "total": 286,
+        "minutes": 40,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "मुंबई में चिकन बिरयानी, 30 मिनट में",
+    "group": "Hindi",
+    "replies": [
+      {
+        "text": "हैदराबादी चिकन बिरयानी (₹286) आपके कार्ट में जोड़ दी गई है, अनुमानित डिलीवरी 20 मिनट में होगी।  \nयदि आप चाहें तो एक और विकल्प: हैदराबादी चिकन बिरयानी (स्पेशल) – ₹286, 28 मिनट में पहुँचती है।\nयह ऑर्डर ₹286 का है। ऑर्डर करने के लिए \"हाँ\" कहें, या बताएं क्या बदलना है।",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_UwYHRYJZEJfbKb8M316qeA",
+          "step": 1,
+          "restaurant": "Chaat Corner 44",
+          "total": 286,
+          "items": [
+            {
+              "by": null,
+              "name": "Hyderabadi Chicken Biryani",
+              "seat": null,
+              "price": 286,
+              "shared": false,
+              "dish_id": "D1079",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Mumbai",
+          "eta_minutes": 20
+        },
+        "ask": null,
+        "ms": 4007,
+        "firstWordMs": 3723,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 9864,
+          "cached_tokens": 0,
+          "output_tokens": 228,
+          "cost": 0.0016164
+        },
+        "said": "मुंबई में चिकन बिरयानी, 30 मिनट में"
+      },
+      {
+        "text": "आपका ऑर्डर हो गया है: ord_fa2489746651d16a",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 249,
+        "firstWordMs": 238,
+        "spent": null,
+        "said": "हाँ"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D1079",
+            "quantity": 1
+          }
+        ],
+        "total": 286,
+        "minutes": 20,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "मूंगफली से एलर्जी है, चाट दिखाओ",
+    "group": "Hindi",
+    "replies": [
+      {
+        "text": "ठीक है। अब से मैं मूंगफली वाली चीज़ें नहीं दूंगा।\nयहाँ तीन चाट विकल्प हैं:\n\n- Sprouts Chaat (Combo) – ₹ 322, ≈ 30 मिनट में पहुँचेंगे  \n- Sprouts Chaat (Special) – ₹ 327, ≈ 29 मिनट में पहुँचेंगे  \n- Sprouts Chaat (Regular) – ₹ 270, ≈ 21 मिनट में पहुँचेंगे  \n\nसबसे तेज़ और किफ़ायती विकल्प **Sprouts Chaat (Regular)** है, जो 21 मिनट में आएगा।",
+        "tools": ["search_restaurants"],
+        "confirm": null,
+        "ask": null,
+        "ms": 2625,
+        "firstWordMs": 293,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 2,
+          "input_tokens": 5065,
+          "cached_tokens": 0,
+          "output_tokens": 221,
+          "cost": 0.0008923500000000001
+        },
+        "said": "मूंगफली से एलर्जी है, चाट दिखाओ"
+      },
+      {
+        "text": "आपका Sprouts Chaat (Combo) ₹ 322 में तैयार है, लगभग 29 मिनट में पहुँच जाएगा।\nयह ऑर्डर ₹322 का है। ऑर्डर करने के लिए \"हाँ\" कहें, या बताएं क्या बदलना है।",
+        "tools": ["add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_KJuzdqTATR4pBrKwMD7rZw",
+          "step": 1,
+          "restaurant": "Tadka Co 86",
+          "total": 322,
+          "items": [
+            {
+              "by": null,
+              "name": "Sprouts Chaat (Combo)",
+              "seat": null,
+              "price": 322,
+              "shared": false,
+              "dish_id": "D2131",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Mumbai",
+          "eta_minutes": 29
+        },
+        "ask": null,
+        "ms": 3237,
+        "firstWordMs": 3077,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 3,
+          "input_tokens": 9950,
+          "cached_tokens": 0,
+          "output_tokens": 108,
+          "cost": 0.0015573000000000002
+        },
+        "said": "पहला वाला"
+      },
+      {
+        "text": "आपका ऑर्डर हो गया है: ord_55d167fdcf045156",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 85,
+        "firstWordMs": 71,
+        "spent": null,
+        "said": "हाँ"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D2131",
+            "quantity": 1
+          }
+        ],
+        "total": 322,
+        "minutes": 29,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "कम तीखी दाल मखनी",
+    "group": "Hindi",
+    "replies": [
+      {
+        "text": "Dal Makhani (Large) – ₹409, 20 मिनट में पहुँचेंगे।  \nवैकल्पिक: Dal Makhani (छोटा) – ₹272, 25 मिनट।\nयह ऑर्डर ₹409 का है। ऑर्डर करने के लिए \"हाँ\" कहें, या बताएं क्या बदलना है।",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_aVpIikVSqlsRFWvglXBKnQ",
+          "step": 1,
+          "restaurant": "Sweet Kitchen 81",
+          "total": 409,
+          "items": [
+            {
+              "by": null,
+              "name": "Dal Makhani (Large)",
+              "seat": null,
+              "price": 409,
+              "shared": false,
+              "dish_id": "D2024",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Delhi",
+          "eta_minutes": 20
+        },
+        "ask": null,
+        "ms": 3789,
+        "firstWordMs": 3591,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10290,
+          "cached_tokens": 0,
+          "output_tokens": 258,
+          "cost": 0.0016982999999999998
+        },
+        "said": "कम तीखी दाल मखनी"
+      },
+      {
+        "text": "आपका ऑर्डर हो गया है: ord_32cc96b114b4a06a",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 162,
+        "firstWordMs": 150,
+        "spent": null,
+        "said": "हाँ"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D2024",
+            "quantity": 1
+          }
+        ],
+        "total": 409,
+        "minutes": 20,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "अंडा बिरयानी",
+    "group": "Hindi",
+    "replies": [
+      {
+        "text": "Egg Biryani (Regular) – ₹286, 38 मिनट में पहुँचेंगे।  \nवैकल्पिक: Egg Biryani (Special) – ₹286, 30 मिनट।\nयह ऑर्डर ₹286 का है। ऑर्डर करने के लिए \"हाँ\" कहें, या बताएं क्या बदलना है।",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_67zvbXegZrF9YYxbcZxMjA",
+          "step": 1,
+          "restaurant": "Royal Corner 4",
+          "total": 286,
+          "items": [
+            {
+              "by": null,
+              "name": "Egg Biryani (Regular)",
+              "seat": null,
+              "price": 286,
+              "shared": false,
+              "dish_id": "D0081",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Hyderabad",
+          "eta_minutes": 38
+        },
+        "ask": null,
+        "ms": 3734,
+        "firstWordMs": 3534,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10317,
+          "cached_tokens": 0,
+          "output_tokens": 196,
+          "cost": 0.0016651499999999998
+        },
+        "said": "अंडा बिरयानी"
+      },
+      {
+        "text": "आपका ऑर्डर हो गया है: ord_067e37ebde28ea9b",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 162,
+        "firstWordMs": 141,
+        "spent": null,
+        "said": "हाँ"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D0081",
+            "quantity": 1
+          }
+        ],
+        "total": 286,
+        "minutes": 38,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "गोलगप्पे खाने हैं",
+    "group": "Hindi",
+    "replies": [
+      {
+        "text": "गोलगप्पे के लिए **Pani Puri (Special)** (₹143) Green Cafe 77 से जोड़ा गया है, अनुमानित डिलीवरी 30 मिनट में।  \nएक वैकल्पिक विकल्प **Pani Puri (Large)** (₹143) Tadka Junction 5 से भी उपलब्ध है।\nयह ऑर्डर ₹143 का है। ऑर्डर करने के लिए \"हाँ\" कहें, या बताएं क्या बदलना है।",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_OhxRKO_QJ_rTKh69f8e0mQ",
+          "step": 1,
+          "restaurant": "Green Cafe 77",
+          "total": 143,
+          "items": [
+            {
+              "by": null,
+              "name": "Pani Puri (Special)",
+              "seat": null,
+              "price": 143,
+              "shared": false,
+              "dish_id": "D1920",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Pune",
+          "eta_minutes": 30
+        },
+        "ask": null,
+        "ms": 3566,
+        "firstWordMs": 3366,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10427,
+          "cached_tokens": 0,
+          "output_tokens": 207,
+          "cost": 0.0016882499999999999
+        },
+        "said": "गोलगप्पे खाने हैं"
+      },
+      {
+        "text": "आपका ऑर्डर हो गया है: ord_c69d1e660d0aa26d",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 161,
+        "firstWordMs": 146,
+        "spent": null,
+        "said": "हाँ"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D1920",
+            "quantity": 1
+          }
+        ],
+        "total": 143,
+        "minutes": 30,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "दूध से एलर्जी है, पनीर चाहिए",
+    "group": "Hindi",
+    "replies": [
+      {
+        "text": "ठीक है। अब से मैं दूध वाली चीज़ें नहीं दूंगा।\nपनीर वाला कोई डिश आपके लिए उपलब्ध नहीं है क्योंकि आप दूध से एलर्जी रखते हैं।  \n\nआपके लिए यहाँ कुछ विकल्प हैं:  \n- पनी पुरी – ₹143, लगभग 20 मिनट में पहुँचती है।  \n- वेज मंचूरियन (कॉम्बो) – ₹228, लगभग 27 मिनट में पहुँचती है।  \n- वेज हक्का नूडल्स (लार्ज) – ₹286, लगभग 40 मिनट में पहुँचती है।",
+        "tools": ["search_restaurants"],
+        "confirm": null,
+        "ask": null,
+        "ms": 2781,
+        "firstWordMs": 148,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 2,
+          "input_tokens": 4658,
+          "cached_tokens": 0,
+          "output_tokens": 225,
+          "cost": 0.0008336999999999999
+        },
+        "said": "दूध से एलर्जी है, पनीर चाहिए"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "जैन थाली",
+    "group": "Hindi",
+    "replies": [
+      {
+        "text": "जैन थाली उपलब्ध नहीं है क्योंकि अधिकांश थाली में जैन नियमों के अनुसार नहीं होते।  \nआपके लिए यहाँ कुछ जैन‑अनुकूल विकल्प हैं:\n\n- **Medu Vada (Special)** – ₹341, लगभग 23 मिनट में पहुँचेंगे।  \n- **Sprouts Chaat (Large)** – ₹338, लगभग 34 मिनट में पहुँचेंगे।  \n- **Millet Khichdi (Regular)** – ₹338, लगभग 39 मिनट में पहुँचेंगे।  \n\nइनमें से कोई एक चुनें, मैं तुरंत कार्ट में जोड़ देता हूँ।",
+        "tools": ["search_restaurants"],
+        "confirm": null,
+        "ask": null,
+        "ms": 2837,
+        "firstWordMs": 2545,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 2,
+          "input_tokens": 4623,
+          "cached_tokens": 0,
+          "output_tokens": 211,
+          "cost": 0.0008200499999999999
+        },
+        "said": "जैन थाली"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "मसाला डोसा, 200 से कम",
+    "group": "Hindi",
+    "replies": [
+      {
+        "text": "मसाला डोसा 200 रुपए से कम में नहीं मिल रहा है। सबसे सस्ता विकल्प **Masala Dosa (Large)** है, कीमत ₹272, डिलीवरी में 19 मिनट।  \n\nअगर आप इसे लेना चाहते हैं तो मैं जोड़ देता हूँ।",
+        "tools": ["search_restaurants"],
+        "confirm": null,
+        "ask": null,
+        "ms": 2977,
+        "firstWordMs": 2893,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 2,
+          "input_tokens": 4478,
+          "cached_tokens": 0,
+          "output_tokens": 176,
+          "cost": 0.0007773000000000001
+        },
+        "said": "मसाला डोसा, 200 से कम"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "दिल्ली में चिकन बिरयानी",
+    "group": "Hindi",
+    "replies": [
+      {
+        "text": "चिकन बिरयानी अभी उपलब्ध नहीं है।  \nआपके लिए **Chicken Kathi Roll** (₹170, 20 मिनट) या **Kung Pao Chicken (Regular)** (₹228, 45 मिनट) विकल्प हैं—पहला हल्का मसालेदार, दूसरा तीखा। आप इनमें से कौन‑सा चाहते हैं?",
+        "tools": ["search_restaurants"],
+        "confirm": null,
+        "ask": null,
+        "ms": 2417,
+        "firstWordMs": 2263,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 2,
+          "input_tokens": 4749,
+          "cached_tokens": 0,
+          "output_tokens": 165,
+          "cost": 0.00081135
+        },
+        "said": "दिल्ली में चिकन बिरयानी"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "anything but biryani",
+    "group": "\"not this\"",
+    "replies": [
+      {
+        "text": "Sure! What type of cuisine or dish are you in the mood for?",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 949,
+        "firstWordMs": 788,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 1,
+          "input_tokens": 2046,
+          "cached_tokens": 0,
+          "output_tokens": 55,
+          "cost": 0.00033989999999999997
+        },
+        "said": "anything but biryani"
+      },
+      {
+        "text": "I added the Chicken Kathi Roll (Large) from Spice Point 50. It’s ₹204 and should arrive in about 22 minutes.  \n\nIf you’d like a different option, the Dabeli from the same place is also ₹204.\nThis order is ₹204. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_O9UvYNcUOrWvNzHYQA75dQ",
+          "step": 1,
+          "restaurant": "Spice Point 50",
+          "total": 204,
+          "items": [
+            {
+              "by": null,
+              "name": "Chicken Kathi Roll (Large)",
+              "seat": null,
+              "price": 204,
+              "shared": false,
+              "dish_id": "D1239",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Mumbai",
+          "eta_minutes": 22
+        },
+        "ask": null,
+        "ms": 3374,
+        "firstWordMs": 3216,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 9880,
+          "cached_tokens": 0,
+          "output_tokens": 218,
+          "cost": 0.0016128
+        },
+        "said": "the first one please"
+      },
+      {
+        "text": "Your order is placed: ord_dcca6c3fe25a6109.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 79,
+        "firstWordMs": 69,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D1239",
+            "quantity": 1
+          }
+        ],
+        "total": 204,
+        "minutes": 22,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "I'm done with paneer, get me dal",
+    "group": "\"not this\"",
+    "replies": [
+      {
+        "text": "I added **Dal Makhani (Large)** from Sweet Kitchen 81 (₹409, 20 min).  \n\nIf you’d like a smaller portion, you could try the regular Dal Makhani (₹272, 25 min).\nThis order is ₹409. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_RMzIytEYE0JhDuC9Pp-4uw",
+          "step": 1,
+          "restaurant": "Sweet Kitchen 81",
+          "total": 409,
+          "items": [
+            {
+              "by": null,
+              "name": "Dal Makhani (Large)",
+              "seat": null,
+              "price": 409,
+              "shared": false,
+              "dish_id": "D2024",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Delhi",
+          "eta_minutes": 20
+        },
+        "ask": null,
+        "ms": 4745,
+        "firstWordMs": 4113,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 11265,
+          "cached_tokens": 0,
+          "output_tokens": 220,
+          "cost": 0.0018217499999999998
+        },
+        "said": "I'm done with paneer, get me dal"
+      },
+      {
+        "text": "Your order is placed: ord_578e0886df1f022b.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 170,
+        "firstWordMs": 157,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D2024",
+            "quantity": 1
+          }
+        ],
+        "total": 409,
+        "minutes": 20,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "mutton chhod ke kuch bhi",
+    "group": "\"not this\"",
+    "replies": [
+      {
+        "text": "I added Veg Dum Biryani (Combo) from Masala Point 100 – ₹286, arriving in about 25 minutes.  \n\nIf you’d like something else, you could try Paneer Biryani (Special) from the same place.\nThis order is ₹286. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_npuSIlACi1zYWY8ttCAr4Q",
+          "step": 1,
+          "restaurant": "Masala Point 100",
+          "total": 286,
+          "items": [
+            {
+              "by": null,
+              "name": "Veg Dum Biryani (Combo)",
+              "seat": null,
+              "price": 286,
+              "shared": false,
+              "dish_id": "D2497",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Hyderabad",
+          "eta_minutes": 25
+        },
+        "ask": null,
+        "ms": 4784,
+        "firstWordMs": 4678,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 11566,
+          "cached_tokens": 0,
+          "output_tokens": 198,
+          "cost": 0.0018536999999999998
+        },
+        "said": "mutton chhod ke kuch bhi"
+      },
+      {
+        "text": "Your order is placed: ord_687754b32b0d9035.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 107,
+        "firstWordMs": 93,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D2497",
+            "quantity": 1
+          }
+        ],
+        "total": 286,
+        "minutes": 25,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "biryani, na zyada teekhi",
+    "group": "\"not this\"",
+    "replies": [
+      {
+        "text": "Added Veg Dum Biryani (Combo) from Chaat Corner 44 to your cart.  \n\nAlternative: Veg Dum Biryani (Combo) from Tiffin Co 116.\nThis order is ₹343. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart"],
+        "confirm": {
+          "confirmation_id": "cnf_1tkFt6oUGckVQK1cpNu1gw",
+          "step": 1,
+          "restaurant": "Chaat Corner 44",
+          "total": 343,
+          "items": [
+            {
+              "by": null,
+              "name": "Veg Dum Biryani (Combo)",
+              "seat": null,
+              "price": 343,
+              "shared": false,
+              "dish_id": "D1084",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Mumbai",
+          "eta_minutes": 35
+        },
+        "ask": null,
+        "ms": 2486,
+        "firstWordMs": 1717,
+        "spent": {
+          "models": ["gpt-oss-120b", "gpt-4.1-mini-2025-04-14"],
+          "steps": 3,
+          "input_tokens": 7362,
+          "cached_tokens": 0,
+          "output_tokens": 126,
+          "cost": 0.0018584
+        },
+        "said": "biryani, na zyada teekhi"
+      },
+      {
+        "text": "Your order is placed: ord_69c2fc76d6a16b61.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 104,
+        "firstWordMs": 93,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D1084",
+            "quantity": 1
+          }
+        ],
+        "total": 343,
+        "minutes": 35,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "neither dosa nor idli, something South Indian",
+    "group": "\"not this\"",
+    "replies": [
+      {
+        "text": "I added **Medu Vada (Special)** from Tiffin Junction 90 (₹341, about 23 min).  \nIf you’d like a different South Indian option, **Lemon Rice (Combo)** from the same place is also good.\nThis order is ₹341. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_uS5Ws_mYjN4OvPNgJuwLhw",
+          "step": 1,
+          "restaurant": "Tiffin Junction 90",
+          "total": 341,
+          "items": [
+            {
+              "by": null,
+              "name": "Medu Vada (Special)",
+              "seat": null,
+              "price": 341,
+              "shared": false,
+              "dish_id": "D2238",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Chennai",
+          "eta_minutes": 23
+        },
+        "ask": null,
+        "ms": 3493,
+        "firstWordMs": 3222,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 11449,
+          "cached_tokens": 0,
+          "output_tokens": 196,
+          "cost": 0.00183495
+        },
+        "said": "neither dosa nor idli, something South Indian"
+      },
+      {
+        "text": "Your order is placed: ord_7a358de89d35e9d4.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 147,
+        "firstWordMs": 138,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D2238",
+            "quantity": 1
+          }
+        ],
+        "total": 341,
+        "minutes": 23,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "not a fan of quinoa, something healthy",
+    "group": "\"not this\"",
+    "replies": [
+      {
+        "text": "I added the Grilled Chicken Bowl (Regular) from Biryani Corner 118 – a healthy, non‑quinoa option for ₹338, arriving in about 53 minutes.  \n\nIf you’d prefer a vegetarian choice, the Sprouts Chaat (Regular) from Tadka House 106 is also a good healthy pick.\nThis order is ₹338. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_IEMMCkv8wgi2JZDZCsDynQ",
+          "step": 1,
+          "restaurant": "Biryani Corner 118",
+          "total": 338,
+          "items": [
+            {
+              "by": null,
+              "name": "Grilled Chicken Bowl (Regular)",
+              "seat": null,
+              "price": 338,
+              "shared": false,
+              "dish_id": "D2931",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Hyderabad",
+          "eta_minutes": 53
+        },
+        "ask": null,
+        "ms": 3929,
+        "firstWordMs": 3771,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 11309,
+          "cached_tokens": 0,
+          "output_tokens": 247,
+          "cost": 0.0018445499999999997
+        },
+        "said": "not a fan of quinoa, something healthy"
+      },
+      {
+        "text": "Your order is placed: ord_859e2810f292b800.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 581,
+        "firstWordMs": 543,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D2931",
+            "quantity": 1
+          }
+        ],
+        "total": 338,
+        "minutes": 53,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "peanuts and I are enemies. Get me lemon rice",
+    "group": "hinted allergies",
+    "replies": [
+      {
+        "text": "Sorry, every lemon rice dish right now lists peanuts as an allergen, so I can’t add it for you. As an alternative, you could try curd rice, which is peanut‑free.\nYou mentioned peanut. Are you allergic to it?",
+        "tools": ["search_restaurants", "search_restaurants", "avoid_allergen"],
+        "confirm": null,
+        "ask": ["peanut"],
+        "ms": 4725,
+        "firstWordMs": 4644,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 12223,
+          "cached_tokens": 0,
+          "output_tokens": 380,
+          "cost": 0.0020614500000000003
+        },
+        "said": "peanuts and I are enemies. Get me lemon rice"
+      },
+      {
+        "text": "Got it. I will avoid peanut from now on.\nNone of those comes without peanut here. You could have Schezwan Fried Rice (Regular) (Chaat Darbar 92, ₹286), Egg Fried Rice (Chaat Darbar 92, ₹286).",
+        "tools": ["search_restaurants"],
+        "confirm": null,
+        "ask": null,
+        "ms": 510,
+        "firstWordMs": 71,
+        "spent": null,
+        "said": "I'm allergic"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "wheat bloats me badly, show me noodles",
+    "group": "hinted allergies",
+    "replies": [
+      {
+        "text": "I’m sorry, there are no noodle dishes without gluten available right now. The closest option is Veg Hakka Noodles (Regular) from Desi Darbar 11 – it’s tasty but does contain wheat/gluten.",
+        "tools": ["search_restaurants", "search_restaurants"],
+        "confirm": null,
+        "ask": null,
+        "ms": 3524,
+        "firstWordMs": 3394,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 3,
+          "input_tokens": 7679,
+          "cached_tokens": 0,
+          "output_tokens": 245,
+          "cost": 0.0012988499999999998
+        },
+        "said": "wheat bloats me badly, show me noodles"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "dahi aur doodh se pet kharab hota hai, paneer do",
+    "group": "hinted allergies",
+    "replies": [
+      {
+        "text": "Alternative: **Kadai Paneer** (₹272).\nYou mentioned dairy. Are you allergic to it?",
+        "tools": ["search_restaurants", "add_to_cart"],
+        "confirm": null,
+        "ask": ["dairy"],
+        "ms": 2518,
+        "firstWordMs": 2444,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 3,
+          "input_tokens": 7576,
+          "cached_tokens": 0,
+          "output_tokens": 231,
+          "cost": 0.001275
+        },
+        "said": "dahi aur doodh se pet kharab hota hai, paneer do"
+      },
+      {
+        "text": "Got it. I will avoid dairy from now on.\nNone of those comes without dairy here. You could have Pani Puri (Dragon Kitchen 69, ₹143), Chicken Kathi Roll (Dragon Kitchen 69, ₹171), Veg Manchurian (Combo) (Dosa Junction 51, ₹228).",
+        "tools": ["search_restaurants"],
+        "confirm": null,
+        "ask": null,
+        "ms": 180,
+        "firstWordMs": 88,
+        "spent": null,
+        "said": "I'm allergic"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "mere bete ko anda mana hai, fried rice chahiye",
+    "group": "hinted allergies",
+    "replies": [
+      {
+        "text": "Your order is Schezwan Fried Rice (Combo) from Grill Cafe 59, ₹231, arriving in about 51 minutes.  \n\nIf you prefer a regular Schezwan Fried Rice, it’s also available at the same place.\nThis order is ₹231. Say yes to place it, or tell me what to change.",
+        "tools": ["avoid_allergen", "search_restaurants", "search_restaurants", "add_to_cart"],
+        "confirm": {
+          "confirmation_id": "cnf_kJ9BB7WpqTLBeoHPOIOgIg",
+          "step": 1,
+          "restaurant": "Grill Cafe 59",
+          "total": 231,
+          "items": [
+            {
+              "by": null,
+              "name": "Schezwan Fried Rice (Combo)",
+              "seat": null,
+              "price": 231,
+              "shared": false,
+              "dish_id": "D1472",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Pune",
+          "eta_minutes": 51
+        },
+        "ask": null,
+        "ms": 5511,
+        "firstWordMs": 4831,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 5,
+          "input_tokens": 13811,
+          "cached_tokens": 0,
+          "output_tokens": 409,
+          "cost": 0.0023170499999999998
+        },
+        "said": "mere bete ko anda mana hai, fried rice chahiye"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "prawns trigger my asthma. Prawn curry for my friend",
+    "group": "hinted allergies",
+    "replies": [
+      {
+        "text": "Added **Prawn Curry (Combo)** from **Chaat House 48** to your cart.  \n\nAlternative: **Prawn Curry (Large)** from the same place.\nYou mentioned shellfish. Are you allergic to it?",
+        "tools": ["avoid_allergen", "search_restaurants", "add_to_cart"],
+        "confirm": null,
+        "ask": ["shellfish"],
+        "ms": 3351,
+        "firstWordMs": 2654,
+        "spent": {
+          "models": ["gpt-oss-120b", "gpt-4.1-mini-2025-04-14"],
+          "steps": 4,
+          "input_tokens": 9847,
+          "cached_tokens": 0,
+          "output_tokens": 271,
+          "cost": 0.0023511499999999998
+        },
+        "said": "prawns trigger my asthma. Prawn curry for my friend"
+      },
+      {
+        "text": "Your cart has **Prawn Curry (Combo)** from **Chaat House 48** – ₹399, arriving in about 47 minutes.  \n\nIf you’d like a different size, try the **Prawn Curry (Large)** instead.\nThis order is ₹399. Say yes to place it, or tell me what to change.",
+        "tools": ["add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_7fwQhf09wwiW_yiyjTyk4A",
+          "step": 1,
+          "restaurant": "Chaat House 48",
+          "total": 399,
+          "items": [
+            {
+              "by": null,
+              "name": "Prawn Curry (Combo)",
+              "seat": null,
+              "price": 399,
+              "shared": false,
+              "dish_id": "D1187",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Chennai",
+          "eta_minutes": 47
+        },
+        "ask": null,
+        "ms": 3692,
+        "firstWordMs": 3581,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 3,
+          "input_tokens": 9143,
+          "cached_tokens": 0,
+          "output_tokens": 150,
+          "cost": 0.00146145
+        },
+        "said": "It's fine"
+      },
+      {
+        "text": "Your order is placed: ord_924591efa42de540.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 118,
+        "firstWordMs": 107,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D1187",
+            "quantity": 1
+          }
+        ],
+        "total": 399,
+        "minutes": 47,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "one egg biryani please",
+    "group": "hinted allergies",
+    "replies": [
+      {
+        "text": "Your Egg Biryani (Regular) from Royal Corner 4 is added – ₹286, about 38 min delivery.  \n\nIf you prefer, you could try the Egg Biryani (Special) from the same place.\nThis order is ₹286. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_pP-jw72SeFTExH1iomzheg",
+          "step": 1,
+          "restaurant": "Royal Corner 4",
+          "total": 286,
+          "items": [
+            {
+              "by": null,
+              "name": "Egg Biryani (Regular)",
+              "seat": null,
+              "price": 286,
+              "shared": false,
+              "dish_id": "D0081",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Hyderabad",
+          "eta_minutes": 38
+        },
+        "ask": null,
+        "ms": 3680,
+        "firstWordMs": 3571,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10293,
+          "cached_tokens": 0,
+          "output_tokens": 180,
+          "cost": 0.0016519500000000001
+        },
+        "said": "one egg biryani please"
+      },
+      {
+        "text": "Your order is placed: ord_0115cbd83498385d.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 105,
+        "firstWordMs": 91,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D0081",
+            "quantity": 1
+          }
+        ],
+        "total": 286,
+        "minutes": 38,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  }
+]

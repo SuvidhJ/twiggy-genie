@@ -49,7 +49,7 @@ export async function userOf(request: Request, { orToken = false } = {}): Promis
   if (orToken && token) {
     const owner = await readToken(token);
     if (owner) return owner.userId;
-  } else if (request.method === 'GET' || request.headers.get('origin') === process.env.APP_URL) {
+  } else if (['GET', 'HEAD'].includes(request.method) || request.headers.get('origin') === process.env.APP_URL) {
     const session = await auth().api.getSession({ headers: request.headers });
     if (session) return session.user.id;
   }

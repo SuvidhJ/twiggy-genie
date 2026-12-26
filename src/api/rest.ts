@@ -12,11 +12,12 @@ import { describeApi } from './openapi.ts';
 
 export async function handleRest(request: Request): Promise<Response> {
   const { pathname, searchParams } = new URL(request.url);
+  const method = request.method === 'HEAD' ? 'GET' : request.method; // the same answer, without its body
   const path = pathname.slice(BASE.length);
-  if (request.method === 'GET' && (path === '/openapi.json' || path === '' || path === '/'))
+  if (method === 'GET' && (path === '/openapi.json' || path === '' || path === '/'))
     return Response.json(describeApi(), { headers: { 'cache-control': 'public, max-age=3600' } });
 
-  const { endpoint, inPath, allowed } = findEndpoint(request.method, path);
+  const { endpoint, inPath, allowed } = findEndpoint(method, path);
   if (!endpoint && allowed.length)
     return Response.json(
       { error: `Use ${allowed.join(' or ')} here.` },
@@ -29,9 +30,11 @@ export async function handleRest(request: Request): Promise<Response> {
   if (wait) return tooMany(wait);
   const { tool, fixed, status = 200 } = endpoint;
   const sent =
-    request.method === 'GET' || request.method === 'DELETE'
+    method === 'GET' || method === 'DELETE'
       ? Object.fromEntries(searchParams)
-      : await readBody(request, TOOLS[tool].input);
+      : Object.keys(TOOLS[tool].input).some(name => !(name in inPath))
+        ? await readJson(request)
+        : {}; // the address says it all, so no body is needed
   const [profile] = await db.query('select from profiles where user_id = $1', [userId]);
   const reading = readArguments(TOOLS[tool].input, { ...sent, ...inPath, ...fixed });
   const { result, refused } = await runTool(tool, userId, Boolean(profile), reading);
@@ -41,6 +44,3 @@ export async function handleRest(request: Request): Promise<Response> {
     headers: { 'cache-control': 'no-store' },
   });
 }
-
-/** A preview needs no body, so an empty one is fine there. */
-const readBody = async (request: Request, input: object) => (Object.keys(input).length ? readJson(request) : {});

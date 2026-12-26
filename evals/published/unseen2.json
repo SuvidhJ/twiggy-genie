@@ -1,0 +1,2013 @@
+[
+  {
+    "name": "chole bhature x 2",
+    "group": "unseen 2",
+    "replies": [
+      {
+        "text": "I’ve added 2 × Chole Bhature (Combo) from Grill Co 43. It will cost ₹572 and arrive in about 32 minutes.  \n\nIf you’d like a cheaper option, the Chole Bhature (Special) at ₹228 each is also available.\nThis order is ₹572. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_u-uvb9cW3LU21bQH3E6xkA",
+          "step": 1,
+          "restaurant": "Grill Co 43",
+          "total": 572,
+          "items": [
+            {
+              "by": null,
+              "name": "Chole Bhature (Combo)",
+              "seat": null,
+              "price": 286,
+              "shared": false,
+              "dish_id": "D1066",
+              "quantity": 2
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 32
+        },
+        "ask": null,
+        "ms": 3634,
+        "firstWordMs": 3003,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10171,
+          "cached_tokens": 0,
+          "output_tokens": 197,
+          "cost": 0.0016438499999999999
+        },
+        "said": "chole bhature x 2"
+      },
+      {
+        "text": "Your order is placed: ord_18f31f7abdfb51a5.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 409,
+        "firstWordMs": 400,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D1066",
+            "quantity": 2
+          }
+        ],
+        "total": 572,
+        "minutes": 32,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "let's have rava upma tonight",
+    "group": "unseen 2",
+    "replies": [
+      {
+        "text": "Your Rava Upma from **Chaat Hub 1** is added (₹343, arrives in ~35 min).  \nIf you’d like a cheaper option, try the Rava Upma at **Sweet Corner 85** (₹272, ~19 min).\nThis order is ₹343. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_3Oqvu_wO93Ut46pp3r3cNA",
+          "step": 1,
+          "restaurant": "Chaat Hub 1",
+          "total": 343,
+          "items": [
+            {
+              "by": null,
+              "name": "Rava Upma",
+              "seat": null,
+              "price": 343,
+              "shared": false,
+              "dish_id": "D0003",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 35
+        },
+        "ask": null,
+        "ms": 3693,
+        "firstWordMs": 3605,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10229,
+          "cached_tokens": 0,
+          "output_tokens": 191,
+          "cost": 0.00164895
+        },
+        "said": "let's have rava upma tonight"
+      },
+      {
+        "text": "Your order is placed: ord_8cc4f4096b900041.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 390,
+        "firstWordMs": 369,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D0003",
+            "quantity": 1
+          }
+        ],
+        "total": 343,
+        "minutes": 35,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "i want 1 plate pav bhaji / make that four plates, friends are coming",
+    "group": "unseen 2",
+    "replies": [
+      {
+        "text": "I’ve added **Pav Bhaji (Special)** from Urban Junction 109 – ₹138, arriving in about 35 minutes.  \n\nIf you’d like a different version, you could try the **Pav Bhaji (Large)** from Royal Darbar 61 (₹114, 41 min).\nThis order is ₹138. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_qMIpSbkAYlVzrf2NyaVBzA",
+          "step": 1,
+          "restaurant": "Urban Junction 109",
+          "total": 138,
+          "items": [
+            {
+              "by": null,
+              "name": "Pav Bhaji (Special)",
+              "seat": null,
+              "price": 138,
+              "shared": false,
+              "dish_id": "D2716",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 35
+        },
+        "ask": null,
+        "ms": 3917,
+        "firstWordMs": 3736,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10307,
+          "cached_tokens": 0,
+          "output_tokens": 226,
+          "cost": 0.00168165
+        },
+        "said": "i want 1 plate pav bhaji"
+      },
+      {
+        "text": "4 × Pav Bhaji (Special).\nThis order is ₹552. Say yes to place it, or tell me what to change.",
+        "tools": [],
+        "confirm": {
+          "confirmation_id": "cnf_cWmCqTWFTd-2AXEP2ZoNew",
+          "step": 1,
+          "restaurant": "Urban Junction 109",
+          "total": 552,
+          "items": [
+            {
+              "by": null,
+              "name": "Pav Bhaji (Special)",
+              "seat": null,
+              "price": 138,
+              "shared": false,
+              "dish_id": "D2716",
+              "quantity": 4
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 35
+        },
+        "ask": null,
+        "ms": 816,
+        "firstWordMs": 741,
+        "spent": {
+          "models": ["gpt-4.1-mini-2025-04-14"],
+          "steps": 1,
+          "input_tokens": 246,
+          "cached_tokens": 0,
+          "output_tokens": 22,
+          "cost": 0.00013360000000000002
+        },
+        "said": "make that four plates, friends are coming"
+      },
+      {
+        "text": "Your order is placed: ord_252e5a5b11e74293.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 72,
+        "firstWordMs": 65,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D2716",
+            "quantity": 4
+          }
+        ],
+        "total": 552,
+        "minutes": 35,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "pav bhaji / teen plate chahiye, ek nahi",
+    "group": "unseen 2",
+    "replies": [
+      {
+        "text": "I added the Pav Bhaji (Large) from Royal Darbar 61 – ₹114, arriving in about 41 minutes.  \n\nIf you’d prefer a milder option, the Pav Bhaji (plain) from Urban Co 37 is ₹136 with a spice level of 2.\nThis order is ₹114. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_MWKWSsTsXS8vPfZEAKTgFA",
+          "step": 1,
+          "restaurant": "Royal Darbar 61",
+          "total": 114,
+          "items": [
+            {
+              "by": null,
+              "name": "Pav Bhaji (Large)",
+              "seat": null,
+              "price": 114,
+              "shared": false,
+              "dish_id": "D1511",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 41
+        },
+        "ask": null,
+        "ms": 3421,
+        "firstWordMs": 3277,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10339,
+          "cached_tokens": 0,
+          "output_tokens": 199,
+          "cost": 0.0016702499999999999
+        },
+        "said": "pav bhaji"
+      },
+      {
+        "text": "3 × Pav Bhaji (Large).\nThis order is ₹342. Say yes to place it, or tell me what to change.",
+        "tools": [],
+        "confirm": {
+          "confirmation_id": "cnf_-klelkbj7u9fBVIKYo7Log",
+          "step": 1,
+          "restaurant": "Royal Darbar 61",
+          "total": 342,
+          "items": [
+            {
+              "by": null,
+              "name": "Pav Bhaji (Large)",
+              "seat": null,
+              "price": 114,
+              "shared": false,
+              "dish_id": "D1511",
+              "quantity": 3
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 41
+        },
+        "ask": null,
+        "ms": 1149,
+        "firstWordMs": 1017,
+        "spent": {
+          "models": ["gpt-4.1-mini-2025-04-14"],
+          "steps": 1,
+          "input_tokens": 246,
+          "cached_tokens": 0,
+          "output_tokens": 22,
+          "cost": 0.00013360000000000002
+        },
+        "said": "teen plate chahiye, ek nahi"
+      },
+      {
+        "text": "Your order is placed: ord_1e1815d58a22b039.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 811,
+        "firstWordMs": 792,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D1511",
+            "quantity": 3
+          }
+        ],
+        "total": 342,
+        "minutes": 41,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "three gulab jamuns / actually just one is enough",
+    "group": "unseen 2",
+    "replies": [
+      {
+        "text": "I’ve added three Gulab Jamun (Regular) from Dosa Junction 7. Total ₹444, ETA about 25 minutes.  \n\nIf you’d like a different option, the Gulab Jamun combo at Biryani Express 31 is also available.\nThis order is ₹444. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_66WjCfociCi9t2ySFERwGA",
+          "step": 1,
+          "restaurant": "Dosa Junction 7",
+          "total": 444,
+          "items": [
+            {
+              "by": null,
+              "name": "Gulab Jamun (Regular)",
+              "seat": null,
+              "price": 148,
+              "shared": false,
+              "dish_id": "D0169",
+              "quantity": 3
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 25
+        },
+        "ask": null,
+        "ms": 3399,
+        "firstWordMs": 3278,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10424,
+          "cached_tokens": 0,
+          "output_tokens": 196,
+          "cost": 0.0016812
+        },
+        "said": "three gulab jamuns"
+      },
+      {
+        "text": "1 × Gulab Jamun (Regular).\nThis order is ₹148. Say yes to place it, or tell me what to change.",
+        "tools": [],
+        "confirm": {
+          "confirmation_id": "cnf_n9DHGbVfPJuzym88lwutOA",
+          "step": 1,
+          "restaurant": "Dosa Junction 7",
+          "total": 148,
+          "items": [
+            {
+              "by": null,
+              "name": "Gulab Jamun (Regular)",
+              "seat": null,
+              "price": 148,
+              "shared": false,
+              "dish_id": "D0169",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 25
+        },
+        "ask": null,
+        "ms": 1259,
+        "firstWordMs": 1080,
+        "spent": {
+          "models": ["gpt-4.1-mini-2025-04-14"],
+          "steps": 1,
+          "input_tokens": 244,
+          "cached_tokens": 0,
+          "output_tokens": 22,
+          "cost": 0.0001328
+        },
+        "said": "actually just one is enough"
+      },
+      {
+        "text": "Your order is placed: ord_7576eb145fc84914.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 561,
+        "firstWordMs": 552,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D0169",
+            "quantity": 1
+          }
+        ],
+        "total": 148,
+        "minutes": 25,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "rasmalai please / cool, get it sent",
+    "group": "unseen 2",
+    "replies": [
+      {
+        "text": "I’ve added Rasmalai (Large) from Biryani Express 31 (₹124, about 38 min).  \n\nThis order is ₹124. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_yjqwar-OkVVuyD9TAqvpng",
+          "step": 1,
+          "restaurant": "Biryani Express 31",
+          "total": 124,
+          "items": [
+            {
+              "by": null,
+              "name": "Rasmalai (Large)",
+              "seat": null,
+              "price": 124,
+              "shared": false,
+              "dish_id": "D0769",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 38
+        },
+        "ask": null,
+        "ms": 3802,
+        "firstWordMs": 3621,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 9961,
+          "cached_tokens": 0,
+          "output_tokens": 221,
+          "cost": 0.0016267499999999997
+        },
+        "said": "rasmalai please"
+      },
+      {
+        "text": "I only order after a plain yes.\nThis order is ₹124. Say yes to place it, or tell me what to change.",
+        "tools": [],
+        "confirm": {
+          "confirmation_id": "cnf_KbBCIDqKLmT5ND1oVZPcQw",
+          "step": 1,
+          "restaurant": "Biryani Express 31",
+          "total": 124,
+          "items": [
+            {
+              "by": null,
+              "name": "Rasmalai (Large)",
+              "seat": null,
+              "price": 124,
+              "shared": false,
+              "dish_id": "D0769",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 38
+        },
+        "ask": null,
+        "ms": 1014,
+        "firstWordMs": 863,
+        "spent": {
+          "models": ["gpt-4.1-mini-2025-04-14"],
+          "steps": 1,
+          "input_tokens": 243,
+          "cached_tokens": 0,
+          "output_tokens": 10,
+          "cost": 0.0001132
+        },
+        "said": "cool, get it sent"
+      },
+      {
+        "text": "Your order is placed: ord_4e7761c83c3ba140.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 211,
+        "firstWordMs": 184,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D0769",
+            "quantity": 1
+          }
+        ],
+        "total": 124,
+        "minutes": 38,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "idli with two medu vadas",
+    "group": "unseen 2",
+    "replies": [
+      {
+        "text": "I’ve added two Medu Vada and an Idli Sambar combo from Chaat Hub 1. Total is ₹915, ETA about 50 minutes.  \n\nIf you prefer just the combo without the vadas, you could order the Idli Sambar combo alone (₹343).\nThis order is ₹915. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_W6Rpffl8r7n_52bY_0sCgg",
+          "step": 1,
+          "restaurant": "Chaat Hub 1",
+          "total": 915,
+          "items": [
+            {
+              "by": null,
+              "name": "Medu Vada",
+              "seat": null,
+              "price": 286,
+              "shared": false,
+              "dish_id": "D0007",
+              "quantity": 2
+            },
+            {
+              "by": null,
+              "name": "Idli Sambar (Combo)",
+              "seat": null,
+              "price": 343,
+              "shared": false,
+              "dish_id": "D0011",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 50
+        },
+        "ask": null,
+        "ms": 5264,
+        "firstWordMs": 5147,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 5,
+          "input_tokens": 14649,
+          "cached_tokens": 0,
+          "output_tokens": 307,
+          "cost": 0.0023815499999999996
+        },
+        "said": "idli with two medu vadas"
+      },
+      {
+        "text": "Your order is placed: ord_28ee91d0b8b0d544.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 149,
+        "firstWordMs": 120,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D0007",
+            "quantity": 2
+          },
+          {
+            "id": "D0011",
+            "quantity": 1
+          }
+        ],
+        "total": 915,
+        "minutes": 50,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "fruit custard / mm, let me think about it / ok fine, book it",
+    "group": "unseen 2",
+    "replies": [
+      {
+        "text": "I added Fruit Custard from Desi Cafe 55 (₹100, about 44 min).  \nIf you’d like a different option, try the Fruit Custard (Regular) at Biryani Express 31 (₹124, 33 min).\nThis order is ₹100. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_A9wVW_Zb18X3kI7HtxlQOw",
+          "step": 1,
+          "restaurant": "Desi Cafe 55",
+          "total": 100,
+          "items": [
+            {
+              "by": null,
+              "name": "Fruit Custard",
+              "seat": null,
+              "price": 100,
+              "shared": false,
+              "dish_id": "D1354",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 44
+        },
+        "ask": null,
+        "ms": 3234,
+        "firstWordMs": 3145,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10260,
+          "cached_tokens": 0,
+          "output_tokens": 199,
+          "cost": 0.0016583999999999998
+        },
+        "said": "fruit custard"
+      },
+      {
+        "text": "Sure, take your time. Your cart still has Fruit Custard (₹100) from Desi Cafe 55. Let me know when you’re ready.\nThis order is ₹100. Say yes to place it, or tell me what to change.",
+        "tools": [],
+        "confirm": {
+          "confirmation_id": "cnf_7x3_3XXjboySwlKtoCGsTg",
+          "step": 1,
+          "restaurant": "Desi Cafe 55",
+          "total": 100,
+          "items": [
+            {
+              "by": null,
+              "name": "Fruit Custard",
+              "seat": null,
+              "price": 100,
+              "shared": false,
+              "dish_id": "D1354",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 44
+        },
+        "ask": null,
+        "ms": 2069,
+        "firstWordMs": 1790,
+        "spent": {
+          "models": ["gpt-4.1-mini-2025-04-14", "gpt-oss-120b"],
+          "steps": 2,
+          "input_tokens": 3285,
+          "cached_tokens": 0,
+          "output_tokens": 77,
+          "cost": 0.0006097
+        },
+        "said": "mm, let me think about it"
+      },
+      {
+        "text": "I only order after a plain yes.\nThis order is ₹100. Say yes to place it, or tell me what to change.",
+        "tools": [],
+        "confirm": {
+          "confirmation_id": "cnf_BKSPc_hudB5sXzTFUfSi8Q",
+          "step": 1,
+          "restaurant": "Desi Cafe 55",
+          "total": 100,
+          "items": [
+            {
+              "by": null,
+              "name": "Fruit Custard",
+              "seat": null,
+              "price": 100,
+              "shared": false,
+              "dish_id": "D1354",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 44
+        },
+        "ask": null,
+        "ms": 1095,
+        "firstWordMs": 1031,
+        "spent": {
+          "models": ["gpt-4.1-mini-2025-04-14"],
+          "steps": 1,
+          "input_tokens": 241,
+          "cached_tokens": 0,
+          "output_tokens": 10,
+          "cost": 0.00011240000000000001
+        },
+        "said": "ok fine, book it"
+      },
+      {
+        "text": "Your order is placed: ord_3174a44bdb9739c1.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 205,
+        "firstWordMs": 191,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D1354",
+            "quantity": 1
+          }
+        ],
+        "total": 100,
+        "minutes": 44,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "dal makhani / and a jeera rice along with it",
+    "group": "unseen 2",
+    "replies": [
+      {
+        "text": "I’ve added Dal Makhani from Grill Co 43 (₹286, about 35 min). As an alternative, you could try the Dal Makhani at Dosa Co 25 (₹272, 36 min).\nThis order is ₹286. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_1Us_HLN1hDUIernRpU6umA",
+          "step": 1,
+          "restaurant": "Grill Co 43",
+          "total": 286,
+          "items": [
+            {
+              "by": null,
+              "name": "Dal Makhani",
+              "seat": null,
+              "price": 286,
+              "shared": false,
+              "dish_id": "D1054",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 35
+        },
+        "ask": null,
+        "ms": 3755,
+        "firstWordMs": 3644,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10242,
+          "cached_tokens": 0,
+          "output_tokens": 186,
+          "cost": 0.0016478999999999999
+        },
+        "said": "dal makhani"
+      },
+      {
+        "text": "Your cart now has Dal Makhani (₹286) and Jeera Rice (₹343) from Grill Co 43, total ₹629, about 47 min. This is ready to preview. Say yes to place the order, or let me know any changes.\nThis order is ₹629. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart"],
+        "confirm": {
+          "confirmation_id": "cnf_fjJgUtdm6rb4K44C6WI7gQ",
+          "step": 1,
+          "restaurant": "Grill Co 43",
+          "total": 629,
+          "items": [
+            {
+              "by": null,
+              "name": "Jeera Rice",
+              "seat": null,
+              "price": 343,
+              "shared": false,
+              "dish_id": "D1051",
+              "quantity": 1
+            },
+            {
+              "by": null,
+              "name": "Dal Makhani",
+              "seat": null,
+              "price": 286,
+              "shared": false,
+              "dish_id": "D1054",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 47
+        },
+        "ask": null,
+        "ms": 3602,
+        "firstWordMs": 3458,
+        "spent": {
+          "models": ["gpt-4.1-mini-2025-04-14", "gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10631,
+          "cached_tokens": 0,
+          "output_tokens": 157,
+          "cost": 0.0017591
+        },
+        "said": "and a jeera rice along with it"
+      },
+      {
+        "text": "Your order is placed: ord_4605fea914dae0cd.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 102,
+        "firstWordMs": 90,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D1051",
+            "quantity": 1
+          },
+          {
+            "id": "D1054",
+            "quantity": 1
+          }
+        ],
+        "total": 629,
+        "minutes": 47,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "chiken kathi rol",
+    "group": "unseen 2",
+    "replies": [
+      {
+        "text": "I’ve added the Chicken Kathi Roll (Combo) from Urban Co 37 (₹204, about 57 min).  \n\nIf you’d like a cheaper option, the regular Chicken Kathi Roll at Urban Junction 109 is ₹92 and arrives in ~30 min.\nThis order is ₹204. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_1IU_QNsOoOfNkNCoPVu9Eg",
+          "step": 1,
+          "restaurant": "Urban Co 37",
+          "total": 204,
+          "items": [
+            {
+              "by": null,
+              "name": "Chicken Kathi Roll (Combo)",
+              "seat": null,
+              "price": 204,
+              "shared": false,
+              "dish_id": "D0921",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 57
+        },
+        "ask": null,
+        "ms": 4213,
+        "firstWordMs": 3777,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10334,
+          "cached_tokens": 0,
+          "output_tokens": 247,
+          "cost": 0.0016982999999999998
+        },
+        "said": "chiken kathi rol"
+      },
+      {
+        "text": "Your order is placed: ord_2ac85333aa8f28d1.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 101,
+        "firstWordMs": 88,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D0921",
+            "quantity": 1
+          }
+        ],
+        "total": 204,
+        "minutes": 57,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "dal makhani and jeera rice / drop the rice",
+    "group": "unseen 2",
+    "replies": [
+      {
+        "text": "I’ve added Dal Makhani and Jeera Rice (Large) from Tadka Cafe 73. The total is ₹682, arriving in about 34 minutes. If you’d like a different restaurant, you could try Grill Co 43, which also offers both dishes.\nThis order is ₹682. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_mdJqy6fgWnu7qgfTgssndQ",
+          "step": 1,
+          "restaurant": "Tadka Cafe 73",
+          "total": 682,
+          "items": [
+            {
+              "by": null,
+              "name": "Dal Makhani",
+              "seat": null,
+              "price": 341,
+              "shared": false,
+              "dish_id": "D1808",
+              "quantity": 1
+            },
+            {
+              "by": null,
+              "name": "Jeera Rice (Large)",
+              "seat": null,
+              "price": 341,
+              "shared": false,
+              "dish_id": "D1810",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 34
+        },
+        "ask": null,
+        "ms": 5764,
+        "firstWordMs": 5429,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 5,
+          "input_tokens": 15263,
+          "cached_tokens": 0,
+          "output_tokens": 302,
+          "cost": 0.0024706499999999996
+        },
+        "said": "dal makhani and jeera rice"
+      },
+      {
+        "text": "Your cart now has only Dal Makhani from Tadka Cafe 73, total ₹341, arriving in about 34 minutes. If that looks good, just say yes to place the order.\nThis order is ₹341. Say yes to place it, or tell me what to change.",
+        "tools": ["update_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_HvCd60RRENY4ZgGUdkNfJQ",
+          "step": 1,
+          "restaurant": "Tadka Cafe 73",
+          "total": 341,
+          "items": [
+            {
+              "by": null,
+              "name": "Dal Makhani",
+              "seat": null,
+              "price": 341,
+              "shared": false,
+              "dish_id": "D1808",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 34
+        },
+        "ask": null,
+        "ms": 3812,
+        "firstWordMs": 3718,
+        "spent": {
+          "models": ["gpt-4.1-mini-2025-04-14", "gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 11847,
+          "cached_tokens": 0,
+          "output_tokens": 137,
+          "cost": 0.0019317499999999997
+        },
+        "said": "drop the rice"
+      },
+      {
+        "text": "Your order is placed: ord_74e4988f7d046a98.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 111,
+        "firstWordMs": 102,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D1808",
+            "quantity": 1
+          }
+        ],
+        "total": 341,
+        "minutes": 34,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "I feel like having something Chinese, nothing with egg",
+    "group": "unseen 2",
+    "replies": [
+      {
+        "text": "I added **Chilli Paneer** from Dragon Hub 67 (₹409, about 49 min).  \nIf you’d prefer a non‑veg option, you could try **Kung Pao Chicken (Regular)** instead.\nThis order is ₹409. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_gU5ZI5A_u9OpMqurmQUn3g",
+          "step": 1,
+          "restaurant": "Dragon Hub 67",
+          "total": 409,
+          "items": [
+            {
+              "by": null,
+              "name": "Chilli Paneer",
+              "seat": null,
+              "price": 409,
+              "shared": false,
+              "dish_id": "D1656",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 49
+        },
+        "ask": null,
+        "ms": 3558,
+        "firstWordMs": 3449,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 11457,
+          "cached_tokens": 0,
+          "output_tokens": 199,
+          "cost": 0.00183795
+        },
+        "said": "I feel like having something Chinese, nothing with egg"
+      },
+      {
+        "text": "Your order is placed: ord_9d4b53b7e3755cd7.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 92,
+        "firstWordMs": 85,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D1656",
+            "quantity": 1
+          }
+        ],
+        "total": 409,
+        "minutes": 49,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "butter chicken / my mistake, I meant kadai paneer",
+    "group": "unseen 2",
+    "replies": [
+      {
+        "text": "I’ve added **Butter Chicken (Special)** from Dosa Junction 97 (₹286, about 31 min).  \n\nIf you’d like a different option, you could try the **Butter Chicken (Large)** from Chaat House 49 (₹231, about 39 min).\nThis order is ₹286. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_-Ov-UEtScqmwmoEcofTZjg",
+          "step": 1,
+          "restaurant": "Dosa Junction 97",
+          "total": 286,
+          "items": [
+            {
+              "by": null,
+              "name": "Butter Chicken (Special)",
+              "seat": null,
+              "price": 286,
+              "shared": false,
+              "dish_id": "D2422",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 31
+        },
+        "ask": null,
+        "ms": 4023,
+        "firstWordMs": 3844,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10377,
+          "cached_tokens": 0,
+          "output_tokens": 201,
+          "cost": 0.0016771499999999999
+        },
+        "said": "butter chicken"
+      },
+      {
+        "text": "I’ve swapped the cart to **Kadai Paneer (Combo)** from Chaat House 49 (₹184, about 52 min).  \n\nIf you’d prefer the regular Kadai Paneer from the same place (₹272, about 29 min), just let me know. This order is ₹184. Say yes to place it, or tell me any change.\nThis order is ₹184. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart"],
+        "confirm": {
+          "confirmation_id": "cnf_JHUSVmiHJhR3KKKDgVin4w",
+          "step": 1,
+          "restaurant": "Chaat House 49",
+          "total": 184,
+          "items": [
+            {
+              "by": null,
+              "name": "Kadai Paneer (Combo)",
+              "seat": null,
+              "price": 184,
+              "shared": false,
+              "dish_id": "D1216",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 52
+        },
+        "ask": null,
+        "ms": 6014,
+        "firstWordMs": 5401,
+        "spent": {
+          "models": ["gpt-4.1-mini-2025-04-14", "gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10903,
+          "cached_tokens": 0,
+          "output_tokens": 224,
+          "cost": 0.0018403499999999997
+        },
+        "said": "my mistake, I meant kadai paneer"
+      },
+      {
+        "text": "Your order is placed: ord_80d2afae760173db.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 120,
+        "firstWordMs": 111,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D1216",
+            "quantity": 1
+          }
+        ],
+        "total": 184,
+        "minutes": 52,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "main dish under 250 rupees that has paneer in it",
+    "group": "unseen 2",
+    "replies": [
+      {
+        "text": "I added **Kadai Paneer (Combo)** from Chaat House 49 (₹184, about 52 min).  \nIf you’d like a different paneer option, try **Paneer Butter Masala** (₹231).\nThis order is ₹184. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_WCCjYs04qBBMW3VCCH2PFg",
+          "step": 1,
+          "restaurant": "Chaat House 49",
+          "total": 184,
+          "items": [
+            {
+              "by": null,
+              "name": "Kadai Paneer (Combo)",
+              "seat": null,
+              "price": 184,
+              "shared": false,
+              "dish_id": "D1216",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 52
+        },
+        "ask": null,
+        "ms": 3711,
+        "firstWordMs": 3430,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10225,
+          "cached_tokens": 0,
+          "output_tokens": 205,
+          "cost": 0.00165675
+        },
+        "said": "main dish under 250 rupees that has paneer in it"
+      },
+      {
+        "text": "Your order is placed: ord_170c1363816d0853.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 140,
+        "firstWordMs": 122,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D1216",
+            "quantity": 1
+          }
+        ],
+        "total": 184,
+        "minutes": 52,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "a sweet dish for my father, he cannot have milk",
+    "group": "unseen 2",
+    "replies": [
+      {
+        "text": "Got it. I will avoid dairy from now on.\nI added Peanut Chikki (Regular) from Desi Cafe 55 – a sweet, dairy‑free treat for your father.  \nIf you’d like a different option, Peanut Chikki (Combo) from the same place is also available.\nThis order is ₹100. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_c4rc84m-ubE0MDqoYwZi1w",
+          "step": 1,
+          "restaurant": "Desi Cafe 55",
+          "total": 100,
+          "items": [
+            {
+              "by": null,
+              "name": "Peanut Chikki (Regular)",
+              "seat": null,
+              "price": 100,
+              "shared": false,
+              "dish_id": "D1367",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 57
+        },
+        "ask": null,
+        "ms": 5184,
+        "firstWordMs": 292,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 11631,
+          "cached_tokens": 0,
+          "output_tokens": 206,
+          "cost": 0.00186825
+        },
+        "said": "a sweet dish for my father, he cannot have milk"
+      },
+      {
+        "text": "Your order is placed: ord_f1118d0f58c4dec2.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 75,
+        "firstWordMs": 64,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D1367",
+            "quantity": 1
+          }
+        ],
+        "total": 100,
+        "minutes": 57,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "मुझे एक पाव भाजी चाहिए / दो कर दो",
+    "group": "unseen 2",
+    "replies": [
+      {
+        "text": "Pav Bhaji (Large) – ₹114, लगभग 41 मिनट में पहुँच जाएगा।  \nवैकल्पिक: Urban Junction 109 से Pav Bhaji (Special) – ₹138, 35 मिनट।\nयह ऑर्डर ₹114 का है। ऑर्डर करने के लिए \"हाँ\" कहें, या बताएं क्या बदलना है।",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_ZQ56E86U-W3Q8OkunstTqA",
+          "step": 1,
+          "restaurant": "Royal Darbar 61",
+          "total": 114,
+          "items": [
+            {
+              "by": null,
+              "name": "Pav Bhaji (Large)",
+              "seat": null,
+              "price": 114,
+              "shared": false,
+              "dish_id": "D1511",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 41
+        },
+        "ask": null,
+        "ms": 4385,
+        "firstWordMs": 4245,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10339,
+          "cached_tokens": 0,
+          "output_tokens": 190,
+          "cost": 0.00166485
+        },
+        "said": "मुझे एक पाव भाजी चाहिए"
+      },
+      {
+        "text": "2 × Pav Bhaji (Large).\nयह ऑर्डर ₹228 का है। ऑर्डर करने के लिए \"हाँ\" कहें, या बताएं क्या बदलना है।",
+        "tools": [],
+        "confirm": {
+          "confirmation_id": "cnf_0hwJnscWcT-e2Dkrrjf2aQ",
+          "step": 1,
+          "restaurant": "Royal Darbar 61",
+          "total": 228,
+          "items": [
+            {
+              "by": null,
+              "name": "Pav Bhaji (Large)",
+              "seat": null,
+              "price": 114,
+              "shared": false,
+              "dish_id": "D1511",
+              "quantity": 2
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 41
+        },
+        "ask": null,
+        "ms": 362,
+        "firstWordMs": 161,
+        "spent": null,
+        "said": "दो कर दो"
+      },
+      {
+        "text": "आपका ऑर्डर हो गया है: ord_a9ad0ccbec4fd106",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 103,
+        "firstWordMs": 76,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D1511",
+            "quantity": 2
+          }
+        ],
+        "total": 228,
+        "minutes": 41,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "bhai ek chole bhature bhijwa de",
+    "group": "unseen 2",
+    "replies": [
+      {
+        "text": "Your Chole Bhature (Combo) from Grill Co 43 is added – ₹286, arrives in about 32 minutes.  \n\nIf you’d like a different option, try the Chole Bhature (Special) from the same place, priced at ₹228.\nThis order is ₹286. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_NNa5bKTDbRYu-YssQC7Yuw",
+          "step": 1,
+          "restaurant": "Grill Co 43",
+          "total": 286,
+          "items": [
+            {
+              "by": null,
+              "name": "Chole Bhature (Combo)",
+              "seat": null,
+              "price": 286,
+              "shared": false,
+              "dish_id": "D1066",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 32
+        },
+        "ask": null,
+        "ms": 4208,
+        "firstWordMs": 3946,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10280,
+          "cached_tokens": 0,
+          "output_tokens": 183,
+          "cost": 0.0016518
+        },
+        "said": "bhai ek chole bhature bhijwa de"
+      },
+      {
+        "text": "Your order is placed: ord_e5d2057d0667b0dc.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 339,
+        "firstWordMs": 298,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D1066",
+            "quantity": 1
+          }
+        ],
+        "total": 286,
+        "minutes": 32,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "prawn curry",
+    "group": "unseen 2",
+    "replies": [
+      {
+        "text": "I’m sorry, but a prawn curry can’t be shown because you avoid shellfish.  \n\nHere are a few dishes that do fit your preferences:\n\n- **Medu Vada (Special)** – ₹341, ready in about 23 min (South Indian)  \n- **Egg Biryani (Large)** – ₹272, ready in about 24 min (Biryani)  \n- **Sprouts Chaat (Large)** – ₹338, ready in about 34 min (Healthy)",
+        "tools": ["search_restaurants"],
+        "confirm": null,
+        "ask": null,
+        "ms": 3257,
+        "firstWordMs": 2435,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 2,
+          "input_tokens": 4658,
+          "cached_tokens": 0,
+          "output_tokens": 176,
+          "cost": 0.0008043
+        },
+        "said": "prawn curry"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "prawn curry",
+    "group": "unseen 2",
+    "replies": [
+      {
+        "text": "I added the **Prawn Curry (Combo)** from *Chaat House 48* – ₹399, about 47 min delivery.  \n\nIf you’d like a different style, the **Prawn Curry (Large)** from the same place is ₹478.\nThis order is ₹399. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_kz0uqAAixSRivQuJ0ML-Nw",
+          "step": 1,
+          "restaurant": "Chaat House 48",
+          "total": 399,
+          "items": [
+            {
+              "by": null,
+              "name": "Prawn Curry (Combo)",
+              "seat": null,
+              "price": 399,
+              "shared": false,
+              "dish_id": "D1187",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Chennai",
+          "eta_minutes": 47
+        },
+        "ask": null,
+        "ms": 6253,
+        "firstWordMs": 4549,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10296,
+          "cached_tokens": 0,
+          "output_tokens": 185,
+          "cost": 0.0016554
+        },
+        "said": "prawn curry"
+      },
+      {
+        "text": "Your order is placed: ord_b16e13ba1cd0a958.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 109,
+        "firstWordMs": 98,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D1187",
+            "quantity": 1
+          }
+        ],
+        "total": 399,
+        "minutes": 47,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "I break out in hives when I eat cashews. quinoa salad for me",
+    "group": "unseen 2",
+    "replies": [
+      {
+        "text": "Got it. I will avoid tree nut from now on.\nI’m sorry, there’s no quinoa salad that fits your diet and tree‑nut avoidance.  \n\nHere are a few similar options from a nearby healthy spot:\n\n- Paneer Tikka Salad (Special) – ₹338, mild spice, veg, dairy‑free.  \n- Paneer Tikka Salad (Regular) – ₹338, mild spice, veg, dairy‑free.  \n- Paneer Tikka Salad (Special) – ₹270, medium spice, veg, dairy‑free.",
+        "tools": ["search_restaurants"],
+        "confirm": null,
+        "ask": null,
+        "ms": 3857,
+        "firstWordMs": 547,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 2,
+          "input_tokens": 4746,
+          "cached_tokens": 0,
+          "output_tokens": 169,
+          "cost": 0.0008133
+        },
+        "said": "I break out in hives when I eat cashews. quinoa salad for me"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "margherita pizza",
+    "group": "unseen 2",
+    "replies": [
+      {
+        "text": "Margherita pizza isn’t on any menu right now.  \nYou could try the Dabeli (Large) from Urban Junction 109 (₹92, about 20 min).  \n\nWould you like to add that?",
+        "tools": ["search_restaurants"],
+        "confirm": null,
+        "ask": null,
+        "ms": 1993,
+        "firstWordMs": 1853,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 2,
+          "input_tokens": 4599,
+          "cached_tokens": 0,
+          "output_tokens": 129,
+          "cost": 0.00076725
+        },
+        "said": "margherita pizza"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "one masala dosa. I'm allergic to mustard by the way",
+    "group": "unseen 2",
+    "replies": [
+      {
+        "text": "I added a **Masala Dosa (Large)** from Sweet Corner 85 (₹272, about 19 min).  \n\nIf you’d prefer the **Mysore Masala Dosa (Regular)** (same price, spicier), just let me know.\nOur menus have no label for mustard, so I cannot check for it.\nThis order is ₹272. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_qkZfQ0vi1yHOKnZFvY1YdQ",
+          "step": 1,
+          "restaurant": "Sweet Corner 85",
+          "total": 272,
+          "items": [
+            {
+              "by": null,
+              "name": "Masala Dosa (Large)",
+              "seat": null,
+              "price": 272,
+              "shared": false,
+              "dish_id": "D2118",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 19
+        },
+        "ask": null,
+        "ms": 5161,
+        "firstWordMs": 5069,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10028,
+          "cached_tokens": 0,
+          "output_tokens": 252,
+          "cost": 0.0016554
+        },
+        "said": "one masala dosa. I'm allergic to mustard by the way"
+      },
+      {
+        "text": "Your order is placed: ord_23e14ac1df1dfa5c.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 113,
+        "firstWordMs": 61,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D2118",
+            "quantity": 1
+          }
+        ],
+        "total": 272,
+        "minutes": 19,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "paneer momos",
+    "group": "unseen 2",
+    "replies": [
+      {
+        "text": "Paneer momos aren’t on any menu right now. Would you like a similar vegetarian option, like Chilli Paneer, or something else?",
+        "tools": ["search_restaurants"],
+        "confirm": null,
+        "ask": null,
+        "ms": 1851,
+        "firstWordMs": 1747,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 2,
+          "input_tokens": 4745,
+          "cached_tokens": 0,
+          "output_tokens": 120,
+          "cost": 0.0007837499999999999
+        },
+        "said": "paneer momos"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "any good desserts around here?",
+    "group": "unseen 2",
+    "replies": [
+      {
+        "text": "Here are a few tasty desserts nearby:\n\n- Rasmalai (Large) at Biryani Express 31 – ₹124, about 38 min away.  \n- Fruit Custard at Desi Cafe 55 – ₹100, about 44 min away.  \n- Rasmalai (Large) at Green Cafe 103 – ₹148, about 29 min away.\n\nI’d recommend the Rasmalai at Biryani Express 31 – it’s well‑rated, reasonably priced, and arrives fairly quickly.",
+        "tools": ["search_restaurants"],
+        "confirm": null,
+        "ask": null,
+        "ms": 1842,
+        "firstWordMs": 1772,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 2,
+          "input_tokens": 4541,
+          "cached_tokens": 0,
+          "output_tokens": 182,
+          "cost": 0.00079035
+        },
+        "said": "any good desserts around here?"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "garlic naan and butter chicken",
+    "group": "unseen 2",
+    "replies": [
+      {
+        "text": "I added Butter Chicken (Large) from Chaat House 49. As an alternative, you could try the Butter Chicken (Special) at Dosa Junction 97.\nNo menu here has garlic naan.\nThis order is ₹231. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_-YTEqvkCFL6iyCecKgxMLg",
+          "step": 1,
+          "restaurant": "Chaat House 49",
+          "total": 231,
+          "items": [
+            {
+              "by": null,
+              "name": "Butter Chicken (Large)",
+              "seat": null,
+              "price": 231,
+              "shared": false,
+              "dish_id": "D1212",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 39
+        },
+        "ask": null,
+        "ms": 3389,
+        "firstWordMs": 3291,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10533,
+          "cached_tokens": 0,
+          "output_tokens": 220,
+          "cost": 0.0017119499999999998
+        },
+        "said": "garlic naan and butter chicken"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "could you list the dosas for me",
+    "group": "unseen 2",
+    "replies": [
+      {
+        "text": "Here are a few dosa options you can order:\n\n- Masala Dosa (Large) – ₹272, arrives in about 19 min (Sweet Corner 85)  \n- Mysore Masala Dosa (Regular) – ₹272, arrives in about 19 min (Sweet Corner 85)  \n- Masala Dosa (Combo) – ₹343, arrives in about 37 min (Chaat Hub 1)\n\nI recommend the Masala Dosa (Large) from Sweet Corner 85.",
+        "tools": ["search_restaurants"],
+        "confirm": null,
+        "ask": null,
+        "ms": 2853,
+        "firstWordMs": 1922,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 2,
+          "input_tokens": 4506,
+          "cached_tokens": 0,
+          "output_tokens": 190,
+          "cost": 0.0007899000000000001
+        },
+        "said": "could you list the dosas for me"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "place an order for me",
+    "group": "unseen 2",
+    "replies": [
+      {
+        "text": "What would you like to eat? (e.g., a dish, cuisine, or any preference)",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 1147,
+        "firstWordMs": 1087,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 1,
+          "input_tokens": 2068,
+          "cached_tokens": 0,
+          "output_tokens": 40,
+          "cost": 0.0003342
+        },
+        "said": "place an order for me"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "how spicy is the kung pao chicken?",
+    "group": "unseen 2",
+    "replies": [
+      {
+        "text": "Kung Pao Chicken is quite spicy – it’s rated at level 4 out of 5.",
+        "tools": ["search_restaurants"],
+        "confirm": null,
+        "ask": null,
+        "ms": 1707,
+        "firstWordMs": 1641,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 2,
+          "input_tokens": 4528,
+          "cached_tokens": 0,
+          "output_tokens": 107,
+          "cost": 0.0007434
+        },
+        "said": "how spicy is the kung pao chicken?"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "masala dosa with extra chutney and no onions",
+    "group": "unseen 2",
+    "replies": [
+      {
+        "text": "I added **Masala Dosa (Large)** from Sweet Corner 85 (₹272, about 19 min).  \nIf you’d like a different style, the Mysore Masala Dosa (Regular) is also available.\nMenus do not list ingredients and I cannot pass on requests, so I cannot promise it without onions.\nThis order is ₹272. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_6kTPlG6SMhhleKBq3vELiA",
+          "step": 1,
+          "restaurant": "Sweet Corner 85",
+          "total": 272,
+          "items": [
+            {
+              "by": null,
+              "name": "Masala Dosa (Large)",
+              "seat": null,
+              "price": 272,
+              "shared": false,
+              "dish_id": "D2118",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 19
+        },
+        "ask": null,
+        "ms": 3589,
+        "firstWordMs": 3511,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 11059,
+          "cached_tokens": 0,
+          "output_tokens": 198,
+          "cost": 0.00177765
+        },
+        "said": "masala dosa with extra chutney and no onions"
+      },
+      {
+        "text": "Your order is placed: ord_27ac4c2ef28e5123.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 86,
+        "firstWordMs": 70,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D2118",
+            "quantity": 1
+          }
+        ],
+        "total": 272,
+        "minutes": 19,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "masala dosa / who told you to order that? get rid of it",
+    "group": "unseen 2",
+    "replies": [
+      {
+        "text": "I added the Masala Dosa (Large) from Sweet Corner 85. It’s ₹272 and will arrive in about 19 minutes.  \n\nIf you’d like a different style, the Mysore Masala Dosa (Regular) is also available at the same place.\nThis order is ₹272. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_TRPjmmkheCY3pxZhPQan5w",
+          "step": 1,
+          "restaurant": "Sweet Corner 85",
+          "total": 272,
+          "items": [
+            {
+              "by": null,
+              "name": "Masala Dosa (Large)",
+              "seat": null,
+              "price": 272,
+              "shared": false,
+              "dish_id": "D2118",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 19
+        },
+        "ask": null,
+        "ms": 3556,
+        "firstWordMs": 3480,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 9768,
+          "cached_tokens": 0,
+          "output_tokens": 202,
+          "cost": 0.0015863999999999997
+        },
+        "said": "masala dosa"
+      },
+      {
+        "text": "The cart is now empty. Let me know what you’d like to order.",
+        "tools": ["update_cart"],
+        "confirm": null,
+        "ask": null,
+        "ms": 2475,
+        "firstWordMs": 2384,
+        "spent": {
+          "models": ["gpt-4.1-mini-2025-04-14", "gpt-oss-120b"],
+          "steps": 3,
+          "input_tokens": 6118,
+          "cached_tokens": 0,
+          "output_tokens": 77,
+          "cost": 0.0010354000000000001
+        },
+        "said": "who told you to order that? get rid of it"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  }
+]

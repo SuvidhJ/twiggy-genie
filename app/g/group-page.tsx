@@ -37,8 +37,10 @@ const codeInLink = () => location.hash.slice(1);
 /** Where a friend lands from the link. They see this cart and change only their own dishes. */
 export function GroupPage() {
   const [view, setView] = useState<View>('loading');
+  const [trouble, setTrouble] = useState('');
   const look = useCallback(async () => {
     const answer = await api('POST', PATH, { action: 'look', code: codeInLink() });
+    setTrouble(answer.ok || answer.status === 404 ? '' : messageOf(answer));
     if (answer.ok)
       setView(now => (now === 'left' ? now : answer.data)); // asked before they left
     else if (answer.status === 404)
@@ -58,7 +60,12 @@ export function GroupPage() {
         <span className="brand">Twiggy Genie</span>
       </header>
       <main className="page">
-        {view === 'loading' && <p>Loading…</p>}
+        {view === 'loading' && !trouble && <p>Loading…</p>}
+        {trouble && (
+          <p className="problem" role="status">
+            {trouble}
+          </p>
+        )}
         {view === 'ended' && <h1>This group order has ended.</h1>}
         {view === 'left' && <h1>You have left. Your dishes are out of the cart.</h1>}
         {view === 'join' && <Join onJoined={setView} />}

@@ -1,6 +1,7 @@
 'use client';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { api, messageOf } from './api.ts';
 import { ProfileForm } from './profile-form.tsx';
 
@@ -25,6 +26,16 @@ export function SignIn() {
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
   const [craving, setCraving] = useState('');
+  /** Someone who is signed in already must not lose that account by pressing "Start chatting". */
+  const [present, setPresent] = useState<{ email: string } | null>(null);
+  useEffect(() => {
+    void api('GET', '/api/auth/get-session').then(({ data }) => setPresent(data?.user ?? null));
+  }, []);
+  const isGuest = present?.email.endsWith('@guest.invalid');
+  const startOver = () => {
+    if (!isGuest || window.confirm('Your guest chat and orders are gone for good when you start again. Go on?'))
+      setPresent(null);
+  };
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,6 +51,19 @@ export function SignIn() {
     setBusy(false);
   }
 
+  if (present)
+    return (
+      <section className="card stack" aria-label="Start ordering">
+        <h2>Welcome back</h2>
+        <p>{isGuest ? 'Your guest chat, cart and orders are still here.' : `You are logged in as ${present.email}.`}</p>
+        <Link href="/genie" className="button">
+          Go on ordering
+        </Link>
+        <button type="button" className="plain" onClick={startOver}>
+          {isGuest ? 'Start again as a new guest' : 'Use another account'}
+        </button>
+      </section>
+    );
   return (
     <section className="card" aria-label="Start ordering">
       <div className="tabs">

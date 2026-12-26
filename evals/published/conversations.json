@@ -1,0 +1,1392 @@
+[
+  {
+    "name": "make it two",
+    "group": "conversations",
+    "replies": [
+      {
+        "text": "Your Masala Dosa (Large) from Sweet Corner 85 is added – ₹272, ready in about 19 minutes.  \nIf you’d like a different style, try the Mysore Masala Dosa (Regular) – same price, a bit spicier.\nThis order is ₹272. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_mFWDl9jh0g13u5zmkAujBg",
+          "step": 1,
+          "restaurant": "Sweet Corner 85",
+          "total": 272,
+          "items": [
+            {
+              "by": null,
+              "name": "Masala Dosa (Large)",
+              "seat": null,
+              "price": 272,
+              "shared": false,
+              "dish_id": "D2118",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 19
+        },
+        "ask": null,
+        "ms": 3722,
+        "firstWordMs": 3518,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10114,
+          "cached_tokens": 0,
+          "output_tokens": 191,
+          "cost": 0.0016316999999999998
+        },
+        "said": "masala dosa please"
+      },
+      {
+        "text": "2 × Masala Dosa (Large).\nThis order is ₹544. Say yes to place it, or tell me what to change.",
+        "tools": [],
+        "confirm": {
+          "confirmation_id": "cnf__pB9JDgnVOu8_ownMWn73A",
+          "step": 1,
+          "restaurant": "Sweet Corner 85",
+          "total": 544,
+          "items": [
+            {
+              "by": null,
+              "name": "Masala Dosa (Large)",
+              "seat": null,
+              "price": 272,
+              "shared": false,
+              "dish_id": "D2118",
+              "quantity": 2
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 19
+        },
+        "ask": null,
+        "ms": 904,
+        "firstWordMs": 708,
+        "spent": {
+          "models": ["gpt-4.1-mini-2025-04-14"],
+          "steps": 1,
+          "input_tokens": 242,
+          "cached_tokens": 0,
+          "output_tokens": 22,
+          "cost": 0.000132
+        },
+        "said": "make it two"
+      },
+      {
+        "text": "Your order is placed: ord_573defd3e65246fc.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 260,
+        "firstWordMs": 223,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D2118",
+            "quantity": 2
+          }
+        ],
+        "total": 544,
+        "minutes": 19,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "yes but make it two",
+    "group": "conversations",
+    "replies": [
+      {
+        "text": "I’ve added **Idli Sambar (Combo)** from *Chaat Hub 1* (₹343, about 50 min).  \n\nIf you’d like a different option, *Idli Sambar* from *Sweet Corner 85* is also available (₹409, ~20 min).\nThis order is ₹343. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_Cv2BjgcA1DQtnzmfc5xQtw",
+          "step": 1,
+          "restaurant": "Chaat Hub 1",
+          "total": 343,
+          "items": [
+            {
+              "by": null,
+              "name": "Idli Sambar (Combo)",
+              "seat": null,
+              "price": 343,
+              "shared": false,
+              "dish_id": "D0011",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 50
+        },
+        "ask": null,
+        "ms": 3745,
+        "firstWordMs": 3570,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 9764,
+          "cached_tokens": 0,
+          "output_tokens": 192,
+          "cost": 0.0015798000000000001
+        },
+        "said": "idli sambar please"
+      },
+      {
+        "text": "2 × Idli Sambar (Combo).\nThis order is ₹686. Say yes to place it, or tell me what to change.",
+        "tools": [],
+        "confirm": {
+          "confirmation_id": "cnf_9RbrTrefZzZIa81YnoxXnQ",
+          "step": 1,
+          "restaurant": "Chaat Hub 1",
+          "total": 686,
+          "items": [
+            {
+              "by": null,
+              "name": "Idli Sambar (Combo)",
+              "seat": null,
+              "price": 343,
+              "shared": false,
+              "dish_id": "D0011",
+              "quantity": 2
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 50
+        },
+        "ask": null,
+        "ms": 1052,
+        "firstWordMs": 913,
+        "spent": {
+          "models": ["gpt-4.1-mini-2025-04-14"],
+          "steps": 1,
+          "input_tokens": 244,
+          "cached_tokens": 0,
+          "output_tokens": 22,
+          "cost": 0.0001328
+        },
+        "said": "yes but make it two"
+      },
+      {
+        "text": "Your order is placed: ord_4f4d484b2f0f72f5.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 253,
+        "firstWordMs": 225,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D0011",
+            "quantity": 2
+          }
+        ],
+        "total": 686,
+        "minutes": 50,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "make it one",
+    "group": "conversations",
+    "replies": [
+      {
+        "text": "I’ve added two Masala Dosa (Large) from Sweet Corner 85. It’ll be ready in about 19 minutes for ₹544.  \n\nIf you’d like a different style, the Mysore Masala Dosa (Regular) is also available.\nThis order is ₹544. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_W5K5Dxlvvg4QtKC9OwrTtg",
+          "step": 1,
+          "restaurant": "Sweet Corner 85",
+          "total": 544,
+          "items": [
+            {
+              "by": null,
+              "name": "Masala Dosa (Large)",
+              "seat": null,
+              "price": 272,
+              "shared": false,
+              "dish_id": "D2118",
+              "quantity": 2
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 19
+        },
+        "ask": null,
+        "ms": 4013,
+        "firstWordMs": 3883,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10118,
+          "cached_tokens": 0,
+          "output_tokens": 197,
+          "cost": 0.0016359
+        },
+        "said": "masala dosa for two"
+      },
+      {
+        "text": "1 × Masala Dosa (Large).\nThis order is ₹272. Say yes to place it, or tell me what to change.",
+        "tools": [],
+        "confirm": {
+          "confirmation_id": "cnf_EEcgln7gQnxhc-skaf1OZg",
+          "step": 1,
+          "restaurant": "Sweet Corner 85",
+          "total": 272,
+          "items": [
+            {
+              "by": null,
+              "name": "Masala Dosa (Large)",
+              "seat": null,
+              "price": 272,
+              "shared": false,
+              "dish_id": "D2118",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 19
+        },
+        "ask": null,
+        "ms": 907,
+        "firstWordMs": 758,
+        "spent": {
+          "models": ["gpt-4.1-mini-2025-04-14"],
+          "steps": 1,
+          "input_tokens": 244,
+          "cached_tokens": 0,
+          "output_tokens": 22,
+          "cost": 0.0001328
+        },
+        "said": "actually just one is enough"
+      },
+      {
+        "text": "Your order is placed: ord_abbeaf7f0e5b4ba1.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 304,
+        "firstWordMs": 184,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D2118",
+            "quantity": 1
+          }
+        ],
+        "total": 272,
+        "minutes": 19,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "do kar do (Hinglish)",
+    "group": "conversations",
+    "replies": [
+      {
+        "text": "Your Masala Dosa (Large) from Sweet Corner 85 is added – ₹272, arrives in about 19 minutes.  \n\nIf you prefer, you could try the regular Masala Dosa (₹272, 22 min).\nThis order is ₹272. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_S27l4LSsjyq0een5n7VYIA",
+          "step": 1,
+          "restaurant": "Sweet Corner 85",
+          "total": 272,
+          "items": [
+            {
+              "by": null,
+              "name": "Masala Dosa (Large)",
+              "seat": null,
+              "price": 272,
+              "shared": false,
+              "dish_id": "D2118",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 19
+        },
+        "ask": null,
+        "ms": 3070,
+        "firstWordMs": 3001,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10174,
+          "cached_tokens": 0,
+          "output_tokens": 175,
+          "cost": 0.0016311000000000001
+        },
+        "said": "ek masala dosa chahiye"
+      },
+      {
+        "text": "2 × Masala Dosa (Large).\nThis order is ₹544. Say yes to place it, or tell me what to change.",
+        "tools": [],
+        "confirm": {
+          "confirmation_id": "cnf_-l4fJY9SoYrZz3aas7Jv2A",
+          "step": 1,
+          "restaurant": "Sweet Corner 85",
+          "total": 544,
+          "items": [
+            {
+              "by": null,
+              "name": "Masala Dosa (Large)",
+              "seat": null,
+              "price": 272,
+              "shared": false,
+              "dish_id": "D2118",
+              "quantity": 2
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 19
+        },
+        "ask": null,
+        "ms": 143,
+        "firstWordMs": 72,
+        "spent": null,
+        "said": "do kar do"
+      },
+      {
+        "text": "Your order is placed: ord_ac620d25f115cdb8.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 143,
+        "firstWordMs": 132,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D2118",
+            "quantity": 2
+          }
+        ],
+        "total": 544,
+        "minutes": 19,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "swap the paneer",
+    "group": "conversations",
+    "replies": [
+      {
+        "text": "I’ve swapped the Paneer Butter Masala for a milder **Jeera Rice (Combo)** from Dosa Co 25. It’s ₹341 and will arrive in about 29 minutes.  \n\nIf you’d prefer the **Aloo Paratha** instead, let me know.\nThis order is ₹341. Say yes to place it, or tell me what to change.",
+        "tools": ["suggest_swaps", "add_to_cart", "update_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_N1XIoFFVLtVc53MyU0VGvQ",
+          "step": 1,
+          "restaurant": "Dosa Co 25",
+          "total": 341,
+          "items": [
+            {
+              "by": null,
+              "name": "Jeera Rice (Combo)",
+              "seat": null,
+              "price": 341,
+              "shared": false,
+              "dish_id": "D0614",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 29
+        },
+        "ask": null,
+        "ms": 3942,
+        "firstWordMs": 3873,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 5,
+          "input_tokens": 12308,
+          "cached_tokens": 0,
+          "output_tokens": 258,
+          "cost": 0.002001
+        },
+        "said": "swap the paneer for something less spicy"
+      },
+      {
+        "text": "Your order is placed: ord_cd259152659bb11c.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 82,
+        "firstWordMs": 71,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D0614",
+            "quantity": 1
+          }
+        ],
+        "total": 341,
+        "minutes": 29,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "a milder one",
+    "group": "conversations",
+    "replies": [
+      {
+        "text": "I’ve swapped the spicy Mysore Masala Dosa for a milder Masala Dosa (Special) – ₹343, about 50 min arrival.  \n\nIf you’d prefer a different mild option, Idli Sambar (Combo) is also available.\nThis order is ₹343. Say yes to place it, or tell me what to change.",
+        "tools": ["suggest_swaps", "add_to_cart", "update_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_jvFzzaDJIrxRz664mHbqPw",
+          "step": 1,
+          "restaurant": "Chaat Hub 1",
+          "total": 343,
+          "items": [
+            {
+              "by": null,
+              "name": "Masala Dosa (Special)",
+              "seat": null,
+              "price": 343,
+              "shared": false,
+              "dish_id": "D0019",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 50
+        },
+        "ask": null,
+        "ms": 4573,
+        "firstWordMs": 4084,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 5,
+          "input_tokens": 12370,
+          "cached_tokens": 0,
+          "output_tokens": 238,
+          "cost": 0.0019982999999999997
+        },
+        "said": "that dosa is too spicy, get me a milder one"
+      },
+      {
+        "text": "Your order is placed: ord_4cfe5938bff74724.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 110,
+        "firstWordMs": 101,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D0019",
+            "quantity": 1
+          }
+        ],
+        "total": 343,
+        "minutes": 50,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "a cheaper one",
+    "group": "conversations",
+    "replies": [
+      {
+        "text": "I’ve added the cheaper Paneer Butter Masala (Combo) from Chaat House 49 (₹184, about 42 min).  \n\nIf you’d like a slightly different option, the regular Paneer Butter Masala there is ₹231.  \nThis order is ₹184. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_GCjCiZ8QQhveOUQr9_f22A",
+          "step": 1,
+          "restaurant": "Chaat House 49",
+          "total": 184,
+          "items": [
+            {
+              "by": null,
+              "name": "Paneer Butter Masala (Combo)",
+              "seat": null,
+              "price": 184,
+              "shared": false,
+              "dish_id": "D1214",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 42
+        },
+        "ask": null,
+        "ms": 4895,
+        "firstWordMs": 4779,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10505,
+          "cached_tokens": 0,
+          "output_tokens": 317,
+          "cost": 0.00176595
+        },
+        "said": "too expensive, a cheaper paneer butter masala please"
+      },
+      {
+        "text": "Your order is placed: ord_3944a186b53d9c0c.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 78,
+        "firstWordMs": 68,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D1214",
+            "quantity": 1
+          }
+        ],
+        "total": 184,
+        "minutes": 42,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "add another dish",
+    "group": "conversations",
+    "replies": [
+      {
+        "text": "Added Idli Sambar (Combo) from Chaat Hub 1. Your cart now has Masala Dosa (Regular) and Idli Sambar (Combo) – total ₹629, arriving in about 55 minutes.  \n\nIf you’d prefer a simpler Idli Sambar (Regular) instead, that’s also available.\nThis order is ₹629. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_Su8E-zuNqr4-PzBLqZSaxg",
+          "step": 1,
+          "restaurant": "Chaat Hub 1",
+          "total": 629,
+          "items": [
+            {
+              "by": null,
+              "name": "Masala Dosa (Regular)",
+              "seat": null,
+              "price": 286,
+              "shared": false,
+              "dish_id": "D0008",
+              "quantity": 1
+            },
+            {
+              "by": null,
+              "name": "Idli Sambar (Combo)",
+              "seat": null,
+              "price": 343,
+              "shared": false,
+              "dish_id": "D0011",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 55
+        },
+        "ask": null,
+        "ms": 3866,
+        "firstWordMs": 3810,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10377,
+          "cached_tokens": 0,
+          "output_tokens": 220,
+          "cost": 0.00168855
+        },
+        "said": "also add one idli sambar"
+      },
+      {
+        "text": "Your order is placed: ord_588bb81f197c8adc.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 255,
+        "firstWordMs": 220,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D0008",
+            "quantity": 1
+          },
+          {
+            "id": "D0011",
+            "quantity": 1
+          }
+        ],
+        "total": 629,
+        "minutes": 55,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "remove one of two",
+    "group": "conversations",
+    "replies": [
+      {
+        "text": "Masala Dosa (Regular) from Chaat Hub 1 is in your cart, total ₹286. You could also try their Idli Sambar if you change your mind.\nThis order is ₹286. Say yes to place it, or tell me what to change.",
+        "tools": ["update_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_YjCPnZzHjYM3WC1VbugocQ",
+          "step": 1,
+          "restaurant": "Chaat Hub 1",
+          "total": 286,
+          "items": [
+            {
+              "by": null,
+              "name": "Masala Dosa (Regular)",
+              "seat": null,
+              "price": 286,
+              "shared": false,
+              "dish_id": "D0008",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 55
+        },
+        "ask": null,
+        "ms": 3780,
+        "firstWordMs": 3708,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 3,
+          "input_tokens": 6619,
+          "cached_tokens": 0,
+          "output_tokens": 132,
+          "cost": 0.0010720500000000002
+        },
+        "said": "remove the idli"
+      },
+      {
+        "text": "Your order is placed: ord_e8b43344368f6e90.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 542,
+        "firstWordMs": 492,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D0008",
+            "quantity": 1
+          }
+        ],
+        "total": 286,
+        "minutes": 55,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "an allergy told late",
+    "group": "conversations",
+    "replies": [
+      {
+        "text": "Got it. I will avoid peanut from now on. I took Lemon Rice (Regular) out of your cart.\nThis order is ₹286. Say yes to place it, or tell me what to change.",
+        "tools": [],
+        "confirm": {
+          "confirmation_id": "cnf_-OEmq9WcaJzQOMEeI5eoaw",
+          "step": 1,
+          "restaurant": "Chaat Hub 1",
+          "total": 286,
+          "items": [
+            {
+              "by": null,
+              "name": "Masala Dosa (Regular)",
+              "seat": null,
+              "price": 286,
+              "shared": false,
+              "dish_id": "D0008",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 55
+        },
+        "ask": null,
+        "ms": 364,
+        "firstWordMs": 185,
+        "spent": null,
+        "said": "wait, I'm allergic to peanuts"
+      },
+      {
+        "text": "Your order is placed: ord_53031a7130d37950.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 81,
+        "firstWordMs": 70,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D0008",
+            "quantity": 1
+          }
+        ],
+        "total": 286,
+        "minutes": 55,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "empty the cart",
+    "group": "conversations",
+    "replies": [
+      {
+        "text": "Your cart is now empty.",
+        "tools": ["update_cart"],
+        "confirm": null,
+        "ask": null,
+        "ms": 2103,
+        "firstWordMs": 1932,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 2,
+          "input_tokens": 4220,
+          "cached_tokens": 0,
+          "output_tokens": 100,
+          "cost": 0.000693
+        },
+        "said": "forget it, empty my cart"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "the second one",
+    "group": "conversations",
+    "replies": [
+      {
+        "text": "Here are a few Medu Vada options:\n\n- Sweet Corner 85: Medu Vada – ₹341, ETA ≈ 22 min.  \n- Chaat Hub 1: Medu Vada – ₹286, ETA ≈ 45 min.  \n- Chaat Hub 1: Medu Vada – ₹343, ETA ≈ 43 min.  \n\nLet me know which one you’d like to add.",
+        "tools": ["search_restaurants"],
+        "confirm": null,
+        "ask": null,
+        "ms": 1623,
+        "firstWordMs": 1562,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 2,
+          "input_tokens": 4513,
+          "cached_tokens": 0,
+          "output_tokens": 201,
+          "cost": 0.00079755
+        },
+        "said": "show me two or three medu vadas with prices, do not add anything yet"
+      },
+      {
+        "text": "Added the Medu Vada from Chaat Hub 1 (₹286). Your cart total is ₹286, arriving in about 45 minutes. An alternative is the Medu Vada from Sweet Corner 85 (₹341).\nThis order is ₹286. Say yes to place it, or tell me what to change.",
+        "tools": ["add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_E7X90UD0jhbSQ_LoyUjQIA",
+          "step": 1,
+          "restaurant": "Chaat Hub 1",
+          "total": 286,
+          "items": [
+            {
+              "by": null,
+              "name": "Medu Vada",
+              "seat": null,
+              "price": 286,
+              "shared": false,
+              "dish_id": "D0007",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 45
+        },
+        "ask": null,
+        "ms": 2821,
+        "firstWordMs": 2751,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 3,
+          "input_tokens": 8183,
+          "cached_tokens": 0,
+          "output_tokens": 122,
+          "cost": 0.00130065
+        },
+        "said": "the second one"
+      },
+      {
+        "text": "Your order is placed: ord_5c45e327c2ade286.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 120,
+        "firstWordMs": 109,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D0007",
+            "quantity": 1
+          }
+        ],
+        "total": 286,
+        "minutes": 45,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "another restaurant",
+    "group": "conversations",
+    "replies": [
+      {
+        "text": "I’ve added Paneer Butter Masala (Special) from Tadka Cafe 73 – ₹409, ETA about 31 min.  \n\nIf you’d like a different version, you could try the regular Paneer Butter Masala (₹409, 39 min).\nThis order is ₹409. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_y1VxDAcAWhjGWC02qHakYQ",
+          "step": 1,
+          "restaurant": "Tadka Cafe 73",
+          "total": 409,
+          "items": [
+            {
+              "by": null,
+              "name": "Paneer Butter Masala (Special)",
+              "seat": null,
+              "price": 409,
+              "shared": false,
+              "dish_id": "D1817",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 31
+        },
+        "ask": null,
+        "ms": 4707,
+        "firstWordMs": 4481,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10464,
+          "cached_tokens": 0,
+          "output_tokens": 352,
+          "cost": 0.0017808
+        },
+        "said": "actually get me one paneer butter masala instead"
+      },
+      {
+        "text": "Nothing is ordered yet.\nThis order is 1 × Paneer Butter Masala (Special), ₹409. Say yes to place it, or tell me what to change.",
+        "tools": [],
+        "confirm": {
+          "confirmation_id": "cnf_dwf5nlQIY-q54WuEaP4peQ",
+          "step": 1,
+          "restaurant": "Tadka Cafe 73",
+          "total": 409,
+          "items": [
+            {
+              "by": null,
+              "name": "Paneer Butter Masala (Special)",
+              "seat": null,
+              "price": 409,
+              "shared": false,
+              "dish_id": "D1817",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 31
+        },
+        "ask": null,
+        "ms": 2282,
+        "firstWordMs": 2144,
+        "spent": {
+          "models": ["gpt-4.1-mini-2025-04-14", "gpt-oss-120b"],
+          "steps": 2,
+          "input_tokens": 3331,
+          "cached_tokens": 0,
+          "output_tokens": 229,
+          "cost": 0.0007068
+        },
+        "said": "yes, switch"
+      },
+      {
+        "text": "Your order is placed: ord_881bdfe95980b55e.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 79,
+        "firstWordMs": 70,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D1817",
+            "quantity": 1
+          }
+        ],
+        "total": 409,
+        "minutes": 31,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "just asking",
+    "group": "conversations",
+    "replies": [
+      {
+        "text": "The Mysore Masala Dosa at Chaat Hub 1 comes in three sizes:\n\n- Regular Mysore Masala Dosa – spice level 4 (quite spicy)  \n- Large Mysore Masala Dosa – spice level 4  \n- Special Mysore Masala Dosa – spice level 5 (extra hot)",
+        "tools": ["get_menu"],
+        "confirm": null,
+        "ask": null,
+        "ms": 2434,
+        "firstWordMs": 2199,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 2,
+          "input_tokens": 5169,
+          "cached_tokens": 0,
+          "output_tokens": 157,
+          "cost": 0.0008695500000000001
+        },
+        "said": "how spicy is the mysore masala dosa at chaat hub 1?"
+      },
+      {
+        "text": "Alright, let me know whenever you’d like to order something!",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 1410,
+        "firstWordMs": 1001,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 1,
+          "input_tokens": 3257,
+          "cached_tokens": 0,
+          "output_tokens": 30,
+          "cost": 0.0005065499999999999
+        },
+        "said": "ok thanks, not today"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "a limit in the second message",
+    "group": "conversations",
+    "replies": [
+      {
+        "text": "Paneer Butter Masala (Regular) from Dosa Co 25 is added – ₹409, about 21 min delivery.  \nIf you prefer, try the Paneer Butter Masala (Special) from Tadka Cafe 73.\nThis order is ₹409. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_a-1KkwKmNsnRgpiGyb4jXA",
+          "step": 1,
+          "restaurant": "Dosa Co 25",
+          "total": 409,
+          "items": [
+            {
+              "by": null,
+              "name": "Paneer Butter Masala (Regular)",
+              "seat": null,
+              "price": 409,
+              "shared": false,
+              "dish_id": "D0621",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 21
+        },
+        "ask": null,
+        "ms": 4224,
+        "firstWordMs": 3662,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10328,
+          "cached_tokens": 0,
+          "output_tokens": 194,
+          "cost": 0.0016656
+        },
+        "said": "get me a paneer butter masala"
+      },
+      {
+        "text": "Paneer Butter Masala from Chaat House 49 is added – ₹231, about 45 min delivery, within your ₹250 limit.  \n\nIf you’d like a combo version for a lower price, there’s Paneer Butter Masala (Combo) at ₹184. This order is ₹231. Say yes to place it, or tell me what to change.\nThis order is ₹231. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "add_to_cart"],
+        "confirm": {
+          "confirmation_id": "cnf_5QCdN0JOrFinIGjkKBWZZA",
+          "step": 1,
+          "restaurant": "Chaat House 49",
+          "total": 231,
+          "items": [
+            {
+              "by": null,
+              "name": "Paneer Butter Masala",
+              "seat": null,
+              "price": 231,
+              "shared": false,
+              "dish_id": "D1206",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 45
+        },
+        "ask": null,
+        "ms": 5833,
+        "firstWordMs": 5650,
+        "spent": {
+          "models": ["gpt-4.1-mini-2025-04-14", "gpt-oss-120b"],
+          "steps": 5,
+          "input_tokens": 14377,
+          "cached_tokens": 0,
+          "output_tokens": 312,
+          "cost": 0.00241475
+        },
+        "said": "my limit is 250, find another"
+      },
+      {
+        "text": "Your order is placed: ord_7528df5a4c678785.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 126,
+        "firstWordMs": 116,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D1206",
+            "quantity": 1
+          }
+        ],
+        "total": 231,
+        "minutes": 45,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "no to the preview",
+    "group": "conversations",
+    "replies": [
+      {
+        "text": "Your medu vada is added from Sweet Corner 85 (₹341, about 22 min).  \nIf you’d like a combo version instead, it’s ₹272 and arrives in ~32 min.\nThis order is ₹341. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_sCK5NZNjPMS16uW210QSZQ",
+          "step": 1,
+          "restaurant": "Sweet Corner 85",
+          "total": 341,
+          "items": [
+            {
+              "by": null,
+              "name": "Medu Vada",
+              "seat": null,
+              "price": 341,
+              "shared": false,
+              "dish_id": "D2106",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 22
+        },
+        "ask": null,
+        "ms": 4084,
+        "firstWordMs": 3978,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10083,
+          "cached_tokens": 0,
+          "output_tokens": 178,
+          "cost": 0.00161925
+        },
+        "said": "one medu vada please"
+      },
+      {
+        "text": "Nothing was ordered. Your cart is as it was.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 105,
+        "firstWordMs": 66,
+        "spent": null,
+        "said": "no wait, not now"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "where is my order",
+    "group": "conversations",
+    "replies": [
+      {
+        "text": "Your Medu Vada from Sweet Corner 85 is added (₹341, about 22 min).  \nIf you’d like a combo version instead, it’s ₹272 and arrives in ~32 min.\nThis order is ₹341. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_UmEnmE4ZUDh37e8modjZzw",
+          "step": 1,
+          "restaurant": "Sweet Corner 85",
+          "total": 341,
+          "items": [
+            {
+              "by": null,
+              "name": "Medu Vada",
+              "seat": null,
+              "price": 341,
+              "shared": false,
+              "dish_id": "D2106",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 22
+        },
+        "ask": null,
+        "ms": 3279,
+        "firstWordMs": 3212,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10083,
+          "cached_tokens": 0,
+          "output_tokens": 187,
+          "cost": 0.00162465
+        },
+        "said": "one medu vada please"
+      },
+      {
+        "text": "Your order is placed: ord_accaf553c3ec713d.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 81,
+        "firstWordMs": 70,
+        "spent": null,
+        "said": "yes"
+      },
+      {
+        "text": "Your order (₹341) from Sweet Corner 85 is still **PLACED** and should arrive in about **22 minutes**.",
+        "tools": ["track_order"],
+        "confirm": null,
+        "ask": null,
+        "ms": 1585,
+        "firstWordMs": 1456,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 2,
+          "input_tokens": 5921,
+          "cached_tokens": 0,
+          "output_tokens": 58,
+          "cost": 0.00092295
+        },
+        "said": "where is my order?"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D2106",
+            "quantity": 1
+          }
+        ],
+        "total": 341,
+        "minutes": 22,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "cancel after ordering",
+    "group": "conversations",
+    "replies": [
+      {
+        "text": "Your Medu Vada from Sweet Corner 85 is added (₹341, 22 min).  \nIf you’d like, you could also try the Medu Vada Combo (₹272, 32 min).\nThis order is ₹341. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_oLXNvGRZ_KJZgytMjbPEtQ",
+          "step": 1,
+          "restaurant": "Sweet Corner 85",
+          "total": 341,
+          "items": [
+            {
+              "by": null,
+              "name": "Medu Vada",
+              "seat": null,
+              "price": 341,
+              "shared": false,
+              "dish_id": "D2106",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 22
+        },
+        "ask": null,
+        "ms": 4376,
+        "firstWordMs": 4207,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10083,
+          "cached_tokens": 0,
+          "output_tokens": 190,
+          "cost": 0.00162645
+        },
+        "said": "one medu vada please"
+      },
+      {
+        "text": "Your order is placed: ord_9a5c9f396275dbea.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 79,
+        "firstWordMs": 72,
+        "spent": null,
+        "said": "yes"
+      },
+      {
+        "text": "Your order ord_9a5c9f396275dbea has been cancelled.",
+        "tools": ["cancel_order"],
+        "confirm": null,
+        "ask": null,
+        "ms": 1672,
+        "firstWordMs": 1593,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 2,
+          "input_tokens": 5894,
+          "cached_tokens": 0,
+          "output_tokens": 80,
+          "cost": 0.0009320999999999999
+        },
+        "said": "cancel that order please"
+      },
+      {
+        "text": "The order is already cancelled, so there’s nothing further to do.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 1082,
+        "firstWordMs": 1014,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 1,
+          "input_tokens": 2993,
+          "cached_tokens": 0,
+          "output_tokens": 42,
+          "cost": 0.00047414999999999995
+        },
+        "said": "yes, cancel it"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D2106",
+            "quantity": 1
+          }
+        ],
+        "total": 341,
+        "minutes": 22,
+        "status": "CANCELLED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  }
+]

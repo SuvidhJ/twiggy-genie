@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { api } from '../ui/api.ts';
+import { api, messageOf } from '../ui/api.ts';
 import { ProfileForm, type SavedProfile } from '../ui/profile-form.tsx';
 import { type Account, AccountCard } from './account.tsx';
 import { Tokens } from './tokens.tsx';
@@ -15,6 +15,7 @@ export default function ProfilePage() {
   const [profile, setProfile] = useState<SavedProfile | null | undefined>(undefined);
   const [account, setAccount] = useState<Account | null>(null);
   const [failed, setFailed] = useState(false);
+  const [problem, setProblem] = useState('');
 
   useEffect(() => {
     void api('GET', '/api/profile').then(answer => {
@@ -29,8 +30,9 @@ export default function ProfilePage() {
   async function signOut() {
     // Nobody knows the password of a guest account, so there is no way back into it.
     if (account?.is_guest && profile && !window.confirm(GUEST_LEAVES)) return;
-    await api('POST', '/api/auth/sign-out', {});
-    router.push('/');
+    const answer = await api('POST', '/api/auth/sign-out', {});
+    if (answer.ok) router.push('/');
+    else setProblem(`You are still logged in. ${messageOf(answer)}`);
   }
 
   return (
@@ -42,12 +44,17 @@ export default function ProfilePage() {
         <nav>
           {profile && <Link href="/genie">Chat</Link>}
           {profile && <Link href="/orders">Orders</Link>}
-          <button type="button" className="plain" onClick={signOut}>
+          <button type="button" className="plain" onClick={signOut} disabled={!account}>
             Log out
           </button>
         </nav>
       </header>
       <main className="page">
+        {problem && (
+          <p className="problem" role="alert">
+            {problem}
+          </p>
+        )}
         {failed && (
           <p className="problem" role="alert">
             We could not reach the server. Reload the page to try again.

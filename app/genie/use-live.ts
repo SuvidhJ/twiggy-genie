@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { api } from '../ui/api.ts';
 
 export type LiveItem = {
   line_id: string;
@@ -67,7 +68,11 @@ export function useLive() {
         losing ??= setTimeout(() => setLost(true), LOST_AFTER);
         // After a broken connection the browser tries again by itself. After an error answer, as while a new version
         // starts, it never does.
-        if (stream?.readyState === EventSource.CLOSED) trying = setTimeout(start, TRY_AGAIN);
+        if (stream?.readyState !== EventSource.CLOSED) return;
+        trying = setTimeout(start, TRY_AGAIN);
+        void api('GET', '/api/auth/get-session').then(({ ok, data }) => {
+          if (ok && !data?.user) location.replace('/'); // the session has ended: sign in again
+        });
       };
     };
     const follow = () => {

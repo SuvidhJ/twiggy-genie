@@ -43,11 +43,13 @@ test('a program finds food, orders it, follows it and cancels it', async () => {
   assert.deepEqual([placed.status, placed.body.status], [201, 'PLACED']);
   assert.equal((await call('POST', '/orders', yes)).body.order_id, placed.body.order_id, 'sent twice, ordered once');
 
+  const head = await rest(new Request('http://twiggy.test/api/v1/openapi.json', { method: 'HEAD' }));
+  assert.equal(head.status, 200);
   const [order] = (await call('GET', '/orders')).body.orders;
   assert.equal(order.order_id, placed.body.order_id);
   assert.equal(order.items[0].price * order.items[0].quantity, placed.body.total, 'a receipt adds up');
   assert.equal((await call('GET', `/orders/${order.order_id}`)).body.status, 'PLACED');
-  assert.equal((await call('POST', `/orders/${order.order_id}/cancel`, {})).body.status, 'CANCELLED');
+  assert.equal((await call('POST', `/orders/${order.order_id}/cancel`)).body.status, 'CANCELLED', 'without a body');
 });
 
 test('the status says what kind of refusal it is, and the code which one', async () => {

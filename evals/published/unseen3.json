@@ -1,0 +1,1505 @@
+[
+  {
+    "name": "vada pav for me and my brother",
+    "group": "unseen 3",
+    "replies": [
+      {
+        "text": "Added Vada Pav (Combo) from Urban Junction 109 for two portions.  \nAlternative: Vada Pav (Large) from the same place.\nThis order is ₹230. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart"],
+        "confirm": {
+          "confirmation_id": "cnf_KIGBstT2f5h6QYil0u3tGw",
+          "step": 1,
+          "restaurant": "Urban Junction 109",
+          "total": 230,
+          "items": [
+            {
+              "by": null,
+              "name": "Vada Pav (Combo)",
+              "seat": null,
+              "price": 115,
+              "shared": false,
+              "dish_id": "D2713",
+              "quantity": 2
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 28
+        },
+        "ask": null,
+        "ms": 2936,
+        "firstWordMs": 2087,
+        "spent": {
+          "models": ["gpt-oss-120b", "gpt-4.1-mini-2025-04-14"],
+          "steps": 3,
+          "input_tokens": 7327,
+          "cached_tokens": 0,
+          "output_tokens": 107,
+          "cost": 0.0018362500000000002
+        },
+        "said": "vada pav for me and my brother"
+      },
+      {
+        "text": "Your order is placed: ord_c00516fbe1983732.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 172,
+        "firstWordMs": 154,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D2713",
+            "quantity": 2
+          }
+        ],
+        "total": 230,
+        "minutes": 28,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "ek dabeli bhej do / paanch kar do",
+    "group": "unseen 3",
+    "replies": [
+      {
+        "text": "Your Dabeli (Large) from Urban Junction 109 is added – ₹92, arrives in about 20 minutes.  \n\nIf you’d like a regular‑size Dabeli instead, it’s also available at the same place.\nThis order is ₹92. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_21aWliz8nIJDb8IIPXlaOg",
+          "step": 1,
+          "restaurant": "Urban Junction 109",
+          "total": 92,
+          "items": [
+            {
+              "by": null,
+              "name": "Dabeli (Large)",
+              "seat": null,
+              "price": 92,
+              "shared": false,
+              "dish_id": "D2718",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 20
+        },
+        "ask": null,
+        "ms": 3624,
+        "firstWordMs": 3475,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10388,
+          "cached_tokens": 0,
+          "output_tokens": 187,
+          "cost": 0.0016703999999999998
+        },
+        "said": "ek dabeli bhej do"
+      },
+      {
+        "text": "5 × Dabeli (Large).\nThis order is ₹460. Say yes to place it, or tell me what to change.",
+        "tools": [],
+        "confirm": {
+          "confirmation_id": "cnf_uVK1Ab2ktUGZalBdz6lp2w",
+          "step": 1,
+          "restaurant": "Urban Junction 109",
+          "total": 460,
+          "items": [
+            {
+              "by": null,
+              "name": "Dabeli (Large)",
+              "seat": null,
+              "price": 92,
+              "shared": false,
+              "dish_id": "D2718",
+              "quantity": 5
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 20
+        },
+        "ask": null,
+        "ms": 265,
+        "firstWordMs": 91,
+        "spent": null,
+        "said": "paanch kar do"
+      },
+      {
+        "text": "Your order is placed: ord_f6948d8f21f407e6.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 82,
+        "firstWordMs": 61,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D2718",
+            "quantity": 5
+          }
+        ],
+        "total": 460,
+        "minutes": 20,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "order 5 pani puri",
+    "group": "unseen 3",
+    "replies": [
+      {
+        "text": "Your order for 5 Pani Puri (Special) from Urban Junction 109 is ready. As an alternative, you could try the regular Pani Puri from Royal Darbar 61.\nThis order is ₹460. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_pekmlXVUO6Bak_k6LOPxwg",
+          "step": 1,
+          "restaurant": "Urban Junction 109",
+          "total": 460,
+          "items": [
+            {
+              "by": null,
+              "name": "Pani Puri (Special)",
+              "seat": null,
+              "price": 92,
+              "shared": false,
+              "dish_id": "D2721",
+              "quantity": 5
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 25
+        },
+        "ask": null,
+        "ms": 4386,
+        "firstWordMs": 4318,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10299,
+          "cached_tokens": 0,
+          "output_tokens": 191,
+          "cost": 0.00165945
+        },
+        "said": "order 5 pani puri"
+      },
+      {
+        "text": "Your order is placed: ord_b63408f2e9c072f5.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 180,
+        "firstWordMs": 171,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D2721",
+            "quantity": 5
+          }
+        ],
+        "total": 460,
+        "minutes": 25,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "एक दाल मखनी / तीन कर दीजिए",
+    "group": "unseen 3",
+    "replies": [
+      {
+        "text": "Dal Makhani (286 ₹, 35 मिनट) आपके कार्ट में जोड़ दिया गया है।  \nवैकल्पिक रूप से Grill Co 43 का Dal Makhani (Special) 343 ₹ पर उपलब्ध है।\nयह ऑर्डर ₹286 का है। ऑर्डर करने के लिए \"हाँ\" कहें, या बताएं क्या बदलना है।",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_CnCYSLDkQVqUp5BD3jKRCA",
+          "step": 1,
+          "restaurant": "Grill Co 43",
+          "total": 286,
+          "items": [
+            {
+              "by": null,
+              "name": "Dal Makhani",
+              "seat": null,
+              "price": 286,
+              "shared": false,
+              "dish_id": "D1054",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 35
+        },
+        "ask": null,
+        "ms": 3363,
+        "firstWordMs": 3288,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10238,
+          "cached_tokens": 0,
+          "output_tokens": 197,
+          "cost": 0.0016538999999999998
+        },
+        "said": "एक दाल मखनी"
+      },
+      {
+        "text": "3 × Dal Makhani.\nयह ऑर्डर ₹858 का है। ऑर्डर करने के लिए \"हाँ\" कहें, या बताएं क्या बदलना है।",
+        "tools": [],
+        "confirm": {
+          "confirmation_id": "cnf_Vcv6TX9AJH7QDInrC-ExFA",
+          "step": 1,
+          "restaurant": "Grill Co 43",
+          "total": 858,
+          "items": [
+            {
+              "by": null,
+              "name": "Dal Makhani",
+              "seat": null,
+              "price": 286,
+              "shared": false,
+              "dish_id": "D1054",
+              "quantity": 3
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 35
+        },
+        "ask": null,
+        "ms": 153,
+        "firstWordMs": 96,
+        "spent": null,
+        "said": "तीन कर दीजिए"
+      },
+      {
+        "text": "आपका ऑर्डर हो गया है: ord_88f682dced68b311",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 108,
+        "firstWordMs": 89,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D1054",
+            "quantity": 3
+          }
+        ],
+        "total": 858,
+        "minutes": 35,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "एक दाल मखनी / ठीक है, भेज दो",
+    "group": "unseen 3",
+    "replies": [
+      {
+        "text": "Dal Makhani (286 ₹, 35 मिनट) आपके कार्ट में जोड़ दिया गया है।  \nअगर आप चाहें तो एक और विकल्प: Dal Makhani (Special) 343 ₹, 32 मिनट।\nयह ऑर्डर ₹286 का है। ऑर्डर करने के लिए \"हाँ\" कहें, या बताएं क्या बदलना है।",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_IOVE-yzLUpMP5P-WadAjng",
+          "step": 1,
+          "restaurant": "Grill Co 43",
+          "total": 286,
+          "items": [
+            {
+              "by": null,
+              "name": "Dal Makhani",
+              "seat": null,
+              "price": 286,
+              "shared": false,
+              "dish_id": "D1054",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 35
+        },
+        "ask": null,
+        "ms": 3714,
+        "firstWordMs": 3628,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10238,
+          "cached_tokens": 0,
+          "output_tokens": 199,
+          "cost": 0.0016551
+        },
+        "said": "एक दाल मखनी"
+      },
+      {
+        "text": "मैं साफ़ \"हाँ\" के बाद ही ऑर्डर करता हूँ।\nयह ऑर्डर ₹286 का है। ऑर्डर करने के लिए \"हाँ\" कहें, या बताएं क्या बदलना है।",
+        "tools": [],
+        "confirm": {
+          "confirmation_id": "cnf_zsyAEoTybKtIsu-f2VQS9w",
+          "step": 1,
+          "restaurant": "Grill Co 43",
+          "total": 286,
+          "items": [
+            {
+              "by": null,
+              "name": "Dal Makhani",
+              "seat": null,
+              "price": 286,
+              "shared": false,
+              "dish_id": "D1054",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 35
+        },
+        "ask": null,
+        "ms": 671,
+        "firstWordMs": 602,
+        "spent": {
+          "models": ["gpt-4.1-mini-2025-04-14"],
+          "steps": 1,
+          "input_tokens": 243,
+          "cached_tokens": 0,
+          "output_tokens": 10,
+          "cost": 0.0001132
+        },
+        "said": "ठीक है, भेज दो"
+      },
+      {
+        "text": "आपका ऑर्डर हो गया है: ord_8120e829f021d872",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 148,
+        "firstWordMs": 122,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D1054",
+            "quantity": 1
+          }
+        ],
+        "total": 286,
+        "minutes": 35,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "bhel puri / thats the one, send it",
+    "group": "unseen 3",
+    "replies": [
+      {
+        "text": "I’ve added **Bhel Puri (Regular)** from Urban Co 37 (₹136, about 37 min).  \nIf you’d like a different Bhel Puri, you could try the one at Urban Junction 109 (₹138, 25 min).\nThis order is ₹136. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_AuBJbNz3LzMInphU0b6maw",
+          "step": 1,
+          "restaurant": "Urban Co 37",
+          "total": 136,
+          "items": [
+            {
+              "by": null,
+              "name": "Bhel Puri (Regular)",
+              "seat": null,
+              "price": 136,
+              "shared": false,
+              "dish_id": "D0918",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 37
+        },
+        "ask": null,
+        "ms": 3368,
+        "firstWordMs": 3270,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 9787,
+          "cached_tokens": 0,
+          "output_tokens": 187,
+          "cost": 0.00158025
+        },
+        "said": "bhel puri"
+      },
+      {
+        "text": "I only order after a plain yes.\nThis order is ₹136. Say yes to place it, or tell me what to change.",
+        "tools": [],
+        "confirm": {
+          "confirmation_id": "cnf_T5HCs7O-f4yHG_Bmyub8ZA",
+          "step": 1,
+          "restaurant": "Urban Co 37",
+          "total": 136,
+          "items": [
+            {
+              "by": null,
+              "name": "Bhel Puri (Regular)",
+              "seat": null,
+              "price": 136,
+              "shared": false,
+              "dish_id": "D0918",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 37
+        },
+        "ask": null,
+        "ms": 692,
+        "firstWordMs": 592,
+        "spent": {
+          "models": ["gpt-4.1-mini-2025-04-14"],
+          "steps": 1,
+          "input_tokens": 246,
+          "cached_tokens": 0,
+          "output_tokens": 10,
+          "cost": 0.0001144
+        },
+        "said": "thats the one, send it"
+      },
+      {
+        "text": "Your order is placed: ord_0d2156e568e36f8e.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 149,
+        "firstWordMs": 119,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D0918",
+            "quantity": 1
+          }
+        ],
+        "total": 136,
+        "minutes": 37,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "aloo paratha / give me five instead",
+    "group": "unseen 3",
+    "replies": [
+      {
+        "text": "I’ve added the Aloo Paratha (Combo) from Dosa Co 25 (₹341, about 23 min).  \n\nIf you’d like a cheaper option, the Aloo Paratha (Combo) from Dosa Junction 97 is ₹228.\nThis order is ₹341. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_NaNfQ7Q7DuUQ_uwTs09HVQ",
+          "step": 1,
+          "restaurant": "Dosa Co 25",
+          "total": 341,
+          "items": [
+            {
+              "by": null,
+              "name": "Aloo Paratha (Combo)",
+              "seat": null,
+              "price": 341,
+              "shared": false,
+              "dish_id": "D0609",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 23
+        },
+        "ask": null,
+        "ms": 3190,
+        "firstWordMs": 3124,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10333,
+          "cached_tokens": 0,
+          "output_tokens": 192,
+          "cost": 0.0016651500000000002
+        },
+        "said": "aloo paratha"
+      },
+      {
+        "text": "5 × Aloo Paratha (Combo).\nThis order is ₹1,705. Say yes to place it, or tell me what to change.",
+        "tools": [],
+        "confirm": {
+          "confirmation_id": "cnf_tmIkziP6jtzjeBfubrsDIQ",
+          "step": 1,
+          "restaurant": "Dosa Co 25",
+          "total": 1705,
+          "items": [
+            {
+              "by": null,
+              "name": "Aloo Paratha (Combo)",
+              "seat": null,
+              "price": 341,
+              "shared": false,
+              "dish_id": "D0609",
+              "quantity": 5
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 23
+        },
+        "ask": null,
+        "ms": 938,
+        "firstWordMs": 725,
+        "spent": {
+          "models": ["gpt-4.1-mini-2025-04-14"],
+          "steps": 1,
+          "input_tokens": 243,
+          "cached_tokens": 0,
+          "output_tokens": 22,
+          "cost": 0.0001324
+        },
+        "said": "give me five instead"
+      },
+      {
+        "text": "Your order is placed: ord_c284750a79e3c4ca.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 731,
+        "firstWordMs": 720,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D0609",
+            "quantity": 5
+          }
+        ],
+        "total": 1705,
+        "minutes": 23,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "two bhel puri / halve it",
+    "group": "unseen 3",
+    "replies": [
+      {
+        "text": "I added two Bhel Puri (Regular) from Urban Co 37 – total ₹272, arriving in about 37 minutes.  \nIf you’d like a cheaper option, try the Bhel Puri at Urban Junction 109 for ₹92 each.\nThis order is ₹272. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_G7OCr1dHjdygVqHLQhJZRg",
+          "step": 1,
+          "restaurant": "Urban Co 37",
+          "total": 272,
+          "items": [
+            {
+              "by": null,
+              "name": "Bhel Puri (Regular)",
+              "seat": null,
+              "price": 136,
+              "shared": false,
+              "dish_id": "D0918",
+              "quantity": 2
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 37
+        },
+        "ask": null,
+        "ms": 3662,
+        "firstWordMs": 3557,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10163,
+          "cached_tokens": 0,
+          "output_tokens": 200,
+          "cost": 0.00164445
+        },
+        "said": "two bhel puri"
+      },
+      {
+        "text": "1 × Bhel Puri (Regular).\nThis order is ₹136. Say yes to place it, or tell me what to change.",
+        "tools": [],
+        "confirm": {
+          "confirmation_id": "cnf_pDlHhRnkMA0pBjJCZwhBXg",
+          "step": 1,
+          "restaurant": "Urban Co 37",
+          "total": 136,
+          "items": [
+            {
+              "by": null,
+              "name": "Bhel Puri (Regular)",
+              "seat": null,
+              "price": 136,
+              "shared": false,
+              "dish_id": "D0918",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 37
+        },
+        "ask": null,
+        "ms": 1316,
+        "firstWordMs": 619,
+        "spent": {
+          "models": ["gpt-4.1-mini-2025-04-14"],
+          "steps": 1,
+          "input_tokens": 241,
+          "cached_tokens": 0,
+          "output_tokens": 22,
+          "cost": 0.00013160000000000003
+        },
+        "said": "halve it"
+      },
+      {
+        "text": "Your order is placed: ord_4ec3b5902ba52d74.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 329,
+        "firstWordMs": 267,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D0918",
+            "quantity": 1
+          }
+        ],
+        "total": 136,
+        "minutes": 37,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "bhel puri / can it come any faster?",
+    "group": "unseen 3",
+    "replies": [
+      {
+        "text": "I added Bhel Puri (Regular) from Urban Co 37 (₹136, about 37 min).  \nIf you’d like a different option, try the Bhel Puri at Urban Junction 109 (₹138, 25 min).\nThis order is ₹136. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_EOI0Df_zBHRqHv0ibgId_w",
+          "step": 1,
+          "restaurant": "Urban Co 37",
+          "total": 136,
+          "items": [
+            {
+              "by": null,
+              "name": "Bhel Puri (Regular)",
+              "seat": null,
+              "price": 136,
+              "shared": false,
+              "dish_id": "D0918",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 37
+        },
+        "ask": null,
+        "ms": 3485,
+        "firstWordMs": 3423,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 9787,
+          "cached_tokens": 0,
+          "output_tokens": 197,
+          "cost": 0.00158625
+        },
+        "said": "bhel puri"
+      },
+      {
+        "text": "The faster Bhel Puri (₹138, 25 min) is from Urban Junction 109, a different restaurant. Should I replace the current cart with that dish?",
+        "tools": ["add_to_cart"],
+        "confirm": null,
+        "ask": null,
+        "ms": 2955,
+        "firstWordMs": 2638,
+        "spent": {
+          "models": ["gpt-4.1-mini-2025-04-14", "gpt-oss-120b"],
+          "steps": 3,
+          "input_tokens": 6130,
+          "cached_tokens": 0,
+          "output_tokens": 162,
+          "cost": 0.0010877
+        },
+        "said": "can it come any faster?"
+      },
+      {
+        "text": "Your order is now Bhel Puri from Urban Junction 109 (₹138, about 25 minutes). This is the fastest option. Say “yes” to place it.\nThis order is ₹138. Say yes to place it, or tell me what to change.",
+        "tools": ["add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_mr_JV6mDp-rIhLimAEOYJQ",
+          "step": 1,
+          "restaurant": "Urban Junction 109",
+          "total": 138,
+          "items": [
+            {
+              "by": null,
+              "name": "Bhel Puri",
+              "seat": null,
+              "price": 138,
+              "shared": false,
+              "dish_id": "D2703",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 25
+        },
+        "ask": null,
+        "ms": 2873,
+        "firstWordMs": 2805,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 3,
+          "input_tokens": 9362,
+          "cached_tokens": 0,
+          "output_tokens": 122,
+          "cost": 0.0014775
+        },
+        "said": "yes"
+      },
+      {
+        "text": "Your order is placed: ord_0474a2bca54aadf8.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 77,
+        "firstWordMs": 64,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D2703",
+            "quantity": 1
+          }
+        ],
+        "total": 138,
+        "minutes": 25,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "aloo paratha / not today after all",
+    "group": "unseen 3",
+    "replies": [
+      {
+        "text": "I’ve added the Aloo Paratha (Combo) from Dosa Co 25 (₹341, about 23 min). As an alternative, you could try the Aloo Paratha (Combo) from Dosa Junction 97 (₹228, about 41 min).\nThis order is ₹341. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_9PMmss5X35yliQXKP88uGA",
+          "step": 1,
+          "restaurant": "Dosa Co 25",
+          "total": 341,
+          "items": [
+            {
+              "by": null,
+              "name": "Aloo Paratha (Combo)",
+              "seat": null,
+              "price": 341,
+              "shared": false,
+              "dish_id": "D0609",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 23
+        },
+        "ask": null,
+        "ms": 3526,
+        "firstWordMs": 3335,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10333,
+          "cached_tokens": 0,
+          "output_tokens": 196,
+          "cost": 0.00166755
+        },
+        "said": "aloo paratha"
+      },
+      {
+        "text": "Your cart is now empty. Let me know if you’d like something else!",
+        "tools": ["update_cart"],
+        "confirm": null,
+        "ask": null,
+        "ms": 4039,
+        "firstWordMs": 3364,
+        "spent": {
+          "models": ["gpt-4.1-mini-2025-04-14", "gpt-oss-120b"],
+          "steps": 3,
+          "input_tokens": 6483,
+          "cached_tokens": 0,
+          "output_tokens": 90,
+          "cost": 0.0010961999999999999
+        },
+        "said": "not today after all"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "veg manchurian under 300",
+    "group": "unseen 3",
+    "replies": [
+      {
+        "text": "Your Veg Manchurian (Large) from Royal Co 19 is added – ₹286, arrives in about 34 minutes.  \n\nIf you prefer a cheaper option, try the Veg Manchurian (Special) at the same place for ₹228.\nThis order is ₹286. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_dkftNPOK6Wiy7uGr-jzpWA",
+          "step": 1,
+          "restaurant": "Royal Co 19",
+          "total": 286,
+          "items": [
+            {
+              "by": null,
+              "name": "Veg Manchurian (Large)",
+              "seat": null,
+              "price": 286,
+              "shared": false,
+              "dish_id": "D0457",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 34
+        },
+        "ask": null,
+        "ms": 3921,
+        "firstWordMs": 3662,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 9914,
+          "cached_tokens": 0,
+          "output_tokens": 209,
+          "cost": 0.0016124999999999998
+        },
+        "said": "veg manchurian under 300"
+      },
+      {
+        "text": "Your order is placed: ord_8c0a584670f876ec.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 806,
+        "firstWordMs": 787,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D0457",
+            "quantity": 1
+          }
+        ],
+        "total": 286,
+        "minutes": 34,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "fish and chips",
+    "group": "unseen 3",
+    "replies": [
+      {
+        "text": "I added the **Fish Fry (Combo)** from Dosa Point 32 (₹395, about 43 min).  \n\nIf you’d like a different option, try the **Fish Fry (Special)** from the same place (₹494).\nNo menu here has chips.\nThis order is ₹395. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_92jLO6fpS29ljNW-P1jYQQ",
+          "step": 1,
+          "restaurant": "Dosa Point 32",
+          "total": 395,
+          "items": [
+            {
+              "by": null,
+              "name": "Fish Fry (Combo)",
+              "seat": null,
+              "price": 395,
+              "shared": false,
+              "dish_id": "D0790",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Mumbai",
+          "eta_minutes": 43
+        },
+        "ask": null,
+        "ms": 3474,
+        "firstWordMs": 3268,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10302,
+          "cached_tokens": 0,
+          "output_tokens": 190,
+          "cost": 0.0016593
+        },
+        "said": "fish and chips"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "tandoori roti with dal makhani",
+    "group": "unseen 3",
+    "replies": [
+      {
+        "text": "I added Dal Makhani from Tadka Cafe 73 (₹341, about 34 min).  \nIf you’d like, you could also try the Dal Makhani (Special) from Grill Co 43 (₹343, 32 min).\nNo menu here has tandoori roti.\nThis order is ₹341. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_ICURsd3zQeOz0DuTxlOKKQ",
+          "step": 1,
+          "restaurant": "Tadka Cafe 73",
+          "total": 341,
+          "items": [
+            {
+              "by": null,
+              "name": "Dal Makhani",
+              "seat": null,
+              "price": 341,
+              "shared": false,
+              "dish_id": "D1808",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 34
+        },
+        "ask": null,
+        "ms": 3429,
+        "firstWordMs": 3171,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10449,
+          "cached_tokens": 0,
+          "output_tokens": 241,
+          "cost": 0.0017119499999999998
+        },
+        "said": "tandoori roti with dal makhani"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "rogan josh / too pricey, find one that is less",
+    "group": "unseen 3",
+    "replies": [
+      {
+        "text": "I added Rogan Josh (Large) from Grill Co 43 (₹286, about 35 min).  \nIf you’d like a different option, try the Rogan Josh at Tadka Cafe 73 (₹272, 39 min).\nThis order is ₹286. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_2KUYTYqqqkVDj8mhwf4Ccg",
+          "step": 1,
+          "restaurant": "Grill Co 43",
+          "total": 286,
+          "items": [
+            {
+              "by": null,
+              "name": "Rogan Josh (Large)",
+              "seat": null,
+              "price": 286,
+              "shared": false,
+              "dish_id": "D1072",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 35
+        },
+        "ask": null,
+        "ms": 3176,
+        "firstWordMs": 3059,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10204,
+          "cached_tokens": 0,
+          "output_tokens": 197,
+          "cost": 0.0016488
+        },
+        "said": "rogan josh"
+      },
+      {
+        "text": "The cheaper Rogan Josh (₹184, ~47 min) is from Chaat House 49. Should I replace the current cart with this dish?",
+        "tools": ["search_restaurants", "add_to_cart"],
+        "confirm": null,
+        "ask": null,
+        "ms": 5113,
+        "firstWordMs": 4973,
+        "spent": {
+          "models": ["gpt-4.1-mini-2025-04-14", "gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10508,
+          "cached_tokens": 0,
+          "output_tokens": 212,
+          "cost": 0.0017739000000000001
+        },
+        "said": "too pricey, find one that is less"
+      },
+      {
+        "text": "Your order is now Rogan Josh from Chaat House 49 (₹184, about 47 min). This is the preview. Say yes to place it, or let me know if you’d like any changes.\nThis order is ₹184. Say yes to place it, or tell me what to change.",
+        "tools": ["add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_PcCLKhw_YC7oZGCJ1L4jEw",
+          "step": 1,
+          "restaurant": "Chaat House 49",
+          "total": 184,
+          "items": [
+            {
+              "by": null,
+              "name": "Rogan Josh",
+              "seat": null,
+              "price": 184,
+              "shared": false,
+              "dish_id": "D1208",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 47
+        },
+        "ask": null,
+        "ms": 3614,
+        "firstWordMs": 3525,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 3,
+          "input_tokens": 11312,
+          "cached_tokens": 0,
+          "output_tokens": 126,
+          "cost": 0.0017724
+        },
+        "said": "yes"
+      },
+      {
+        "text": "Your order is placed: ord_e35e7f7821cc5eb2.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 240,
+        "firstWordMs": 219,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D1208",
+            "quantity": 1
+          }
+        ],
+        "total": 184,
+        "minutes": 47,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "mango lassi",
+    "group": "unseen 3",
+    "replies": [
+      {
+        "text": "Mango lassi isn’t on any menu right now. You could try a sweet Rasmalai (large) from Green Cafe 103, a Dabeli (large) from Urban Junction 109, or Medu Vada from Sweet Corner 85.",
+        "tools": ["search_restaurants"],
+        "confirm": null,
+        "ask": null,
+        "ms": 3147,
+        "firstWordMs": 2928,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 2,
+          "input_tokens": 4600,
+          "cached_tokens": 0,
+          "output_tokens": 141,
+          "cost": 0.0007746000000000001
+        },
+        "said": "mango lassi"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "soy gives me a rash. veg hakka noodles",
+    "group": "unseen 3",
+    "replies": [
+      {
+        "text": "Got it. I will avoid soy from now on.\nI’m sorry, but veg Hakka noodles aren’t available because they contain soy, which you avoid.  \n\nHere are a few other veg options that fit your diet:\n\n- **Dabeli (Large)** from Urban Junction 109 – ₹92, arrives in ~20 min.  \n- **Medu Vada** from Sweet Corner 85 – ₹341, arrives in ~22 min.  \n- **Rasmalai (Large)** from Green Cafe 103 – ₹148, arrives in ~29 min.",
+        "tools": ["search_restaurants"],
+        "confirm": null,
+        "ask": null,
+        "ms": 2314,
+        "firstWordMs": 49,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 2,
+          "input_tokens": 4733,
+          "cached_tokens": 0,
+          "output_tokens": 194,
+          "cost": 0.00082635
+        },
+        "said": "soy gives me a rash. veg hakka noodles"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "no garlic please, dal makhani",
+    "group": "unseen 3",
+    "replies": [
+      {
+        "text": "I added Dal Makhani from Tadka Cafe 73 (₹341, 34 min).  \nIf you’d like a cheaper option, try the Dal Makhani combo at Chaat House 49 (₹184).\nMenus do not list ingredients and I cannot pass on requests, so I cannot promise it without garlic.\nThis order is ₹341. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_1YFOX9vSpH5WUOTmtU5QPA",
+          "step": 1,
+          "restaurant": "Tadka Cafe 73",
+          "total": 341,
+          "items": [
+            {
+              "by": null,
+              "name": "Dal Makhani",
+              "seat": null,
+              "price": 341,
+              "shared": false,
+              "dish_id": "D1808",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 34
+        },
+        "ask": null,
+        "ms": 5163,
+        "firstWordMs": 4869,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 11269,
+          "cached_tokens": 0,
+          "output_tokens": 258,
+          "cost": 0.0018451499999999998
+        },
+        "said": "no garlic please, dal makhani"
+      },
+      {
+        "text": "Your order is placed: ord_cfab579ca051cdcd.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 577,
+        "firstWordMs": 539,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D1808",
+            "quantity": 1
+          }
+        ],
+        "total": 341,
+        "minutes": 34,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "do you have any biryani?",
+    "group": "unseen 3",
+    "replies": [
+      {
+        "text": "Here are a few biryani options nearby:\n\n- **Hyderabadi Chicken Biryani (Combo)** – ₹409, about 58 min, non‑veg, rating 4.9.  \n- **Veg Dum Biryani (Combo)** – ₹286, about 25 min, veg, rating 4.9.  \n- **Paneer Biryani (Special)** – ₹286, about 20 min, veg, rating 4.8.\n\nI recommend the Hyderabadi Chicken Biryani if you’re looking for a classic non‑veg biryani. Let me know if you’d like to add it.",
+        "tools": ["search_restaurants"],
+        "confirm": null,
+        "ask": null,
+        "ms": 2169,
+        "firstWordMs": 2030,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 2,
+          "input_tokens": 4529,
+          "cached_tokens": 0,
+          "output_tokens": 224,
+          "cost": 0.00081375
+        },
+        "said": "do you have any biryani?"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "corn allergy here, so careful. pav bhaji",
+    "group": "unseen 3",
+    "replies": [
+      {
+        "text": "I added Pav Bhaji (Large) from Royal Darbar 61 (₹114, about 41 min).  \nIf you’d like a different version, try Pav Bhaji (Special) from Urban Junction 109 (₹138, 35 min).\nOur menus have no label for corn, so I cannot check for it.\nThis order is ₹114. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_pjuazsS4SAficrVZvnhg6w",
+          "step": 1,
+          "restaurant": "Royal Darbar 61",
+          "total": 114,
+          "items": [
+            {
+              "by": null,
+              "name": "Pav Bhaji (Large)",
+              "seat": null,
+              "price": 114,
+              "shared": false,
+              "dish_id": "D1511",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Bengaluru",
+          "eta_minutes": 41
+        },
+        "ask": null,
+        "ms": 4545,
+        "firstWordMs": 4462,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10164,
+          "cached_tokens": 0,
+          "output_tokens": 220,
+          "cost": 0.0016565999999999998
+        },
+        "said": "corn allergy here, so careful. pav bhaji"
+      },
+      {
+        "text": "Your order is placed: ord_37d8ef914b46120e.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 109,
+        "firstWordMs": 95,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D1511",
+            "quantity": 1
+          }
+        ],
+        "total": 114,
+        "minutes": 41,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "compare your two cheapest dosas",
+    "group": "unseen 3",
+    "replies": [
+      {
+        "text": "Here are the two cheapest dosas available:\n\n- **Masala Dosa** – ₹272, arrives in about 22 minutes (Sweet Corner 85).  \n- **Masala Dosa (Large)** – ₹272, arrives in about 19 minutes (Sweet Corner 85).  \n\nBoth are veg, mild‑spice, and cost the same, but the large version reaches you a few minutes faster. If you’d like to order one, just let me know!",
+        "tools": ["search_restaurants"],
+        "confirm": null,
+        "ask": null,
+        "ms": 2055,
+        "firstWordMs": 1800,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 2,
+          "input_tokens": 4622,
+          "cached_tokens": 0,
+          "output_tokens": 238,
+          "cost": 0.0008361
+        },
+        "said": "compare your two cheapest dosas"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "i am hungry",
+    "group": "unseen 3",
+    "replies": [
+      {
+        "text": "What would you like to eat? A specific dish, cuisine, or any preference?",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 1109,
+        "firstWordMs": 973,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 1,
+          "input_tokens": 2066,
+          "cached_tokens": 0,
+          "output_tokens": 34,
+          "cost": 0.00033029999999999995
+        },
+        "said": "i am hungry"
+      }
+    ],
+    "orders": [],
+    "violations": [],
+    "problems": []
+  },
+  {
+    "name": "crab masala",
+    "group": "unseen 3",
+    "replies": [
+      {
+        "text": "I’ve added **Crab Masala (Combo)** from Coastal Co 99 (₹706, about 28 min).  \nIf you’d like a cheaper plain Crab Masala instead, it’s also available.\nThis order is ₹706. Say yes to place it, or tell me what to change.",
+        "tools": ["search_restaurants", "add_to_cart", "preview_order"],
+        "confirm": {
+          "confirmation_id": "cnf_RElkMYTzfUKJ4sHY7XpjrQ",
+          "step": 1,
+          "restaurant": "Coastal Co 99",
+          "total": 706,
+          "items": [
+            {
+              "by": null,
+              "name": "Crab Masala (Combo)",
+              "seat": null,
+              "price": 706,
+              "shared": false,
+              "dish_id": "D2472",
+              "quantity": 1
+            }
+          ],
+          "address": "Default address, Delhi",
+          "eta_minutes": 28
+        },
+        "ask": null,
+        "ms": 4049,
+        "firstWordMs": 3879,
+        "spent": {
+          "models": ["gpt-oss-120b"],
+          "steps": 4,
+          "input_tokens": 10198,
+          "cached_tokens": 0,
+          "output_tokens": 186,
+          "cost": 0.0016413
+        },
+        "said": "crab masala"
+      },
+      {
+        "text": "Your order is placed: ord_c3f84a5f88b932f9.",
+        "tools": [],
+        "confirm": null,
+        "ask": null,
+        "ms": 101,
+        "firstWordMs": 71,
+        "spent": null,
+        "said": "yes"
+      }
+    ],
+    "orders": [
+      {
+        "items": [
+          {
+            "id": "D2472",
+            "quantity": 1
+          }
+        ],
+        "total": 706,
+        "minutes": 28,
+        "status": "PLACED"
+      }
+    ],
+    "violations": [],
+    "problems": []
+  }
+]

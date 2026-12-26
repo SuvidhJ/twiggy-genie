@@ -109,6 +109,14 @@ button.primary {
   color: var(--button-ink);
   font-weight: 600;
 }
+.hero .button {
+  min-height: 48px;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--button);
+  color: var(--button-ink);
+  text-decoration: none;
+}
 button.primary:hover:not(:disabled) {
   background: color-mix(in oklab, var(--button), var(--button-ink) 14%);
 }
@@ -241,6 +249,11 @@ legend {
 }
 .list button {
   flex: none;
+}
+/* Why a dish could not be added */
+.list > li > .problem {
+  flex: 1 0 100%;
+  margin: 0;
 }
 .list > li > button {
   max-width: 55%;
@@ -416,6 +429,13 @@ summary {
 .menu {
   grid-area: 2 / 1;
   min-width: 0;
+}
+.shop > main {
+  display: contents;
+}
+/* What is covered cannot be reached by keyboard or screen reader either. */
+.shop[data-open='menu'] .chat {
+  visibility: hidden;
 }
 .chat {
   display: flex;
@@ -796,6 +816,8 @@ p.step.refused::before {
   font-weight: 600;
   text-align: center;
 }
+.ticket h2:focus-visible,
+.cart h2:focus-visible,
 .menu h2:focus-visible {
   outline: none;
 }
@@ -1005,6 +1027,9 @@ small button.plain {
   }
   .shop[data-open='cart'] .cart {
     display: block;
+  }
+  .shop[data-open='cart'] .chat {
+    visibility: hidden;
   }
   .cart .close {
     display: block;

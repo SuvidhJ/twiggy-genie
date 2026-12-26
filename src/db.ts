@@ -10,7 +10,8 @@ function createPool() {
   const pool = new pg.Pool({
     connectionString: process.env.DATABASE_URL,
     max: 10,
-    connectionTimeoutMillis: 5000,
+    connectionTimeoutMillis: 10_000,
+    idleTimeoutMillis: 600_000, // a new connection takes longer than most requests
     // One slow query must not hold a connection for ever, and one lost transaction must not hold a cart's lock.
     statement_timeout: 15_000,
     idle_in_transaction_session_timeout: 30_000,

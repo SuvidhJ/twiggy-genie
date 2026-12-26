@@ -112,7 +112,8 @@ The prompt shapes how Genie talks. None of the safety rules depend on it.
 - `carts` has one row for each user. Two foreign keys together make a cart with dishes from two restaurants impossible.
 - The app may add orders and previews, use up or expire a preview, and cancel an order or speed it up for the demo. Nothing else: it
   cannot delete one or change what was ordered. An order must point to a preview with the same user, stage and total.
-- Tokens, confirmation ids, group links and friends' keys are stored as hashes.
+- Tokens, confirmation ids, group links and friends' keys are stored as hashes. One exception: the id that waits for a yes in a Genie
+  chat is kept with that chat, so that our server can use it. Only that user can, once, for 10 minutes.
 
 ## Running it
 

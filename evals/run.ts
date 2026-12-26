@@ -1,6 +1,5 @@
 // npm run eval -- --url https://... --runs 3 [--set sample|conversations|hard|first-taps|unseen|unseen2|unseen3|unseen4|unseen5|unseen6] [--only "make it"] [--at-once 4]
 // Runs the cases against a running app, prints the tables of the README and saves every conversation in evals/results.
-import { execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import type { Case } from './cases/case.ts';
@@ -92,7 +91,8 @@ async function runAll(cases: Case[]): Promise<Run[]> {
   return done;
 }
 
-const commit = execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim();
+/** The version that answers, not the one on this computer. */
+const { version: commit = 'unknown' } = await (await fetch(`${options.url}/api/health`)).json();
 let violated = false;
 for (const [set, cases] of Object.entries(SETS)) {
   if (options.set && options.set !== set) continue;

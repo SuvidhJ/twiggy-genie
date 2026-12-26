@@ -1,11 +1,13 @@
 // A guest has a real account with a made-up email. Here it gets an email and a password, so that it can be kept.
+import { z } from 'zod';
 import { transaction } from '../db.ts';
 import { limiter, tooMany, visitorOf } from '../limits.ts';
 import { Problem, readJson } from '../route.ts';
 import { auth, userOf } from './session.ts';
 
 const GUEST_EMAIL = '@guest.invalid';
-const isEmail = (text: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text) && text.length <= 254;
+/** The same check as Better Auth's login: an email it refuses there must not be saved here. */
+const isEmail = (text: string) => z.email().safeParse(text).success && text.length <= 254;
 const isTaken = (error: any): boolean => error?.code === '23505';
 const triesPerVisitor = limiter({ most: 10, perSeconds: 60 });
 
@@ -25,7 +27,7 @@ export async function handleKeepAccount(request: Request) {
   const email = String(body.email ?? '')
     .trim()
     .toLowerCase();
-  if (!name || name.length > 60) throw new Problem(400, 'Write your name, up to 60 characters.');
+  if (!name || name.length > 60 || name.includes('\0')) throw new Problem(400, 'Write your name, up to 60 characters.');
   if (!isEmail(email) || email.endsWith('.invalid'))
     throw new Problem(400, 'That does not look like an email address.');
   if (password.length < 8 || password.length > 128) throw new Problem(400, 'Use a password of 8 to 128 characters.');

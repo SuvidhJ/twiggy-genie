@@ -24,7 +24,7 @@ export function ConfirmCard({ card, budget, ordering, waiting, onYes, onNo, onMo
   const over = overBudget(card.items, budget);
   return (
     <section className="ticket" aria-label="Confirm your order">
-      <h2>{card.step === 2 ? 'This is a large order. Are you sure?' : 'Ready to order?'}</h2>
+      <h2 tabIndex={-1}>{card.step === 2 ? 'This is a large order. Are you sure?' : 'Ready to order?'}</h2>
       <p>{card.restaurant}</p>
       <ul>
         {card.items.map((item, i) => (
@@ -93,8 +93,9 @@ function Address({ onSaved, onCancel }: { onSaved: () => Promise<void>; onCancel
     event.preventDefault();
     setSaving(true);
     const answer = await api('PATCH', '/api/profile', Object.fromEntries(new FormData(event.currentTarget)));
-    if (answer.ok) return onSaved();
-    setProblem(messageOf(answer));
+    // A new card replaces this one, unless the new total could not be fetched.
+    if (answer.ok) await onSaved();
+    else setProblem(messageOf(answer));
     setSaving(false);
   }
   return (
