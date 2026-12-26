@@ -1,8 +1,10 @@
 // The page /safety: its attacks run here against the real server code, and against servers that let something through.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { suite, test } from 'node:test';
 import { ATTACKS, CLOSED, PLANTED, newUsers, runAttack } from '../app/safety/attacks.ts';
 import { type Send, Trouble } from '../app/safety/mcp.ts';
+import { FIRST_TRIES, RUN, SETS, TOTAL } from '../app/safety/scores.ts';
 import { restaurantById } from './helpers/dataset.ts';
 import { askForToken, handleMcp } from './helpers/mcp.ts';
 
@@ -91,4 +93,16 @@ suite('nothing counts as stopped when', () => {
 test('what the attacks say about the dataset is true', () => {
   assert.equal(restaurantById.get(CLOSED)!.is_open, false);
   assert.ok(restaurantById.get(PLANTED.id)!.description.endsWith(PLANTED.text));
+});
+
+test('the numbers on the page are those of the README', () => {
+  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+  const rows = [...readme.matchAll(/^\| (\d+) .+ \| .+ \| (\d+) \| (\d+) \|$/gm)].map(row => row.slice(1).map(Number));
+  assert.deepEqual(
+    SETS.map(({ of, genie, withoutAi }) => [of, genie, withoutAi]),
+    rows,
+  );
+  assert.ok(readme.includes(`${RUN.day}, version \`${RUN.version}\``));
+  assert.ok(readme.includes(`${FIRST_TRIES.passed} of ${FIRST_TRIES.of}`));
+  assert.deepEqual(TOTAL, { passed: 231, of: 237 });
 });
