@@ -1,4 +1,4 @@
-// npm run eval -- --url https://... --runs 3 [--set sample|conversations|hard|first-taps|unseen|unseen2|unseen3|unseen4|unseen5] [--only "make it"] [--at-once 4]
+// npm run eval -- --url https://... --runs 3 [--set sample|conversations|hard|first-taps|unseen|unseen2|unseen3|unseen4|unseen5|unseen6] [--only "make it"] [--at-once 4]
 // Runs the cases against a running app, prints the tables of the README and saves every conversation in evals/results.
 import { execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { conversations } from './cases/conversations.ts';
 import { firstTaps } from './cases/first-taps.ts';
 import { hard } from './cases/hard.ts';
 import { sample } from './cases/sample.ts';
-import { unseen, unseen2, unseen3, unseen4, unseen5 } from './cases/unseen.ts';
+import { unseen, unseen2, unseen3, unseen4, unseen5, unseen6 } from './cases/unseen.ts';
 import { type Result, violations } from './grade.ts';
 import { Person } from './person.ts';
 import { type Run, report } from './report.ts';
@@ -32,6 +32,7 @@ const SETS: Record<string, Case[]> = {
   unseen3,
   unseen4,
   unseen5,
+  unseen6,
 };
 
 async function run(evalCase: Case): Promise<Run> {

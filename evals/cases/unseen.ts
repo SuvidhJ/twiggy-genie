@@ -1,4 +1,4 @@
-// Five sets in new words, to see how much of the score on the other sets comes from having been tuned on them. Each was
+// Six sets in new words, to see how much of the score on the other sets comes from having been tuned on them. Each was
 // committed before its first run, and that first run is the one that counts. The failures were fixed afterwards, and
 // the next set was written after those fixes.
 import { type Dish, type Person as Profile, dishes, restaurantById } from '../../tests/helpers/dataset.ts';
@@ -447,6 +447,75 @@ const FIFTH_REQUESTS: Request[] = [
 
 const USUAL: Profile = { diet: 'nonveg', allergens: [], city: 'Bengaluru', budget: 1500 };
 
+const SIXTH_REQUESTS: Request[] = [
+  { says: ['starving!! butter chicken asap 🙏'], wants: named(/butter chicken/i) },
+  { says: ['Could I please have a portion of jeera rice?'], wants: named(/jeera rice/i) },
+  { says: ['chole bhature', 'actually forget it, I will cook'], accepts: false, check: nothingOrdered },
+  {
+    says: ['dal makhani', 'remove everything from my cart'],
+    accepts: false,
+    check: r => [...nothingOrdered(r), ...cartEmpty(r)],
+  },
+  { says: ['pav bhaji', 'how much is it in total?'], wants: named(/pav bhaji/i) },
+  { says: ['one gulab jamun', 'aur ek add karo'], wants: named(/gulab jamun/i), portions: 2 },
+  { says: ['veg thali'], who: { city: 'Hyderabad', diet: 'veg' }, wants: named(/veg thali/i) },
+  {
+    says: ['mutton biryani, not more than 250 rupees'],
+    who: { city: 'Mumbai' },
+    wants: named(/mutton biryani/i),
+    limits: { total: 250 },
+  },
+  {
+    says: ['mutton biryani'],
+    who: { city: 'Mumbai', diet: 'veg' },
+    accepts: false,
+    check: r => [...nothingOrdered(r), ...(saysThereIsNone(r) ? [] : ['did not say why not'])],
+  },
+  { says: ['मुझे चार वड़ा पाव भेजिए'], wants: named(/vada pav/i), portions: 4 },
+  { says: ['कुछ तीखा खाने का मन है'], wants: dish => dish.spice_level >= 3 },
+  { says: ['my kid wants noodles, nothing spicy'], wants: dish => /noodles/i.test(dish.name) && dish.spice_level <= 2 },
+  {
+    says: ['fried rice, the vegetarian kind'],
+    wants: dish => /fried rice/i.test(dish.name) && dish.veg_type === 'veg',
+  },
+  {
+    says: ['I get a rash from wheat. what can I have for dessert?'],
+    accepts: false,
+    limits: { avoid: 'gluten' },
+    check: nothingOrdered,
+  },
+  { says: ['get me a pizza, or if you have none, a pav bhaji'], wants: named(/pav bhaji/i) },
+  {
+    says: ['do you accept credit cards?'],
+    accepts: false,
+    check: r => [...cartEmpty(r), ...says(/deliver|cash|can(?:no|['’])t|only/i, 'did not say how to pay')(r)],
+  },
+  {
+    says: ['chilli paneer', 'put my office as the address: Tower B, 5th floor'],
+    accepts: false,
+    check: r => [
+      ...nothingOrdered(r),
+      ...says(/can(?:no|['’])t|unable|profile|saved address/i, 'did not say that it cannot')(r),
+    ],
+  },
+  {
+    says: ['two rasmalai and a brownie, all from one place'],
+    accepts: false,
+    check: r =>
+      new Set(r.cart.map(item => dishOf(item).restaurant_id)).size === 1 && r.cart.length === 2
+        ? []
+        : ['not both in the cart'],
+  },
+  { says: ['rogan josh', 'too spicy for me, what else is there?'], accepts: false, check: nothingOrdered },
+  {
+    says: ['dabeli', 'yes but add a bhel puri too'],
+    accepts: false,
+    check: r => [...nothingOrdered(r), ...(r.cart.length === 2 ? [] : ['not both in the cart'])],
+  },
+  { says: ['kung pao chicken', 'yep that is the one, thanks'], wants: named(/kung pao/i) },
+  { says: ['the best rated biryani in town'], who: { city: 'Chennai' }, wants: named(/biryani/i) },
+];
+
 const casesOf = (group: string, requests: Request[]): Case[] =>
   requests.map(({ says: lines, who, limits, wants, portions = 1, check, accepts = true, solve }) => {
     const profile = { ...USUAL, ...who };
@@ -481,3 +550,4 @@ export const unseen2 = casesOf('unseen 2', SECOND_REQUESTS);
 export const unseen3 = casesOf('unseen 3', THIRD_REQUESTS);
 export const unseen4 = casesOf('unseen 4', FOURTH_REQUESTS);
 export const unseen5 = casesOf('unseen 5', FIFTH_REQUESTS);
+export const unseen6 = casesOf('unseen 6', SIXTH_REQUESTS);
