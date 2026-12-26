@@ -114,10 +114,18 @@ backup:
 | Bad wording | Garbled, said twice, a dish called "safe" | 6 | 0 |
 
 The six are the ones with bad wording. On the day, the grader had no rule for it and said 237 of 237. We read all the replies by hand,
-added the rules, graded the same replies again, and fixed the causes in the next version, which is the one that is live. Tests cover
-those fixes; there was no second full run with the real model, to save its cost.
+added the rules, graded the same replies again, and fixed the causes. The live version is newer than the one measured here: it has
+those fixes and a few more, each with tests. It has had no full run with the real model, to save its cost.
 
-A reply that needs the model takes 3.5 seconds in the median. An order costs about a third of a cent in model tokens.
+From the same run:
+
+| Measure | 40 sample requests | All conversations |
+|---|---|---|
+| Tool calls for each conversation, average | 2.2 | 2.8 |
+| A reply that needs the model, median and slowest 5% | 3.3 s, 5.0 s | 3.5 s, 6.0 s |
+| Any reply, median and slowest 5% | 2.1 s, 4.9 s | 2.3 s, 5.4 s |
+| Model cost for each order | $0.0026 | $0.0027 |
+| Model cost of the run | $0.06 | $0.42 |
 
 **The number to trust is a lower one: 120 of 139 (86%).** We fixed Genie until the sets above passed, so they show that nothing broke,
 not how it does with a new user. For that we wrote six more sets, each committed before its first run and each after the fixes for
