@@ -49,6 +49,30 @@ test('a "not" flips the meaning, in English, Hinglish and Hindi', () => {
   });
 });
 
+test('never the opposite of what was said', () => {
+  const read = (text: string) => {
+    const { terms, understood } = readQuery(text, vocabulary);
+    return [terms.join(' '), understood];
+  };
+  assert.deepEqual(read('₹150 to ₹250 idli'), ['idli', { max_price: 250 }]);
+  for (const text of ['idli for at least 300 rupees', 'idli above ₹200', 'idli, more than 200 rs', 'idli over rs 200'])
+    assert.deepEqual(read(text), ['idli', {}], text); // there is no lowest price, and it is no highest price
+  assert.match(readQuery('idli above ₹200', vocabulary).unknown.join(' '), /above/, 'and the search says so');
+  assert.deepEqual(read('no more than 25 min dosa'), ['dosa', { max_eta_minutes: 25 }]);
+  assert.deepEqual(read('not more than two dosas'), ['dosa', {}]);
+  assert.deepEqual(read("I don't mind paneer"), ['paneer', {}]);
+  assert.deepEqual(read('no problem with egg, fried rice'), ['egg fried rice', {}]);
+  assert.deepEqual(read('nothing over 200, biryani'), ['biryani', { max_price: 200 }]);
+});
+
+test('hours, and a vegan request', () => {
+  const read = (text: string) => readQuery(text, vocabulary).understood;
+  assert.deepEqual(read('biryani within an hour'), { max_eta_minutes: 60 });
+  assert.deepEqual(read('biryani in 1 hour'), { max_eta_minutes: 60 });
+  assert.deepEqual(read('vegan curry'), { veg_only: true, avoid: ['dairy', 'egg'] });
+  assert.deepEqual(read("I'm not vegan, dosa"), {});
+});
+
 test('the highest price, in other words than "under"', () => {
   for (const [text, max_price] of Object.entries({
     'nothing above 180, biryani': 180,

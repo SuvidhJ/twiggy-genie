@@ -99,7 +99,10 @@ function takeNumbers(text: string, limits: Understood) {
   take(/half an hour|aadhe ghante/g, () => {
     limits.max_eta_minutes = 30;
   });
-  take(/(?:(?:not )?more than |less than |in |within |under )?(\d{1,3}) ?(?:minutes?|mins?)\b/g, ([, minutes]) => {
+  take(/(?:within |in |under )?\b(an|one|\d) hours?\b/g, ([, hours]) => {
+    limits.max_eta_minutes = 60 * (Number(hours) || 1);
+  });
+  take(/(?:(?:not? )?more than |less than |in |within |under )?(\d{1,3}) ?(?:minutes?|mins?)\b/g, ([, minutes]) => {
     limits.max_eta_minutes = Number(minutes);
   });
   take(/([1-5](?:\.\d)?) ?\+? ?(?:stars?|rating)\b|rating (?:above|over|of) ([1-5](?:\.\d)?)/g, ([, before, after]) => {
@@ -111,11 +114,19 @@ function takeNumbers(text: string, limits: Understood) {
       limits.max_price = Number(highest);
     },
   );
+  take(/(?:₹|\brs\.?) ?\d{2,5} ?(?:to|-|–) ?(?:₹|rs\.?)? ?(\d{2,5})(?: ?(?:rs|rupees|bucks)\b)?/g, ([, highest]) => {
+    limits.max_price = Number(highest);
+  });
   take(
     /(?:(?:not?|no|nothing) (?:more than|above|over|beyond|exceeding)|(?:dont|do not) (?:go|spend) (?:more than|above|over|beyond)|at most|cheaper than|less than|under|below|up ?to|within|max(?:imum)?(?: budget)?|budget|around|about) ?(?:₹|rs\.?|inr)? ?(\d{2,5})(?: ?(?:rs|rupees|bucks)\b)?/g,
     ([, rupees]) => {
       limits.max_price = Number(rupees);
     },
+  );
+  // A lowest price is no filter here. The word stays, so that the search says it was not used.
+  text = text.replace(
+    /\b(?:at ?least|minimum|above|over|more than) ?(?:₹|rs\.?|inr)? ?\d{2,5}(?: ?(?:rs|rupees|bucks)\b)?/g,
+    ' above ',
   );
   take(/(\d{2,5}) ?(?:rs|rupees|rupaye)? ?(?:ke andar|se kam|se zyada nahi|tak)\b/g, ([, rupees]) => {
     limits.max_price = Number(rupees);
@@ -131,6 +142,8 @@ function takeWholeOrderWords(text: string, limits: Understood) {
   const cities = new RegExp(`\\b(${Object.keys(CITY_NAMES).join('|')})\\b`, 'g');
   return (
     text
+      .replace(/\bnon[ -]?vegan\b|\bnot (?:a )?vegan\b/g, ' ')
+      .replace(/\bvegan\b/g, ' veg , no dairy , no egg , ')
       .replace(/\bnon[ -]?veg(?:etarian)?\b|\bnot (?:a )?veg(?:etarian)?\b/g, ' ')
       .replace(/\b(?:vegetarian|veggie|veg|shakahari)\b/g, () => {
         limits.veg_only = true;
@@ -152,7 +165,10 @@ function takeWholeOrderWords(text: string, limits: Understood) {
       .replace(/\b(?:anything|everything) but\b/g, 'except')
       .replace(/ ke bina\b/g, ' nahi ,')
       .replace(/\bna zyada\b/g, 'kam')
-      .replace(/\b(?:why not|not sure|cannot decide|cant decide)\b/g, ' ')
+      .replace(
+        /\b(?:why not|not sure|cannot decide|cant decide|dont mind|do not mind|no (?:problem|issues?) with|not? more than)\b/g,
+        ' ',
+      )
   );
 }
 
