@@ -1,6 +1,7 @@
 // Steps 1 and 2 of a reply: allergies, before anything else sees the message.
 import { ALLERGENS } from '../commerce/allergens.ts';
 import { closingLines } from './after-model.ts';
+import { askFirst } from './ask-first.ts';
 import { type Mentions, readAllergies } from './allergy-reader.ts';
 import { allergyState, setAllergyState, takeWaiting } from './chat-store.ts';
 import { allergyWithoutLabel, foodPart, plainName, searchIfBlocked } from './gaps.ts';
@@ -53,7 +54,15 @@ export async function handleAllergies(turn: Turn): Promise<string | null> {
 
   if (mentions.ask.length) await setAllergyState(chatId, [...named, ...mentions.ask]);
   if (mentions.unknown) return UNKNOWN_ALLERGY;
-  if (!mentions.avoid.length) return mentions.ask.length ? justNamed(mentions.ask) : '';
+  if (!mentions.avoid.length) {
+    if (!mentions.ask.length) return '';
+    // "No peanuts please", said about a cart with such a dish and nothing else: the question comes now.
+    const isAll = !text.includes('?') && !(await foodPart(text));
+    if (!isAll || !(await askFirst(chatId, turn.call)).length) return justNamed(mentions.ask);
+    await takeWaiting(chatId);
+    await closingLines(turn, { needsPreview: false });
+    return null;
+  }
   const { out, left } = await avoid(turn, mentions.avoid);
   if (out.length) await takeWaiting(chatId); // the preview may hold such a dish
   say(turn, nowAvoiding(mentions.avoid, out, left, hindi));

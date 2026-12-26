@@ -769,6 +769,34 @@ suite('allergies', () => {
     }
   });
 
+  test('only named, with such a dish in the cart: asked at once, without the model', async () => {
+    const chat = await newChat();
+    await chat.say('lemon rice', [add(peanut.id), preview], 'Here.');
+    const calls = chat.main.prompts.length;
+    const reply = await chat.say('no peanuts please');
+    assert.deepEqual([reply.ask, reply.confirm, chat.main.prompts.length], [['peanut'], null, calls]);
+    await chat.say('no', 'Then shall I keep it?');
+    assert.deepEqual([await cart(chat), await orders(chat)], [[`1 x ${peanut.id}`], 0], 'a no here orders nothing');
+
+    const fine = await newChat();
+    await fine.say('a dosa', [add('D0001'), preview], 'Here.');
+    assert.equal((await fine.say('no peanuts please', 'Your dosa has none.')).ask, null);
+    const asks = await newChat();
+    await asks.say('lemon rice', [add(peanut.id), preview], 'Here.');
+    assert.match((await asks.say('does it have peanuts?', 'Yes, it has peanut.')).text, /it has peanut/);
+  });
+
+  test('only named, then other portions of it: our own code asks too', async () => {
+    const chat = await newChat();
+    await chat.say('lemon rice', [add(peanut.id)], 'Here.');
+    await chat.say('no peanuts please', 'What would you like to eat?');
+    const { handlePreview } = await import('../src/genie/routes.ts');
+    const { confirm } = await (await handlePreview(chat.request('/api/order/preview', { id: chat.id }))).json();
+    assert.ok(confirm, 'the button "Review order"');
+    const reply = await chat.say('do kar do');
+    assert.deepEqual([reply.ask, reply.confirm], [['peanut'], null]);
+  });
+
   test('the question answered in a sentence of their own', async () => {
     const askedAbout = async () => {
       const chat = await newChat();
