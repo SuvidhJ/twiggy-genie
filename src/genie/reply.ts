@@ -176,7 +176,7 @@ async function askModel(
     {
       prices,
       hasOrder: isOnItsWay(order),
-      isHeldBack: () => guard.isHeldBack,
+      notAdded: () => guard.notAdded,
       chosenFor: () => guard.addedFor ?? (cartBefore?.items.length === 1 ? cartBefore.total : undefined),
       instead: why => insteadOfUntrue(why, hindi),
       onFalseOrder: () => (hasClaimedAnOrder = true),

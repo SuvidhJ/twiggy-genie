@@ -26,6 +26,8 @@ test('words around the food are never a food, also when the whole message was se
     ['मुझे दो इडली सांभर भेज दो', []],
     ['bhai mere liye ek masala dosa bhej dena yaar', []],
     ['मेरे लिए एक बर्गर', ['बर्गर']],
+    ['main dish under 250 rupees that has paneer in it', []],
+    ['a starter and a main course for two friends', []],
   ] as const) {
     const { unknown } = readQuery(text, await menuVocabulary());
     assert.deepEqual(await foodsNotSold(text, unknown), missing, text);

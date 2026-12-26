@@ -52,6 +52,7 @@ export const onlyAfterYes = (hindi: boolean) =>
 export function insteadOfUntrue(why: Dropped, hindi: boolean) {
   if (why === 'internal') return hindi ? 'पहले एक बात।' : 'One thing first.';
   if (why === 'held') return hindi ? 'इसे जोड़ने से पहले एक सवाल।' : 'One question before I add it.';
+  if (why === 'refused') return notAdded(hindi);
   if (why === 'order') return hindi ? 'अभी कुछ भी ऑर्डर नहीं हुआ है।' : 'Nothing is ordered yet.';
   return hindi
     ? 'यह मुझे मेनू में नहीं मिला। कुछ और खोजूँ?'

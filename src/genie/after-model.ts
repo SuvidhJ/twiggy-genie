@@ -103,9 +103,14 @@ async function sayWhatIsMissing(turn: Turn, { guard, said }: AfterModel): Promis
 }
 
 /** The first dish of an order is not what they asked for: their place is unknown, or no search found their dish. */
-const isSomethingElse = async (turn: Turn, { guard, cartBefore }: AfterModel) =>
-  guard.noSuchPlace ||
-  (!cartBefore?.items.length && ((guard.hasSearched && !guard.hasFound) || (await isNotSold(turn))));
+async function isSomethingElse(turn: Turn, { guard, cartBefore }: AfterModel) {
+  if (guard.noSuchPlace) return true;
+  if (cartBefore?.items.length) return false;
+  const { terms } = readQuery((await foodPart(turn.wanted)) ?? '', await menuVocabulary());
+  const added: string[] = ((await readCart(turn))?.items ?? []).map(({ name }: { name: string }) => name.toLowerCase());
+  if (terms.length && added.some(name => terms.every(term => name.includes(term)))) return false; // it is that very dish
+  return (guard.hasSearched && !guard.hasFound) || isNotSold(turn);
+}
 
 /** "I added the idli and removed the dosa", and the dosa is still there: then it goes. */
 async function removeWhatItSaid(turn: Turn, said: string, before: { dish_id: string; name: string }[]) {

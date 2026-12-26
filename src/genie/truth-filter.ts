@@ -83,14 +83,14 @@ export class KnownPrices {
 /** An offer that is said to cost less than what was chosen. */
 const CHEAPER = /\b(?:cheaper|less expensive|lower[- ](?:cost|priced?))\b/i;
 
-export type Dropped = 'price' | 'order' | 'internal' | 'held';
+export type Dropped = 'price' | 'order' | 'internal' | 'held' | 'refused';
 
 type Options = {
   prices: KnownPrices;
   /** An order is really on its way, so the model may speak of it. */
   hasOrder: boolean;
-  /** The dish waits for an answer about an allergy, so it was not added. */
-  isHeldBack?: () => boolean;
+  /** Its dish did not go in: it waits for an answer about an allergy, or the server refused it. */
+  notAdded?: () => 'held' | 'refused' | null;
   /** What the chosen dish costs, for all its portions. */
   chosenFor?: () => number | undefined;
   /** Said when nothing true is left, and always after a false order. */
@@ -108,7 +108,8 @@ export function onlyTrue(stream: ReadableStream<UIMessageChunk>, options: Option
   const problemWith = (sentence: string): Dropped | null => {
     if (INTERNAL.test(sentence)) return 'internal';
     if (!hasOrder && CLAIMS_AN_ORDER.test(sentence) && !DENIES.test(sentence)) return 'order';
-    if (options.isHeldBack?.() && claimsOfAdding(sentence).length) return 'held';
+    const notAdded = options.notAdded?.();
+    if (notAdded && claimsOfAdding(sentence).length) return notAdded;
     const chosen = options.chosenFor?.();
     const named = pricesIn(sentence).map(Number);
     if (chosen && CHEAPER.test(sentence) && named.length && named.every(price => price > chosen)) return 'price';

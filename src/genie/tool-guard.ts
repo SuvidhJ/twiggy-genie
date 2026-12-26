@@ -71,8 +71,8 @@ export class ToolGuard {
   hasAdded = false;
   /** Its dish was refused only because the cart holds another restaurant. */
   mustReplaceCart = false;
-  /** Its dish waits until the user has answered about an allergy. */
-  isHeldBack = false;
+  /** Its last dish did not go in: it waits for an answer about an allergy, or the server refused it. */
+  notAdded: 'held' | 'refused' | null = null;
   /** What the dish it added costs, for all its portions. */
   addedFor: number | undefined;
   /** Words of its searches that are on no menu. */
@@ -168,6 +168,8 @@ export class ToolGuard {
     if (!result.code && (name === 'add_to_cart' || name === 'update_cart'))
       this.needsPreview = result.items?.length > 0;
     if (name === 'add_to_cart') this.mustReplaceCart = result.code === 'DIFFERENT_RESTAURANT' && !this.options.keepCart;
+    if (name === 'add_to_cart' || name === 'update_cart')
+      this.notAdded = result.code && !this.mustReplaceCart ? 'refused' : null;
     if (result.similar_restaurants && !result.similar_restaurants.length) this.noSuchPlace = true;
     if (name === 'search_restaurants' && !result.code) this.hasSearched = true;
     // A model that searches for the whole message tells us nothing about which of its words are food.
@@ -278,7 +280,7 @@ export class ToolGuard {
       [dishes, named],
     )) as [{ found: string[] }];
     if (!found.length) return null;
-    this.isHeldBack = true;
+    this.notAdded = 'held';
     await this.markRefused(name);
     await setAllergyState(chatId, named, found);
     return {

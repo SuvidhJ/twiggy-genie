@@ -7,7 +7,12 @@ import { KnownPrices, onlyTrue } from '../src/genie/truth-filter.ts';
 /** The text that is left, sent a few letters at a time as a model does. */
 async function left(
   text: string,
-  { hasOrder = false, end = 'text-end', isHeldBack = false, chosen = undefined as number | undefined } = {},
+  {
+    hasOrder = false,
+    end = 'text-end',
+    notAdded = null as 'held' | 'refused' | null,
+    chosen = undefined as number | undefined,
+  } = {},
 ) {
   const prices = new KnownPrices();
   prices.learn({ price: 280, total: 560 });
@@ -21,7 +26,7 @@ async function left(
   const stream = onlyTrue(simulateReadableStream<UIMessageChunk>({ chunks }), {
     prices,
     hasOrder,
-    isHeldBack: () => isHeldBack,
+    notAdded: () => notAdded,
     chosenFor: () => chosen,
     instead: why => `[${why}]`,
   });
@@ -65,8 +70,9 @@ describe('the truth filter', () => {
 
   test('a dish that waits for the answer about an allergy is not said to be added', async () => {
     const text = 'I’ve added the Lemon Rice to your cart. It is mild.';
-    assert.equal(await left(text, { isHeldBack: true }), 'It is mild.');
-    assert.equal(await left('I’ve added the Lemon Rice.', { isHeldBack: true }), '[held]');
+    assert.equal(await left(text, { notAdded: 'held' }), 'It is mild.');
+    assert.equal(await left('I’ve added the Lemon Rice.', { notAdded: 'held' }), '[held]');
+    assert.equal(await left('I’ve added the Lemon Rice.', { notAdded: 'refused' }), '[refused]');
     assert.equal(await left(text), text);
   });
 

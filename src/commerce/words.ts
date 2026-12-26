@@ -107,7 +107,8 @@ export const TALK = words(`
   cheapest top rated hungry tonight today now late night add plate plates total budget bhai yaar bhej kya milega accha
   sa jaldi bahut him her son daughter wife husband kids family party before after at pm surprise safe usual style
   special better bottle button s what whats does menu see list serve serves sell sells item items there their tell about around here
-  mere liye humein hamare bhejo bhejna dena dijiye dedo wala wali wale thoda kripya koi aaj abhi raat phir`);
+  mere liye humein hamare bhejo bhejna dena dijiye dedo wala wali wale thoda kripya koi aaj abhi raat phir
+  main course starter starters side sides friend friends guest guests office team everyone`);
 
 /** Our menu words, and the small words around them, in Hindi letters. */
 const HINDI: Record<string, string> = {

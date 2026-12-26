@@ -443,6 +443,30 @@ suite('ordering', () => {
     assert.match(reply.text, /What you asked for is not available/);
   });
 
+  test('the dish they asked for is never called something else', async () => {
+    const chat = await newChat({ diet: 'nonveg', city: 'Chennai' });
+    const {
+      rows: [prawn],
+    } = await owner.query(`select d.id from dishes d join restaurants r on r.id = d.restaurant_id
+      where r.city = 'Chennai' and r.is_open and d.name like 'Prawn Curry%' order by d.id limit 1`);
+    const asked = await chat.say('prawns trigger my asthma. Prawn curry for my friend', [add(prawn.id)], 'One moment.');
+    assert.deepEqual(asked.ask, ['shellfish']);
+    const reply = await chat.say("It's fine", [add(prawn.id), preview], 'The Prawn Curry is in your cart.');
+    assert.equal(reply.confirm!.items[0].dish_id, prawn.id);
+    assert.doesNotMatch(reply.text, /not available/);
+  });
+
+  test('after a refusal, nothing is said to be added', async () => {
+    const chat = await newChat({ allergens: ['peanut'] });
+    const reply = await chat.say(
+      'lemon rice',
+      [add(peanut.id)],
+      `I’ve added the ${peanut.name}. It has no other allergen.`,
+    );
+    assert.doesNotMatch(reply.text, /I’ve added/);
+    assert.match(reply.text, /no other allergen/);
+  });
+
   test('someone who never ordered has no last time', async () => {
     const chat = await newChat();
     const facts = () => JSON.stringify(chat.main.prompts.at(-1).prompt[0]);
