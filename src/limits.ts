@@ -30,4 +30,5 @@ export const tooMany = (seconds: number) =>
  * The caller's address. Azure writes `client-ip` itself; `x-forwarded-for` could be forged. The port changes per
  * connection.
  */
-export const visitorOf = (request: Request) => (request.headers.get('client-ip') ?? 'local').replace(/:\d+$/, '');
+export const visitorOf = (request: Pick<Request, 'headers'>) =>
+  (request.headers.get('client-ip') ?? 'local').replace(/:\d+$/, '');

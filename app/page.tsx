@@ -13,7 +13,7 @@ const PROMISES = [
   ],
   [
     'It works where you already chat',
-    'Connect Claude, Cursor or any MCP assistant with your own token. They get the same menu, the same cart and the same rules.',
+    'Give Claude, ChatGPT, Cursor or VS Code one address and press Allow. They get the same menu, the same cart and the same rules.',
   ],
 ] as const;
 

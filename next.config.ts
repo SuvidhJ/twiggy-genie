@@ -38,6 +38,11 @@ const config: NextConfig = {
         { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
       ],
     },
+    {
+      // An assistant's page may open this one in a small window and wait for it. 'same-origin' would cut them apart.
+      source: '/connect/authorize',
+      headers: [{ key: 'Cross-Origin-Opener-Policy', value: 'unsafe-none' }],
+    },
   ],
 };
 export default config;

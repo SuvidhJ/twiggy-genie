@@ -3,6 +3,7 @@ import { db } from './db.ts';
 
 const EXPIRED = [
   "delete from mcp_tokens where expires_at < now() - interval '1 day' or revoked_at < now() - interval '1 day'",
+  'delete from connections where expires_at < now()',
   'delete from sessions where "expiresAt" < now()',
   'delete from verifications where "expiresAt" < now()',
   `delete from rate_limits where "lastRequest" < (extract(epoch from now()) - 86400) * 1000`,

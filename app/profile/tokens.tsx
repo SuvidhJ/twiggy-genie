@@ -2,7 +2,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { api, messageOf } from '../ui/api.ts';
 
-type Token = { id: string; label: string; created_at: string; expires_at: string };
+type Token = { id: string; label: string; created_at: string; expires_at: string; is_connected?: boolean };
 const day = (date: string) => new Date(date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 
 function Copy({ name, text }: { name: string; text: string }) {
@@ -19,12 +19,12 @@ function Copy({ name, text }: { name: string; text: string }) {
   );
 }
 
-/** Personal tokens, for ordering from Claude, Cursor or any other MCP assistant. */
+/** The assistants that may order for this person: connected by pressing Allow, or with a token. */
 export function Tokens() {
   const [tokens, setTokens] = useState<Token[]>([]);
   const [fresh, setFresh] = useState('');
   const [problem, setProblem] = useState('');
-  const [address, setAddress] = useState('');
+  const [site, setSite] = useState('');
   const load = useCallback(
     () =>
       api('GET', '/api/tokens').then(answer => {
@@ -33,7 +33,7 @@ export function Tokens() {
     [],
   );
   useEffect(() => {
-    setAddress(`${location.origin}/mcp`);
+    setSite(location.origin);
     void load();
   }, [load]);
 
@@ -52,6 +52,7 @@ export function Tokens() {
     void load();
   }
 
+  const [connect, address] = [`${site}/connect/mcp`, `${site}/mcp`];
   const command = `claude mcp add --transport http twiggy ${address} --header "Authorization: Bearer ${fresh || 'YOUR_TOKEN'}"`;
   const config = JSON.stringify(
     { mcpServers: { twiggy: { url: address, headers: { Authorization: `Bearer ${fresh || 'YOUR_TOKEN'}` } } } },
@@ -63,29 +64,17 @@ export function Tokens() {
     <section className="card" id="connect">
       <h2>Order from your own assistant</h2>
       <p>
-        Claude, Cursor and other MCP assistants can use Twiggy with a token. It lets them see your cart and order for
-        you, so keep it private.
+        Add this address in Claude (Settings, Connectors), ChatGPT, Claude Code, Cursor or VS Code. It sends you here to
+        press Allow. Then it can see your cart and order for you.
       </p>
-      <form onSubmit={create} className="row">
-        <label>
-          Name it
-          <input name="label" maxLength={40} placeholder="Claude on my laptop" />
-        </label>
-        <button className="primary">Make a token</button>
-      </form>
+      <div className="copy">
+        <code>{connect}</code>
+        <Copy name="address" text={connect} />
+      </div>
       {problem && (
         <p className="problem" role="alert">
           {problem}
         </p>
-      )}
-      {fresh && (
-        <div className="notice" role="status">
-          <p>Copy this now. It is not shown again.</p>
-          <div className="copy">
-            <code>{fresh}</code>
-            <Copy key={fresh} name="token" text={fresh} />
-          </div>
-        </div>
       )}
       {tokens.length > 0 && (
         <ul className="list">
@@ -93,7 +82,11 @@ export function Tokens() {
             <li key={token.id}>
               <span>
                 {token.label}
-                <small>Works until {day(token.expires_at)}</small>
+                <small>
+                  {token.is_connected
+                    ? `Connected ${day(token.created_at)}`
+                    : `With a token, works until ${day(token.expires_at)}`}
+                </small>
               </span>
               <button type="button" onClick={() => remove(token.id)} aria-label={`Remove ${token.label}`}>
                 Remove
@@ -102,27 +95,38 @@ export function Tokens() {
           ))}
         </ul>
       )}
-      <h3>Server address</h3>
-      <div className="copy">
-        <code>{address}</code>
-        <Copy name="address" text={address} />
-      </div>
       <details>
-        <summary>Claude</summary>
+        <summary>Use a token instead</summary>
         <p>
-          In Settings, open Connectors and add a custom connector with the address above. Choose API key, sent as
-          “Authorization: Bearer”, and paste the token.
+          For scripts, and for assistants that cannot send you here. Anyone who has the token can order for you, so keep
+          it private. It belongs to another address:
         </p>
-      </details>
-      <details>
-        <summary>Claude Code</summary>
+        <div className="copy">
+          <code>{address}</code>
+          <Copy name="address for tokens" text={address} />
+        </div>
+        <form onSubmit={create} className="row">
+          <label>
+            Name it
+            <input name="label" maxLength={40} placeholder="My script" />
+          </label>
+          <button className="primary">Make a token</button>
+        </form>
+        {fresh && (
+          <div className="notice" role="status">
+            <p>Copy this now. It is not shown again.</p>
+            <div className="copy">
+              <code>{fresh}</code>
+              <Copy key={fresh} name="token" text={fresh} />
+            </div>
+          </div>
+        )}
+        <h3>Claude Code</h3>
         <div className="copy">
           <code>{command}</code>
           <Copy name="command" text={command} />
         </div>
-      </details>
-      <details>
-        <summary>Cursor</summary>
+        <h3>Cursor</h3>
         <p>
           Add this to <code>.cursor/mcp.json</code>:
         </p>

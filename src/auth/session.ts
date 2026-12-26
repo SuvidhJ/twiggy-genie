@@ -40,6 +40,9 @@ export async function handleAuth(request: Request) {
   return response.status === 500 ? unavailable() : response; // it answers an empty 500 when the database is away
 }
 
+/** Who is signed in with this cookie, or undefined. Only for reading: a change needs userOf(). */
+export const visitorWith = async (headers: Headers) => (await auth().api.getSession({ headers }))?.user;
+
 /**
  * The signed-in user's id, or a 401. A change must come from our own page: Better Auth checks that only for its own routes.
  * With `orToken`, a token for /mcp works too, so that scripts and the evals can talk to Genie.
@@ -50,8 +53,8 @@ export async function userOf(request: Request, { orToken = false } = {}): Promis
     const owner = await readToken(token);
     if (owner) return owner.userId;
   } else if (['GET', 'HEAD'].includes(request.method) || request.headers.get('origin') === process.env.APP_URL) {
-    const session = await auth().api.getSession({ headers: request.headers });
-    if (session) return session.user.id;
+    const user = await visitorWith(request.headers);
+    if (user) return user.id;
   }
   throw new Problem(401, 'Please sign in.', 'SIGN_IN');
 }

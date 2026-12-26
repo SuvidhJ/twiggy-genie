@@ -20,7 +20,12 @@ async function becomeGuest() {
   return answer.ok ? undefined : messageOf(answer);
 }
 
-export function SignIn() {
+type Props = {
+  /** For a page that goes on by itself, such as connecting an assistant. Without it, the chat opens. */
+  onSignedIn?: () => void;
+};
+
+export function SignIn({ onSignedIn }: Props) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>('try');
   const [problem, setProblem] = useState('');
@@ -46,7 +51,7 @@ export function SignIn() {
       mode === 'up'
         ? await signUp(name!, email!, password!)
         : await api('POST', '/api/auth/sign-in/email', { email, password });
-    if (answer.ok) return router.push(mode === 'up' ? '/profile' : '/genie');
+    if (answer.ok) return onSignedIn ? onSignedIn() : router.push(mode === 'up' ? '/profile' : '/genie');
     setProblem(answer.status === 401 ? 'That email and password do not match.' : messageOf(answer));
     setBusy(false);
   }
@@ -85,22 +90,25 @@ export function SignIn() {
         <ProfileForm
           short
           saved={null}
-          button="Start chatting"
+          button={onSignedIn ? 'Continue as a guest' : 'Start chatting'}
           before={becomeGuest}
           onSaved={() => {
+            if (onSignedIn) return onSignedIn();
             if (craving.trim()) sessionStorage.setItem('craving', craving.trim());
             router.push('/genie');
           }}
         >
-          <label>
-            What do you feel like eating?
-            <input
-              value={craving}
-              onChange={event => setCraving(event.target.value)}
-              maxLength={300}
-              placeholder="Something spicy under ₹300 (or leave it empty)"
-            />
-          </label>
+          {!onSignedIn && (
+            <label>
+              What do you feel like eating?
+              <input
+                value={craving}
+                onChange={event => setCraving(event.target.value)}
+                maxLength={300}
+                placeholder="Something spicy under ₹300 (or leave it empty)"
+              />
+            </label>
+          )}
         </ProfileForm>
       ) : (
         <form onSubmit={submit} className="stack">
