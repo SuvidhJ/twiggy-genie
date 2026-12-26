@@ -11,10 +11,12 @@ import {
   cannotLeaveOut,
   foodPart,
   foodsNotSold,
+  limitIn,
   misstatesOrder,
   namesOtherDishes,
   saysItCannot,
   saysOnlyNow,
+  saysItCostsMore,
   saysNoTo,
   wantsItLater,
 } from './gaps.ts';
@@ -28,6 +30,7 @@ import {
   notAdded,
   nothingFound,
   onlyForNow,
+  overTheirLimit,
   placeNotFound,
 } from './lines.ts';
 import { nudge } from './live.ts';
@@ -107,6 +110,11 @@ async function sayWhatIsMissing(turn: Turn, { guard, said }: AfterModel): Promis
   if (unlabelled && !saysItCannot(said, unlabelled)) say(turn, cannotCheck(unlabelled, hindi));
   const wanted = (await cannotLeaveOut(text)).filter(food => !saysItCannot(said, food));
   if (wanted.length && guard.hasAdded) say(turn, cannotPromise(wanted, hindi));
+  const limit = guard.hasAdded && !admitsIt(said) && !saysItCostsMore(said) ? await limitIn(text) : undefined;
+  if (limit && (await readCart(turn))?.total > limit) {
+    const { total_matches } = await turn.call('search_restaurants', { query: text }); // it reads the limit too
+    say(turn, overTheirLimit(limit, total_matches === 0, hindi));
+  }
   if (guard.hasAdded && wantsItLater(text) && !saysOnlyNow(said)) say(turn, onlyForNow(hindi));
   return missing.length > 0;
 }

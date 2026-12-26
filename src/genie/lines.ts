@@ -94,6 +94,10 @@ export const onlyForNow = (hindi: boolean) =>
   hindi
     ? 'मैं बाद के लिए ऑर्डर नहीं कर सकता। "हाँ" कहते ही ऑर्डर अभी हो जाएगा।'
     : 'I cannot order for a later time: a yes orders it for now.';
+export const overTheirLimit = (limit: number, isNoneForLess: boolean, hindi: boolean) =>
+  hindi
+    ? `यह आपके बताए ${rupees(limit)} से ज़्यादा है।${isNoneForLess ? ' इससे कम में ऐसा कुछ नहीं मिला।' : ''}`
+    : `This is more than the ${rupees(limit)} you named${isNoneForLess ? ': I found nothing like it for less' : ''}.`;
 export const cannotPromise = (left: string[], hindi: boolean) =>
   hindi
     ? `मेनू में सामग्री नहीं लिखी होती और मैं रसोई को संदेश नहीं भेज सकता, इसलिए ${left.join(', ')} के बिना का वादा नहीं कर सकता।`

@@ -69,6 +69,13 @@ export async function cannotLeaveOut(text: string): Promise<string[]> {
   return readQuery(text, await menuVocabulary()).understood.cannot_check ?? [];
 }
 
+const FOR_EACH = /\b(?:each|per|apiece|ek ka)\b|प्रति|हर एक/i;
+/** The most the whole order may cost, when their message says so. */
+export async function limitIn(text: string): Promise<number | undefined> {
+  return FOR_EACH.test(text) ? undefined : readQuery(text, await menuVocabulary()).understood.max_price;
+}
+export const saysItCostsMore = (reply: string) => /\b(?:over|above|exceed\w*|more than)\b|ज़्यादा|ज्यादा|ऊपर/i.test(reply);
+
 const LATER = new RegExp(
   [
     '(?<!\\b(?:since|from|until|till) )(?<!\\d)\\d{1,2}(?:[:.]\\d\\d)? ?(?:(?:am|pm|baje|o.?clock)\\b|बजे)',

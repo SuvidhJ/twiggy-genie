@@ -161,6 +161,24 @@ suite('ordering', () => {
     );
   });
 
+  test('a dish above the price they named is never passed over', async () => {
+    const silent = await (await newChat()).say('मसाला डोसा, 200 से कम', [add('D0001'), preview], 'यह रहा।');
+    assert.match(silent.text, /₹200 से ज़्यादा/);
+    const english = await (await newChat()).say('masala dosa under 200', [add('D0001'), preview], 'Here it is.');
+    assert.match(english.text, /more than the ₹200 you named/);
+    const cheaper = await (await newChat()).say('masala dosa under 300', [add('D0001'), preview], 'Here it is.');
+    assert.match(cheaper.text, /₹300 you named\./, 'one for ₹272 exists, so it must not say that there is none');
+    for (const [text, said] of [
+      ['masala dosa under 200', 'It is ₹343, above your limit.'],
+      ['masala dosa under 400', 'Here it is.'],
+      ['two dosas, under 400 each', 'Here it is.'],
+    ] as const) {
+      const input = { dish_id: 'D0001', quantity: text.startsWith('two') ? 2 : 1 };
+      const reply = await (await newChat()).say(text, [{ tool: 'add_to_cart', input }, preview], said);
+      assert.doesNotMatch(reply.text, /you named/, text);
+    }
+  });
+
   test('a later time is never passed over', async () => {
     const chat = await newChat();
     const silent = await chat.say('a dosa at 8 pm', [add('D0001'), preview], 'I added the dosa.');
