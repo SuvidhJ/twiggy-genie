@@ -463,3 +463,39 @@ footer {
     flex-basis: 100%;
   }
 }
+
+/* The picture on the first page: steam rises, stars twinkle */
+@media (prefers-reduced-motion: no-preference) {
+  .hero .steam,
+  .hero .sparkle {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: waft 5s ease-in-out infinite alternate;
+  }
+  .hero g:nth-of-type(2) > .steam {
+    animation-delay: -1.7s;
+  }
+  .hero g:nth-of-type(3) > .steam {
+    animation-delay: -3.1s;
+  }
+  .hero .sparkle {
+    animation-name: twinkle;
+    animation-duration: 3s;
+  }
+}
+@keyframes waft {
+  from {
+    transform: translateY(4px) scaleX(0.85);
+    opacity: 0.35;
+  }
+  to {
+    transform: translateY(-6px) scaleX(1.15);
+    opacity: 0.8;
+  }
+}
+@keyframes twinkle {
+  from {
+    transform: scale(0.7);
+    opacity: 0.5;
+  }
+}
