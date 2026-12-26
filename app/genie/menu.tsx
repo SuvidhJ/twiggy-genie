@@ -185,7 +185,7 @@ export function Menu({ asked, onAsk, onChange, onClose, items, avoid, cuisines }
       {found && (
         <p className="notice" role="status">
           {found.restaurants.length
-            ? `Showing ${found.restaurants.reduce((sum, place) => sum + place.dishes.length, 0)} dishes you can have`
+            ? `Showing ${found.restaurants.reduce((sum, place) => sum + place.dishes.length, 0)} dishes you can have.`
             : found.similar?.length
               ? 'We do not have that. These come closest.'
               : 'Nothing fits. Try another dish.'}
@@ -217,7 +217,7 @@ export function Menu({ asked, onAsk, onChange, onClose, items, avoid, cuisines }
 
 const hiddenLine = ({ allergen, diet }: { allergen: number; diet: number }) =>
   allergen + diet > 0
-    ? `. ${allergen + diet} left out for your ${allergen ? 'allergies' : 'diet'}${allergen && diet ? ' and diet' : ''}.`
+    ? ` ${allergen + diet} left out for your ${allergen ? 'allergies' : 'diet'}${allergen && diet ? ' and diet' : ''}.`
     : '';
 const wordsOf = (allergens: string[], avoid: string[]) =>
   (allergens.filter(name => avoid.includes(name)).join(' and ') || 'something you avoid').replaceAll('_', ' ');
