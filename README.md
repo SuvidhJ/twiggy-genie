@@ -63,6 +63,13 @@ $m.result.content[0].text
   `{"mcpServers":{"twiggy":{"url":"https://genie-twiggy.azurewebsites.net/mcp","headers":{"Authorization":"Bearer tg_..."}}}}`
 - **MCP Inspector:** `npx @modelcontextprotocol/inspector --cli https://genie-twiggy.azurewebsites.net/mcp --transport http --header "Authorization: Bearer tg_..." --method tools/list`
 
+### Cards in the chat
+
+Apps that support [MCP Apps](https://github.com/modelcontextprotocol/ext-apps) show our answers as cards instead of text: dishes with an
+**Add** button, the cart, the order as a ticket, and a tracker that moves. **Place order** on the ticket is a yes; above ₹2,000 the
+card asks a second time. Other apps get the same tools and answers as before. Apps that support MCP prompts also offer two ready-made
+requests, `order_food` and `my_usual`, often as slash commands.
+
 ### The tools
 
 | Tool | What it does |

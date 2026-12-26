@@ -25,7 +25,7 @@ OpenAPI description is made from that table.
 |---|---|
 | `db/` | The schema with its constraints, the dataset, one build script |
 | `src/commerce/` | Search, cart, orders, group orders. **The only code that changes a cart or an order** |
-| `src/mcp/` | The 13 tools, their schemas, tokens and the HTTP door |
+| `src/mcp/` | The 13 tools, their schemas, tokens and the HTTP door. `card/` is the page that assistants show in place of JSON |
 | `src/api/` | The REST API: addresses, status codes, OpenAPI |
 | `src/genie/` | One reply from start to end, and what our code decides without the model |
 | `src/auth/` | Accounts (Better Auth), profiles, test users |
@@ -50,6 +50,23 @@ confused model can do is show a wrong preview, which the user reads before sayin
 
 An id works once. Five taps and a typed "yes" at the same moment make one order, because the order row must name a preview
 that no other order names. A lost answer can therefore be repeated safely.
+
+## Cards inside other assistants
+
+Eight tools name one page, `ui://twiggy/card.html` (MCP Apps, version 2026-01-26). The assistant's app shows it in a closed frame and
+hands it the answer of the tool. The page picks its screen from the shape of that answer, and its buttons call the same tools through
+the app. We put it together from `src/mcp/card` when it is first asked for.
+
+- **A press on "Place order, ₹340" is a yes.** The person made it, under the dishes, total, address and time it is about, so it says
+  more than a model that reports a yes. The server still checks everything `place_order` always checks.
+- **One press cannot order by accident.** Showing a preview calls nothing. The button sleeps for a second after it appears, so a
+  double tap cannot answer the second question of an order above ₹2,000, which has its own ticket and its own id. When only the id
+  arrived, without the dishes, the card offers to show the order and nothing else.
+- **Names are text.** The page never reads a string as HTML, and it asks the app for no outside address at all. It listens only to
+  the window that holds it.
+- **The model is told** when a button changed the cart or placed an order, so that it does not talk about an old one.
+- The part that talks to the app is written by hand, about 50 lines. The official library is 260 KB. It was
+  tried by hand against the host side of that library; the tests bring a small host of their own.
 
 ## When Genie asks, and when it acts
 
