@@ -27,8 +27,12 @@ export async function handleAllergies(turn: Turn): Promise<string | null> {
       const blocked = await searchIfBlocked(turn.call, turn.wanted);
       if (blocked) {
         showSearch(turn, blocked.query.trim(), blocked.result);
-        const instead = new Map(dishesInResult(blocked.result).map(dish => [plainName(dish.name), dish]));
-        say(turn, noneWithout(asking, [...instead.values()].slice(0, 3), hindi));
+        const found = dishesInResult(blocked.result); // the best comes first
+        const instead = new Map(found.toReversed().map(dish => [plainName(dish.name), dish]));
+        say(
+          turn,
+          noneWithout(asking, found.filter(dish => instead.get(plainName(dish.name)) === dish).slice(0, 3), hindi),
+        );
         await showOrder(turn);
         return null;
       }

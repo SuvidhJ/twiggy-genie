@@ -52,6 +52,8 @@ type AfterModel = {
   /** How the small reader understood it. */
   answer: Answer | null;
   hasClaimedAnOrder: boolean;
+  /** Its only sentence broke off, so nothing says what the order is. */
+  isCut: boolean;
   hasFailed: boolean;
 };
 
@@ -68,7 +70,7 @@ export async function afterModel(turn: Turn, reply: AfterModel) {
   const isUnchanged = (isWaiting || isClaimed) && !guard.hasActed && cartBefore?.items.length > 0;
   await closingLines(turn, {
     said,
-    nameDishes: hasClaimedAnOrder,
+    nameDishes: hasClaimedAnOrder || reply.isCut,
     needsPreview: !hasFailed && (guard.needsPreview || hasRemoved || isUnchanged),
     isSomethingElse: !hasGap && guard.hasAdded && !admitsIt(said) && (await isSomethingElse(turn, reply)),
   });

@@ -37,8 +37,12 @@ export function nowAvoiding(allergens: string[], takenOut: string[], stillInCart
 }
 
 /** They are allergic, and everything they asked for has it. */
-export function noneWithout(allergens: string[], others: { name: string; price: number }[], hindi: boolean) {
-  const list = others.map(({ name, price }) => `${name} (${rupees(price)})`).join(', ');
+export function noneWithout(
+  allergens: string[],
+  others: { name: string; price: number; restaurant?: string }[],
+  hindi: boolean,
+) {
+  const list = others.map(({ name, price, restaurant }) => `${name} (${restaurant}, ${rupees(price)})`).join(', ');
   return hindi
     ? `यहाँ ${foods(allergens, true)} के बिना ऐसी कोई डिश नहीं है।${list && ` ये मिल सकते हैं: ${list}।`}`
     : `None of those comes without ${foods(allergens, false)} here.${list && ` You could have ${list}.`}`;

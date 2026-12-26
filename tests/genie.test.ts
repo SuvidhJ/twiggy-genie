@@ -441,11 +441,13 @@ suite('ordering', () => {
     const calls = chat.main.prompts.length;
     const reply = await chat.say("I'm allergic");
     assert.equal(chat.main.prompts.length, calls, 'a model said "Adding Lemon Rice"');
-    assert.match(reply.text, /None of those comes without peanut here\. You could have .+ \(₹\d+\)/);
+    assert.match(reply.text, /None of those comes without peanut here\. You could have .+ \(.+, ₹\d+\)/);
     assert.deepEqual(await cart(chat), []);
     assert.doesNotMatch(reply.text, /Lemon Rice/);
     assert.deepEqual(reply.tools, ['ok'], 'the search behind it is shown');
-    const first = /You could have (.+?) \(₹/.exec(reply.text)![1]!;
+    const first = /You could have (.+?) \([^(]*, ₹/.exec(reply.text)![1]!;
+    const { output } = reply.events.find(event => event.type === 'tool-output-available');
+    assert.equal(first, output.similar[0].dishes[0].name, 'the best one of the search, as the model sees it too');
     await chat.say('the first one', 'Which one?');
     assert.match(JSON.stringify(chat.main.prompts.at(-1).prompt[0]), new RegExp(`1\\) ${RegExp.escape(first)} \\(D`));
 

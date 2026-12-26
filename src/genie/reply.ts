@@ -166,6 +166,7 @@ async function askModel(
     else prices.learn(message.parts);
   }
   let hasClaimedAnOrder = false;
+  let isCut = false;
   const fromModel = onlyTrue(
     toUIMessageStream({
       stream: result.stream,
@@ -179,7 +180,10 @@ async function askModel(
       hasOrder: isOnItsWay(order),
       notAdded: () => guard.notAdded,
       chosenFor: () => guard.addedFor ?? (cartBefore?.items.length === 1 ? cartBefore.total : undefined),
-      instead: why => insteadOfUntrue(why, hindi),
+      instead: why => {
+        isCut ||= why === 'cut';
+        return insteadOfUntrue(why, hindi);
+      },
       onFalseOrder: () => (hasClaimedAnOrder = true),
     },
   );
@@ -205,7 +209,7 @@ async function askModel(
         const promise = { ...request, model: backup, messages, dishes, signal, messageMetadata };
         for await (const extra of addWhatItSaid(promise)) writer.write(extra as any);
       }
-      await afterModel(turn, { guard, said, cartBefore, wasWithdrawn, answer, hasClaimedAnOrder, hasFailed });
+      await afterModel(turn, { guard, said, cartBefore, wasWithdrawn, answer, hasClaimedAnOrder, isCut, hasFailed });
     }
     writer.write(chunk as any);
   }
