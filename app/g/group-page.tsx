@@ -29,7 +29,7 @@ type Group = {
   menu: MenuDish[];
   order: { status: string; eta_minutes: number; total: number } | null;
 };
-type View = 'loading' | 'join' | 'ended' | Group;
+type View = 'loading' | 'join' | 'ended' | 'left' | Group;
 const PATH = '/api/group/guest';
 const codeInLink = () => location.hash.slice(1);
 
@@ -38,8 +38,10 @@ export function GroupPage() {
   const [view, setView] = useState<View>('loading');
   const look = useCallback(async () => {
     const answer = await api('POST', PATH, { action: 'look', code: codeInLink() });
-    if (answer.ok) setView(answer.data);
-    else if (answer.status === 404) setView(now => (typeof now === 'object' || now === 'ended' ? 'ended' : 'join'));
+    if (answer.ok)
+      setView(now => (now === 'left' ? now : answer.data)); // asked before they left
+    else if (answer.status === 404)
+      setView(now => (typeof now === 'object' ? 'ended' : now === 'loading' ? 'join' : now));
   }, []);
   useEffect(() => {
     void look();
@@ -57,9 +59,10 @@ export function GroupPage() {
       <main className="page">
         {view === 'loading' && <p>Loading…</p>}
         {view === 'ended' && <h1>This group order has ended.</h1>}
+        {view === 'left' && <h1>You have left. Your dishes are out of the cart.</h1>}
         {view === 'join' && <Join onJoined={setView} />}
         {typeof view === 'object' && (
-          <Table group={view} onChange={setView} onLeft={() => setView('ended')} look={look} />
+          <Table group={view} onChange={setView} onLeft={() => setView('left')} look={look} />
         )}
       </main>
     </>
@@ -139,8 +142,9 @@ function Table({ group, onChange, onLeft, look }: TableProps) {
     0;
 
   async function leave() {
-    await api('POST', PATH, { action: 'leave' });
-    onLeft();
+    const answer = await api('POST', PATH, { action: 'leave' });
+    if (answer.ok) onLeft();
+    else setProblem(messageOf(answer));
   }
   return (
     <>
@@ -228,11 +232,13 @@ function Table({ group, onChange, onLeft, look }: TableProps) {
           </ul>
         </section>
       )}
-      <div>
-        <button type="button" onClick={leave}>
-          Leave the group
-        </button>
-      </div>
+      {group.open && (
+        <div>
+          <button type="button" onClick={leave}>
+            Leave the group
+          </button>
+        </div>
+      )}
     </>
   );
 }
