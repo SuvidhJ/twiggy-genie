@@ -30,7 +30,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 12px;
+  gap: 2px 10px;
   font-size: 0.92rem;
   color: var(--quiet);
 }
@@ -160,6 +160,7 @@
   border-radius: 999px;
 }
 .filters {
+  position: relative; /* holds its hidden label */
   display: flex;
   gap: 8px;
   overflow-x: auto;

@@ -61,7 +61,7 @@ export function Tokens() {
 
   return (
     <section className="card" id="connect">
-      <h2>Order from your own assistant</h2>
+      <h1>Order from your own assistant</h1>
       <p>
         Claude, Cursor and other MCP assistants can use Twiggy with a token. It lets them see your cart and order for
         you, so keep it private.
@@ -102,7 +102,7 @@ export function Tokens() {
           ))}
         </ul>
       )}
-      <h3>Server address</h3>
+      <h2>Server address</h2>
       <div className="copy">
         <code>{address}</code>
         <Copy name="address" text={address} />
