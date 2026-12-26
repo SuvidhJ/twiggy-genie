@@ -35,6 +35,28 @@ suite('the dish that a reply says it added', () => {
     assert.deepEqual(ids('I added the Rasmalai.'), ['D4']);
     assert.deepEqual(ids('I added the Millet\u202fKhichdi.'), ['D1']);
   });
+  test('is the new one after a swap', () => {
+    // Real replies: the first one ordered the lemon rice again.
+    const both = [...DISHES, { id: 'D5', name: 'Lemon Rice', price: 272, restaurant: 'Chaat Hub 1' }];
+    for (const text of [
+      'I’ve swapped the Lemon Rice for Millet Khichdi from Spice House 94 (₹322). Let me preview the order.',
+      'I replaced the Lemon Rice with the Millet Khichdi.',
+      'I’ve swapped to the fastest option: **Millet Khichdi** (₹322). This is now in your cart.',
+      'I’ve added the Millet Khichdi, replacing the Lemon Rice.',
+    ])
+      assert.deepEqual(
+        dishesItSaid(text, both).map(({ id }) => id),
+        ['D1'],
+        text,
+      );
+  });
+  test('is never what the cart holds already, unless it says so', () => {
+    const text = 'Idli Sambar (Large) from Dosa Darbar 58 is ₹272. The Millet Khichdi is milder.';
+    assert.deepEqual(
+      dishesItSaid(text, DISHES, [{ dish_id: 'D2' }]).map(({ id }) => id),
+      ['D1'],
+    );
+  });
   test('may be several', () => assert.deepEqual(ids('I added the Millet Khichdi and the Rasmalai.'), ['D1', 'D4']));
   test('is the first one when it only names its choice', () =>
     assert.deepEqual(ids('Millet Khichdi, ₹322. Idli Sambar (Large) is good too.'), ['D1']));
@@ -69,5 +91,7 @@ test('another dish than the order holds', async () => {
   assert.ok(await other('I’ve added the Medu Vada and the Rasmalai.', 'Rasmalai (Large)'));
   assert.ok(!(await other('I’ve added the Rasmalai. You could also try the Medu Vada.', 'Rasmalai (Large)')));
   assert.ok(!(await other('I added the Mysore Masala Dosa.', 'Mysore Masala Dosa (Regular)')), 'not "masala dosa"');
+  assert.ok(await other('I swapped the Rasmalai for the Medu Vada.', 'Rasmalai (Large)'));
+  assert.ok(!(await other('I swapped the Rasmalai for the Medu Vada.', 'Medu Vada')));
   assert.ok(!(await other('Medu Vada is ₹341.', 'Rasmalai (Large)')), 'says nothing about adding');
 });

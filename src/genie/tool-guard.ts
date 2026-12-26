@@ -176,6 +176,8 @@ export class ToolGuard {
       return others.length ? { ...forModel, next: stillThere(others) } : forModel;
     }
     if (name === 'search_restaurants' && result.together) this.hasFound = true;
+    if (result.total_matches === 0 && result.hidden?.allergen + result.hidden?.diet > 0)
+      return { ...forModel, next: NEXT_IF_BLOCKED };
     if (name !== 'search_restaurants' || !result.restaurants?.length) return forModel;
     this.hasFound = true;
     if (isOwnLimit)
@@ -289,6 +291,9 @@ const ONLY_LOOKING =
 const wantsToLook = (text: string) => ONLY_LOOKING.test(text) || onlyAsksToSee(text);
 const NEXT_IF_LOOKING =
   'The user asked to see what there is: offer at most three of these, add nothing, and do not say that you will.';
+/** Asked for a prawn curry they cannot have, nobody wants a medu vada in the cart. */
+const NEXT_IF_BLOCKED =
+  'Say first that it is not available for them, and why. Then offer at most three of these with their prices. Add nothing until the user picks one.';
 /** Small models like to list what they found and stop there. */
 const NEXT =
   'Unless the user asked to see choices: call add_to_cart with the best match now, then preview_order. Write nothing before that.';

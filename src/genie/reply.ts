@@ -184,7 +184,7 @@ async function askModel(
     if (chunk.type === 'text-delta') said += chunk.delta;
     if (chunk.type === 'finish') {
       // Our calls and lines go in before the end mark.
-      const dishes = dishesItSaid(said, [...guard.dishesSeen, ...dishesLastShown(turn.past)]);
+      const dishes = dishesItSaid(said, [...guard.dishesSeen, ...dishesLastShown(turn.past)], cartBefore?.items);
       const isInCart = dishes.every(({ id }) => cartBefore?.items.some((item: any) => item.dish_id === id));
       const hasLeftOpen =
         guard.mustReplaceCart || (!guard.hasTriedToAdd && (guard.hasFound || (dishes.length > 0 && !isInCart)));

@@ -16,11 +16,13 @@ const SAYS_ADDED =
 const DENIES = /\b(?:not|nothing|cannot|unable)\b|n['’]t\b|नहीं/i;
 
 const HAS_ADDED = /\badded\b|\bI(?:['’]ve| have) put\b|जोड़ (?:दि|दी)|डाल दि/i;
+/** "I swapped the dosa for the idli": what follows is the new dish. */
+const HAS_SWAPPED = /^.*\b(?:swapped|switched|replaced)\b.*?\b(?:for|with|to)\b/i;
 const BY_THE_USER = /\byou(?:['’]ve| have)? added\b/i;
 const ON_CONDITION = /\?|\b(?:if|once|when|after|until|before|let me know|which|would you|shall I|should I)\b/i;
 /** Beside the dish it added, a reply often offers another. */
 const ANOTHER_ONE =
-  /\b(?:if you|as an alternative|alternatively|an alternative|or (?:you|try)|you (?:could|can|might|may)|instead of)\b.*/i;
+  /\b(?:replacing|if you|as an alternative|alternatively|an alternative|or (?:you|try)|you (?:could|can|might|may)|instead of)\b.*/i;
 
 /** The parts of a reply with this verb, without denials, offers and the alternatives beside it. */
 const claimsWith = (verb: RegExp, reply: string) =>
@@ -29,16 +31,26 @@ const claimsWith = (verb: RegExp, reply: string) =>
     .filter(sentence => verb.test(sentence) && !DENIES.test(sentence) && !BY_THE_USER.test(sentence))
     .map(sentence => sentence.replace(ANOTHER_ONE, ''))
     .filter(claim => verb.test(claim) && !ON_CONDITION.test(claim));
-export const claimsOfAdding = (reply: string) => claimsWith(HAS_ADDED, reply);
+export const claimsOfAdding = (reply: string) => [
+  ...claimsWith(HAS_ADDED, reply),
+  ...claimsWith(HAS_SWAPPED, reply).map(claim => claim.replace(HAS_SWAPPED, '')),
+];
 
-/** Out of the dishes it was given: those that the reply says it added, or else the first one that it names. */
-export function dishesItSaid(reply: string, known: ShownDish[]): ShownDish[] {
+/**
+ * Out of the dishes it was given: those that the reply says it added, or else the first one it names that is not in
+ * the cart.
+ */
+export function dishesItSaid(reply: string, known: ShownDish[], inCart: { dish_id: string }[] = []): ShownDish[] {
   const listed = new Set(known.map(({ name }) => name.toLowerCase()));
   // "Rasmalai" is "Rasmalai (Large)", unless there is a plain one as well.
   const short = known.map(dish => ({ ...dish, name: plainName(dish.name) })).filter(({ name }) => !listed.has(name));
   const named = (text: string) => dishesNamedIn(text, [...known, ...short]);
   const added = claimsOfAdding(reply).flatMap(named);
-  const said = added.length ? added : named(reply).slice(0, 1);
+  const said = added.length
+    ? added
+    : named(reply)
+        .filter(({ id }) => !inCart.some(({ dish_id }) => dish_id === id))
+        .slice(0, 1);
   return said.map(({ id }) => known.find(dish => dish.id === id)!);
 }
 

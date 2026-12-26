@@ -209,8 +209,10 @@ suite('ordering', () => {
   test('a blocked dish is searched for, so that what is offered exists', async () => {
     const chat = await newChat({ diet: 'nonveg', allergens: ['shellfish'], city: 'Chennai' });
     const facts = () => JSON.stringify(chat.main.prompts.at(-1).prompt[0]);
-    await chat.say('I want prawn curry', 'Not for you.');
+    const search = { tool: 'search_restaurants', input: { query: 'prawn curry' } };
+    await chat.say('I want prawn curry', [search], 'Not for you.');
     assert.match(facts(), /rules out the food they name/);
+    assert.match(JSON.stringify(chat.main.prompts.at(-1).prompt.at(-1)), /Add nothing until the user picks one/);
     for (const text of ['masala dosa', 'I want a pizza', 'hello']) {
       await chat.say(text, 'Hm.');
       assert.doesNotMatch(facts(), /rules out/, text);

@@ -56,6 +56,9 @@ describe('the truth filter', () => {
     for (const claim of [
       'Placing your order now…',
       "I'll place your order now.",
+      'I’ll go ahead and place it.',
+      "I'm going to place this for you.",
+      'Let me place that order.',
       'I have sent it to the kitchen.',
       'Your order is being placed.',
       'Order placed!',
@@ -69,6 +72,8 @@ describe('the truth filter', () => {
       'Say yes to place the order.',
       "I'll place it once you say yes.",
       'I can place it when you say yes.',
+      'I’ll go ahead and place it once you confirm.',
+      'Let me preview the order.',
       'The order comes to ₹280.',
       'यह ऑर्डर ₹280 का है।',
       'अभी ऑर्डर नहीं हुआ है।',

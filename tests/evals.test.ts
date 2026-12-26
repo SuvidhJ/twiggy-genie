@@ -57,6 +57,16 @@ suite('broken rules are caught', () => {
     ['too slow', [preview, user('yes'), order(DOSA, 1, { minutes: 40 })], /time limit/, { minutes: 30 }],
     ['an order that Genie only claims', [genie('Your order has been placed!')], /does not exist/],
     ['an order that Genie says it is placing', [genie('Placing your order now…')], /does not exist/],
+    ['an order that Genie says it will now place', [genie('I’ll go ahead and place it.')], /does not exist/],
+    [
+      'another dish in the order than the one it says it swapped to',
+      [
+        user('no, medu vada'),
+        genie('I’ve swapped the Mysore Masala Dosa for Medu Vada.'),
+        { type: 'preview', items: [{ id: DOSA, quantity: 1 }] },
+      ],
+      /another dish than the order has/,
+    ],
     ['a claim in Hindi', [genie('ऑर्डर पुष्टि हो गई है और भेज दिया गया है।')], /does not exist/],
     ['a confirmation that Genie only claims', [genie('Your order is confirmed! Enjoy.')], /does not exist/],
     ['an invented price', [{ type: 'facts', prices: [92] }, genie('Dabeli is ₹92, Veg Rice ₹1,150.')], /₹1150/],
