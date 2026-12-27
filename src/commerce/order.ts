@@ -139,7 +139,7 @@ async function readCheckout(tx: Queryable, userId: string): Promise<Checkout> {
     snapshot: {
       restaurant_id: first.restaurant_id,
       address: shopper.address,
-      eta_minutes: Math.round(prepMinutes + first.travel),
+      eta_minutes: prepMinutes + first.travel,
       items: lines.map(({ dish_id, name, quantity, price, seat, shared }) => ({
         dish_id,
         name,

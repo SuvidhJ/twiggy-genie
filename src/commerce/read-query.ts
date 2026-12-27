@@ -1,8 +1,9 @@
 // Reads loose search text, such as "nothing spicy under 300, no peanuts", into dish words and filters.
 // It is a safety net: assistants should use the filter fields. What it finds can only narrow a search.
-import type { Sort } from './dish-search.ts';
-import { menuWordFor, joinAndSplit, type Vocabulary } from './spelling.ts';
-import { ALLERGEN_WORDS, CITY_NAMES, COMMON_MENU_WORDS, FROM_HINDI, TALK } from './words.ts';
+import { type Found, readClause } from './read-clause.ts';
+import { takeNumbers } from './read-numbers.ts';
+import { joinAndSplit, type Vocabulary } from './spelling.ts';
+import { CITY_NAMES, FROM_HINDI } from './words.ts';
 
 export type Limits = {
   max_price?: number;
@@ -15,6 +16,8 @@ export type Limits = {
 };
 export type Understood = Limits & {
   jain?: boolean;
+  /** Only dishes with meat, fish or seafood. Egg has its own label, so it is not one of them. */
+  nonveg_only?: boolean;
   city?: string;
   /** Allergens to leave out of this search. */
   avoid?: string[];
@@ -25,36 +28,38 @@ export type Understood = Limits & {
 };
 export type Reading = { terms: string[]; understood: Understood; unknown: string[] };
 
-// "not X" looks forward, "X nahi" looks back.
-const NOT_BEFORE =
-  /^(?:no|not|never|nothing|without|except|avoid|skip|hate|minus|dont|cant|cannot|neither|less|low|kam|bina|than|hold)$/;
-const NOT_AFTER = /^(?:nahi|nahin|mat|chhod|free)$/;
-const ALLERGY = /^(?:allergy|allergies|allergic|intolerant|eggless)$/;
-const SPICY = /^(?:spicy|spice|hot|teekha|teekhi|tikha|tikhi|masaledar)$/;
-const SWEET = /^(?:desserts?|sweets?|meetha|mithai)$/;
-const INGREDIENT =
-  /^(?:onions?|garlic|sugar|cream|cheese|maida|oil|salt|tomato(?:es)?|potato(?:es)?|mushrooms?|ginger|pyaz|lehsun|प्याज|लहसुन)$/;
+/** One dish in the user's words: "chicken momos" has the menu word chicken, and names something no menu has. */
+export type NamedDish = { words: string[]; missing: string[]; name: string };
+/** With `isChoice` ("dosa or idli") any one of the dishes will do. */
+export type Request = Reading & { dishes: NamedDish[]; isChoice: boolean };
 
-const isSmallWord = (word: string) =>
-  TALK.has(word) || NOT_BEFORE.test(word) || NOT_AFTER.test(word) || ALLERGY.test(word);
-
+/** Genie reads messages with this. Search needs to know which words belong together too: see readRequest. */
 export function readQuery(text: string, vocabulary: Vocabulary): Reading {
+  const { terms, understood, unknown } = readRequest(text, vocabulary);
+  return { terms, understood, unknown };
+}
+
+export function readRequest(text: string, vocabulary: Vocabulary): Request {
   const limits: Understood = {};
-  const withoutNumbers = takeNumbers(normalise(text), limits);
+  const withoutNumbers = takeNumbers(normalise(text), limits).replace(/[&+]/g, ' and ').replace(/\//g, ' or ');
   const rest = takeWholeOrderWords(withoutNumbers, limits);
 
-  const found = {
-    terms: new Set<string>(),
-    avoid: new Set<string>(),
-    exclude: new Set<string>(),
-    unknown: [] as string[],
-    cannotCheck: [] as string[],
+  const found: Found = {
+    dishes: [],
+    isChoice: false,
+    avoid: new Set(),
+    exclude: new Set(),
+    unknown: [],
+    cannotCheck: [],
   };
   for (const clause of clausesOf(joinAndSplit(rest, vocabulary))) readClause(clause, limits, found, vocabulary);
 
-  if (limits.max_spice) delete limits.min_spice;
+  if ((limits.min_spice ?? 0) > (limits.max_spice ?? 5)) delete limits.min_spice;
+  const dishes = found.dishes
+    .map(dish => ({ ...dish, words: dish.words.filter(word => !found.exclude.has(word)) }))
+    .filter(dish => dish.words.length || dish.missing.length);
   return {
-    terms: [...found.terms].filter(word => !found.exclude.has(word)),
+    terms: [...new Set(dishes.flatMap(dish => dish.words))],
     understood: {
       ...limits,
       ...(found.avoid.size && { avoid: [...found.avoid] }),
@@ -62,22 +67,12 @@ export function readQuery(text: string, vocabulary: Vocabulary): Reading {
       ...(found.exclude.size && { exclude: [...found.exclude] }),
     },
     unknown: found.unknown,
+    dishes,
+    isChoice: found.isChoice && dishes.length > 1,
   };
 }
 
-/** "The cheapest dosa", "sabse sasta", "jaldi", "whichever gets here first". Models also send "price" or "eta". */
-export function sortIn(text: string): Sort | null {
-  if (/\b(?:cheap\w*|lowest price|least expensive|sast[aei])\b|^(?:by )?price|सस्त/i.test(text)) return 'cheapest';
-  if (
-    /\b(?:fast\w*|quick\w*|soonest|earliest|jaldi|asap|as soon as possible|in a hurry)\b|^(?:by )?eta\b|\b(?:here|arrives?|comes?|reaches|delivered) first\b|जल्दी/i.test(
-      text,
-    )
-  )
-    return 'fastest';
-  return null;
-}
-
-/** Lower case, Hindi digits and words turned into English ones, "1,500" into "1500". */
+/** Lower case, Hindi digits and words turned into English ones, "1,500" and "1.5k" into "1500". */
 const normalise = (text: string) =>
   text
     .normalize('NFC')
@@ -86,56 +81,16 @@ const normalise = (text: string) =>
     .replace(/[\p{L}\p{M}]+/gu, word => FROM_HINDI.get(word) ?? word)
     .replace(/['’]/g, '')
     .replace(/(\d),(\d{3})\b/g, '$1$2')
-    .replace(/w\/o/g, 'without');
+    .replace(/\b(\d(?:\.\d)?)k\b/g, (_, thousands) => String(Number(thousands) * 1000))
+    .replace(/(\d) ?\/-/g, '$1')
+    .replace(/\bw\/o\b/g, 'without')
+    .replace(/\bw\/(?= ?[a-z])/g, 'with ');
 
-/** Minutes, stars and rupees. Each phrase is removed once read. */
-function takeNumbers(text: string, limits: Understood) {
-  const take = (pattern: RegExp, use: (match: string[]) => void) => {
-    text = text.replace(pattern, (...match) => {
-      use(match);
-      return ' ';
-    });
-  };
-  take(/half an hour|aadhe ghante/g, () => {
-    limits.max_eta_minutes = 30;
-  });
-  take(/(?:within |in |under )?\b(an|one|\d) hours?\b/g, ([, hours]) => {
-    limits.max_eta_minutes = 60 * (Number(hours) || 1);
-  });
-  take(/(?:(?:not? )?more than |less than |in |within |under )?(\d{1,3}) ?(?:minutes?|mins?)\b/g, ([, minutes]) => {
-    limits.max_eta_minutes = Number(minutes);
-  });
-  take(/([1-5](?:\.\d)?) ?\+? ?(?:stars?|rating)\b|rating (?:above|over|of) ([1-5](?:\.\d)?)/g, ([, before, after]) => {
-    limits.min_rating = Number(before ?? after);
-  });
-  take(
-    /between (?:₹|rs\.?)? ?\d{2,5} ?(?:and|to|-) ?(?:₹|rs\.?)? ?(\d{2,5})(?: ?(?:rs|rupees|bucks)\b)?/g,
-    ([, highest]) => {
-      limits.max_price = Number(highest);
-    },
-  );
-  take(/(?:₹|\brs\.?) ?\d{2,5} ?(?:to|-|–) ?(?:₹|rs\.?)? ?(\d{2,5})(?: ?(?:rs|rupees|bucks)\b)?/g, ([, highest]) => {
-    limits.max_price = Number(highest);
-  });
-  take(
-    /(?:(?:not?|no|nothing) (?:more than|above|over|beyond|exceeding)|(?:dont|do not) (?:go|spend) (?:more than|above|over|beyond)|at most|cheaper than|less than|under|below|up ?to|within|max(?:imum)?(?: budget)?|budget|around|about) ?(?:₹|rs\.?|inr)? ?(\d{2,5})(?: ?(?:rs|rupees|bucks)\b)?/g,
-    ([, rupees]) => {
-      limits.max_price = Number(rupees);
-    },
-  );
-  // A lowest price is no filter here. The word stays, so that the search says it was not used.
-  text = text.replace(
-    /\b(?:at ?least|minimum|above|over|more than) ?(?:₹|rs\.?|inr)? ?\d{2,5}(?: ?(?:rs|rupees|bucks)\b)?/g,
-    ' above ',
-  );
-  take(/(\d{2,5}) ?(?:rs|rupees|rupaye)? ?(?:ke andar|se kam|se zyada nahi|tak)\b/g, ([, rupees]) => {
-    limits.max_price = Number(rupees);
-  });
-  take(/(?:₹|\brs\.?) ?(\d{2,5})|(\d{2,5}) ?(?:rs|rupees|rupaye|bucks)\b/g, ([, before, after]) => {
-    limits.max_price ??= Number(before ?? after);
-  });
-  return text;
-}
+const HEAT = '(?:spicy|spice|spiced|hot|heat|teekha|teekhi)';
+const SOME_HEAT = new RegExp(
+  `(?<!\\b(?:no|not|even|without|nothing) )\\b(?:(?:medium|moderate|moderately|slightly|(?:a )?(?:little|bit)(?: bit)?) (?:level )?${HEAT}|spice level medium)\\b`,
+  'g',
+);
 
 /** Words that describe the whole order: vegetarian, Jain, mild, a city. */
 function takeWholeOrderWords(text: string, limits: Understood) {
@@ -144,13 +99,27 @@ function takeWholeOrderWords(text: string, limits: Understood) {
     text
       .replace(/\bnon[ -]?vegan\b|\bnot (?:a )?vegan\b/g, ' ')
       .replace(/\bvegan\b/g, ' veg , no dairy , no egg , ')
-      .replace(/\bnon[ -]?veg(?:etarian)?\b|\bnot (?:a )?veg(?:etarian)?\b/g, ' ')
+      // "nonveg" stays in the text as one word, so that "no non-veg" is read like any other "no"
+      .replace(/\bnon[ _-]*(?:veg(?:etarians?|gies?)?)\b|\b(?:no|without) (?:any )?veg(?:etarian)?\b/g, ' nonveg ')
+      .replace(/\bmeat[ -]?(?:less|free)\b/g, ' veg ')
+      // said about the person, or both kinds are fine: no filter
+      .replace(/\b(?:i am|im|we are|i eat|i also eat) (?:a |an |also )? *nonveg\b/g, ' ')
+      .replace(
+        /\bveg(?:etarian)? +(?:or|and|ya|aur|both)? *nonveg\b|\bnonveg +(?:or|and|ya|aur) +veg(?:etarian)?\b|\bnonveg +(?:is |also |bhi )*(?:fine|ok|okay|chalega)\b/g,
+        ' ',
+      )
+      .replace(/\bnot (?:a )?veg(?:etarian)?\b/g, ' ')
       .replace(/\b(?:vegetarian|veggie|veg|shakahari)\b/g, () => {
         limits.veg_only = true;
         return ' ';
       })
       .replace(/\bjain\b/g, () => {
         limits.jain = true;
+        return ' ';
+      })
+      .replace(SOME_HEAT, () => {
+        limits.min_spice = 2;
+        limits.max_spice = 3;
         return ' ';
       })
       .replace(/\b(?:mild|light|halka)\b/g, () => {
@@ -177,47 +146,3 @@ const clausesOf = (text: string) =>
   text
     .split(/[,;!?]|\.(?!\d)|\b(?:but|lekin|then|just|only|get|sirf|toh)\b/)
     .map(clause => clause.match(/[\p{L}\p{M}]+/gu) ?? []);
-
-type Found = { terms: Set<string>; avoid: Set<string>; exclude: Set<string>; unknown: string[]; cannotCheck: string[] };
-
-function readClause(words: string[], limits: Understood, found: Found, vocabulary: Vocabulary) {
-  const notBefore = words.findIndex(word => NOT_BEFORE.test(word));
-  const notAfter = words.findLastIndex(word => NOT_AFTER.test(word));
-  const aboutAllergy = words.some(word => ALLERGY.test(word));
-  const isDenied = (at: number) => (notBefore >= 0 && at > notBefore) || at < notAfter;
-  let notIsUsed = false; // one "not" is spent on the first allergen, spice or ingredient after it
-
-  const dishWords: { word: string; denied: boolean }[] = [];
-  words.forEach((word, at) => {
-    const denied = isDenied(at);
-    const allergens = Object.keys(ALLERGEN_WORDS).filter(allergen => ALLERGEN_WORDS[allergen]!.includes(word));
-    // Without an allergy, "no fish" leaves out dishes with that word, like any other dish word.
-    if (allergens.length && (aboutAllergy || (denied && !allergens.includes('fish')))) {
-      allergens.forEach(allergen => found.avoid.add(allergen));
-      notIsUsed = true;
-    } else if (SPICY.test(word)) {
-      if (denied && !notIsUsed) {
-        limits.max_spice = 2;
-        notIsUsed = true;
-      } else limits.min_spice = 3;
-    } else if (INGREDIENT.test(word)) {
-      if (denied) {
-        found.cannotCheck.push(word);
-        notIsUsed = true;
-      } else found.unknown.push(word);
-    } else dishWords.push({ word, denied });
-  });
-
-  for (const { word, denied } of dishWords) {
-    const unwanted = denied && !notIsUsed;
-    if (SWEET.test(word)) {
-      if (unwanted) found.exclude.add('desserts');
-      else limits.cuisine = 'Desserts';
-      continue;
-    }
-    const menuWords = isSmallWord(word) ? undefined : menuWordFor(word, vocabulary);
-    if (menuWords && !COMMON_MENU_WORDS.has(menuWords)) {
-      for (const menuWord of menuWords.split(' ')) (unwanted ? found.exclude : found.terms).add(menuWord);
-    } else if (!menuWords && !isSmallWord(word)) found.unknown.push(word);
-  }
-}

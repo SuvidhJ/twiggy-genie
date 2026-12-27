@@ -97,7 +97,7 @@ The prompt shapes how Genie talks. None of the safety rules depend on it.
 | Genie goes through `/mcp` | Calling our functions directly | One path to test | A few milliseconds for each call |
 | Stage from the clock | A job that moves orders along | Nothing to restart or repair | The simulator cannot be random |
 | Over budget: warn | Refuse | The profile holds a *default*, and people exceed it on purpose | The user must read the warning |
-| Text of the user read by our search | Trusting the model to fill filters | "under 300", "no peanuts" and Hindi words work even when the model passes the whole sentence | One more file to maintain (`read-query.ts`) |
+| Text of the user read by our search | Trusting the model to fill filters | "under 300", "no peanuts" and Hindi words work even when the model passes the whole sentence | Three small files and word lists to maintain (`read-query.ts` and what it calls) |
 | gpt-oss-120b, with gpt-4.1-mini as the backup | A large model | Tried both on our own conversations: the cheaper one did as well once code covered its habits. An order costs about a quarter of a cent | It makes things up more often, hence the filter |
 | REST and MCP as two doors to one tool table | Separate handlers | They cannot drift apart, and one set of tests covers the rules of both | The REST answers carry hints meant for assistants |
 | A guest is a real account with a made-up email | A cart in the browser | Same rules and same tests for everyone; keeping it is one update | Accounts nobody comes back to stay in the database |

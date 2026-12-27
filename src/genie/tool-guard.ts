@@ -5,7 +5,7 @@ import { allergensMeantBy } from '../commerce/allergens.ts';
 import { onlyWantsToEat, readAllergies } from './allergy-reader.ts';
 import { askFirst } from './ask-first.ts';
 import { setWaiting } from './chat-store.ts';
-import { sortIn } from '../commerce/read-query.ts';
+import { sortIn } from '../commerce/read-sort.ts';
 import { onlyAsksToSee } from './follow-through.ts';
 import { readResult } from './mcp-client.ts';
 import { type ShownDish, dishesInResult } from './shown-dishes.ts';

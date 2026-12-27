@@ -92,23 +92,42 @@ const words = (text: string) => new Set(text.trim().split(/\s+/));
 /** Menu words that people also use in ordinary talk, so they do not count as naming a dish. */
 export const COMMON_MENU_WORDS = words('food special regular large combo do and aur some good want like');
 
-/** Real foods we do not sell. Never "correct" these into something we do. */
+/** Real foods we do not sell. Never "correct" these into something we do, and never pass "chicken" off as "chicken momos". */
 export const NOT_SOLD = words(`
-  tikki burger pasta pizza momo momos naan roti rajma poha dhokla lassi kebab kebabs pakora samosa kulfi
-  pancake bread soup toast fries chips cake juice`);
+  tikki burger burgers pasta pizza pizzas momo momos naan naans roti rotis rajma poha dhokla lassi kebab kebabs kabab
+  pakora pakoras samosa samosas kulfi pancake pancakes bread soup soups toast fries chips cake cakes juice shake
+  milkshake sandwich sandwiches wrap wraps shawarma sushi ramen taco tacos nuggets wings lollipop korma tadka tandoori
+  kofta lababdar kulcha chapati raita pickle chutney uttapam pongal jalebi ladoo barfi halwa kheer cookie cookies donut
+  waffle pastry tea chai coffee coke pepsi water salmon beef pork lamb tofu omelette maggi`);
 
 /** Ordinary talk. Anything else we do not know is reported back as not understood. */
 export const TALK = words(`
   a an the i im am me my we us want get give order something anything some any food dish dishes meal please for to of
-  on with and that which is are it in under arrives arrive within from near nearby good nice best tasty lunch dinner
+  on that which is are it in under arrives arrive within from near nearby good nice best tasty lunch dinner
   breakfast snack one two three people person kuch khana khane chahiye mujhe mujhko hai hain do ek mangwa mangwao
   dikhao batao karo kar ke ka ki ko se mein eat eating have has got can should be delivered delivery show find search
-  restaurants restaurant place places options whatever recommend they need but love like quick fast fastest cheap
+  restaurants restaurant place places options whatever recommend they need love like quick fast fastest cheap
   cheapest top rated hungry tonight today now late night add plate plates total budget bhai yaar bhej kya milega accha
   sa jaldi bahut him her son daughter wife husband kids family party before after at pm surprise safe usual style
   special better bottle button s what whats does menu see list serve serves sell sells item items there their tell about around here
   mere liye humein hamare bhejo bhejna dena dijiye dedo wala wali wale thoda kripya koi aaj abhi raat phir
-  main course starter starters side sides friend friends guest guests office team everyone`);
+  main course starter starters side sides friend friends guest guests office team everyone
+  bhi hi this these those our you your will would could let make bring try craving wanna gimme id ill ive all else other
+  another more most next first last few couple four five six ten both each per also again maybe either between together
+  along alongside wants looking available availability option choice choices stuff thing things type types kind
+  kinds based pls plz thanks hello hey ok okay bro dude mom dad mother father brother sister
+  child children kid baby toddler boss colleague colleagues starving city town area location home house
+  very super really extra quite too so pretty bit little lot lots much rather fairly real proper truly pure ultra mega
+  just even still full big small mind medium
+  asap urgent soon hurry early evening morning afternoon midnight noon moment minute minutes time open opened
+  delivering deliver delivers serving running
+  bite bites snacks brunch meals cuisine cuisines
+  price prices priced cost costs costing rate money max maximum min minimum limit range inr rupee rupees
+  rating ratings star stars high higher highest popular famous favourite favorite favourites favorites loved trending
+  reviewed reviews ordered spot spots outlet outlets`);
+
+/** What stands between two dishes. After "or" either one will do. */
+export const JOINERS = words('and or with aur ya plus');
 
 /** Our menu words, and the small words around them, in Hindi letters. */
 const HINDI: Record<string, string> = {
@@ -154,7 +173,9 @@ const HINDI: Record<string, string> = {
   gluten: 'ग्लूटेन गेहूं गेहूँ',
   soy: 'सोया',
   allergy: 'एलर्जी',
-  veg: 'शाकाहारी',
+  veg: 'शाकाहारी वेज',
+  nonveg: 'मांसाहारी नॉनवेज',
+  non: 'नॉन',
   jain: 'जैन',
   spicy: 'तीखा तीखी तीखे',
   meetha: 'मीठा मीठी मिठाई',
@@ -171,6 +192,7 @@ const HINDI: Record<string, string> = {
   andar: 'अंदर',
   ke: 'के',
   and: 'और',
+  ya: 'या',
   bina: 'बिना',
   nahi: 'नहीं नही मत',
   zyada: 'ज्यादा ज़्यादा',

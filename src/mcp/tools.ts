@@ -46,25 +46,33 @@ export const TOOLS: Record<ToolName, Tool> = {
       'Returns restaurants with matching dishes, best first, and counts of dishes hidden for safety or budget. ' +
       'If total_matches is 0, say so. Dishes under similar are different dishes: offer them only as alternatives.',
     input: {
-      query: text('Dish or cuisine words in English', ['q', 'search', 'dish']),
+      query: text('Dish or cuisine words in English. "non veg" keeps only dishes with meat, fish or seafood', [
+        'q',
+        'search',
+        'dish',
+      ]),
       cuisine: text(CUISINES.join(', ')),
       veg_only: yesNo('Only vegetarian dishes', ['veg', 'vegetarian', 'vegOnly', 'is_veg']),
-      max_price: number('Highest dish price in rupees', ['maxPrice', 'price_max', 'priceMax']),
-      min_rating: number('Lowest restaurant rating', ['minRating', 'rating'], { min: 0, max: 5 }),
-      max_eta_minutes: number('Longest wait in minutes, including travel', [
-        'max_eta',
-        'maxEta',
-        'eta',
-        'maxEtaMinutes',
-        'max_delivery_minutes',
+      max_price: number("Highest dish price in rupees. It does not raise the user's budget", [
+        'maxPrice',
+        'price_max',
+        'priceMax',
       ]),
+      min_rating: number('Lowest restaurant rating', ['minRating', 'rating'], { min: 0, max: 5 }),
+      max_eta_minutes: number(
+        'Longest wait in minutes, including travel. The exact time counts: a dish shown as 30 can be just over 30',
+        ['max_eta', 'maxEta', 'eta', 'maxEtaMinutes', 'max_delivery_minutes'],
+      ),
       min_spice: number('0 none to 5 very hot; use 3 for spicy', ['minSpice'], { min: 0, max: 5 }),
       max_spice: number('Use 1 or 2 for mild', ['maxSpice'], { min: 0, max: 5 }),
       exclude: words(
         'Dish or cuisine words the user does not want, for example paneer. For an allergy use avoid_allergen',
         ['excluded', 'exclude_words', 'not'],
       ),
-      sort: text('cheapest or fastest. Without it the best rated come first', ['sort_by', 'sortBy', 'order_by']),
+      sort: text(
+        'cheapest, fastest, best_restaurant (highest restaurant rating) or best_dish (highest dish rating, also used when empty)',
+        ['sort_by', 'sortBy', 'order_by'],
+      ),
       limit: number('Most dishes to return, up to 20'),
     },
     run: async (user, { args, unknown }) => {
@@ -82,7 +90,7 @@ export const TOOLS: Record<ToolName, Tool> = {
     title: 'Read a menu',
     kind: 'reads',
     description:
-      "Get one restaurant's menu by restaurant_id, for example R001. dishes can be ordered by this user. " +
+      "Get one restaurant's menu by restaurant_id, for example R001. dishes can be ordered by this user while it is open. " +
       'blocked_dishes cannot, and each gives the reason.',
     input: { restaurant_id: required(catalogueId('Such as R001', ['restaurantId', 'id'])) },
     run: (user, { args }) => getMenu(user, args.restaurant_id),

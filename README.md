@@ -67,7 +67,7 @@ $m.result.content[0].text
 
 | Tool | What it does |
 |---|---|
-| `search_restaurants` | Finds dishes by cuisine, diet, price, rating, spice and arrival time, cheapest or fastest first if asked. Reads loose text and Hindi too, and finds one restaurant that has all of several dishes |
+| `search_restaurants` | Finds dishes by cuisine, diet, price, rating, spice and arrival time, cheapest, fastest or best rated first if asked. Reads loose text and Hindi too, and finds one restaurant that has all of several dishes |
 | `get_menu` | One menu: what this user can have, and what is blocked and why |
 | `suggest_swaps` | A milder or different dish from the same restaurant |
 | `add_to_cart`, `update_cart`, `view_cart` | The cart. Adding is refused for an allergen, the wrong diet or a closed restaurant |
@@ -193,7 +193,10 @@ Without a model key, run `npm run no-ai` and start the app with `AI_URL=http://1
 - The restaurants, prices and deliveries are invented. Order stages follow the clock.
 - Dishes are labelled for seven allergens. Fish has no label, so it is found by the dish's name. For anything else, Genie
   says that it cannot check.
-- The budget in a profile is a default: going over it brings a warning, not a refusal. A limit in a request is strict.
+- The budget in a profile is a default: going over it brings a warning, not a refusal. A limit in a request is strict. A higher
+  limit in a request does not raise the budget: the search says how many dishes that leaves out, and names the cheapest.
+- Arrival times are shown in whole minutes, but a time limit compares the exact one: a dish shown as 30 minutes can miss a limit
+  of 30.
 - We send no email, so a forgotten password cannot be reset.
 - Live updates and Stop live in one server's memory, so this runs as one server.
 - Travel time is distance at 25 km/h with 30% added for real roads. Traffic is not known.

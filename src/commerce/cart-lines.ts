@@ -17,6 +17,7 @@ export type CartLine = {
   restaurant: string;
   is_open: boolean;
   restaurant_city: string;
+  /** Whole minutes, rounded here as in the search, so that every answer shows the same time. */
   travel: number;
 };
 
@@ -37,7 +38,7 @@ const CART_LINES = `
     (select string_agg(who, ', ' order by who) from problems p where p.id = i.id and problem = 'allergen') as allergen_for,
     (select string_agg(who, ', ' order by who) from problems p where p.id = i.id and problem = 'diet') as diet_for,
     r.id as restaurant_id, r.name as restaurant, r.is_open, r.city as restaurant_city,
-    travel_minutes(cart.lat, cart.lng, r.lat, r.lng) as travel
+    round(travel_minutes(cart.lat, cart.lng, r.lat, r.lng))::int as travel
   from cart
   join cart_items i on i.cart_id = cart.id
   join dishes d on d.id = i.dish_id
