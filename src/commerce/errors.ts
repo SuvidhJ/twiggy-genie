@@ -31,7 +31,11 @@ const MESSAGES = {
     d.no_orders
       ? 'This user has not ordered anything yet, so there is nothing to track.'
       : 'Nothing found for this user with that id. Check the id with a search or a list.',
-  INVALID_QUANTITY: () => 'Quantity must be a whole number from 1 to 50. In update_cart, 0 removes the dish.',
+  INVALID_QUANTITY: (d: Details) =>
+    d.in_cart
+      ? `Nothing was added: ${d.in_cart} of this dish are already in the cart, and ${d.asked} more would be over the limit of ${d.most}. ` +
+        `At most ${d.most - d.in_cart} more can be added.`
+      : 'Quantity must be a whole number from 1 to 50. In update_cart, 0 removes the dish.',
   NOT_IN_CART: () => 'That dish is not in the cart. Use add_to_cart to add it.',
   CART_EMPTY: () => 'The cart is empty. Add a dish first.',
   RESTAURANT_CLOSED: () => 'This restaurant is closed and cannot take orders. Search for open ones.',

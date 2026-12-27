@@ -30,14 +30,21 @@ async function attempt(name: ToolName, userId: string, hasProfile: boolean, read
     const run = () => tool.run(userId, reading);
     // After a lost connection we cannot know whether an add happened, so adding is never repeated for the caller.
     const result = await (name === 'add_to_cart' ? run() : retryOnce(run));
-    return { result: result as Record<string, unknown>, refused: false };
+    return { result: withIgnored(result as Record<string, unknown>, reading.unknown), refused: false };
   } catch (error) {
-    if (error instanceof Refusal) return { result: error.toResult(), refused: true };
+    if (error instanceof Refusal) return { result: withIgnored(error.toResult(), reading.unknown), refused: true };
     // The details stay in our log: an error text can hold a database address or a password.
     const ref = randomBytes(4).toString('hex');
     console.error(`tool ${name} failed, ref ${ref}:`, error);
     return { result: { code: 'INTERNAL_ERROR', message: whatNow(name), ref }, refused: true };
   }
+}
+
+/** An input we do not have is never dropped in silence: the assistant would think that we used it. Search says it itself. */
+function withIgnored(result: Record<string, unknown>, unknown: string[]) {
+  if (!unknown.length || 'ignored_filters' in result) return result;
+  const note = `Not inputs of this tool, so not used: ${unknown.join(', ').slice(0, 80)}.`;
+  return { ...result, ignored_inputs: unknown, note: [result.note, note].filter(Boolean).join(' ') };
 }
 
 function whatNow(name: ToolName) {

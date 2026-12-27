@@ -1,6 +1,6 @@
 // Adding, changing and showing a cart. Every dish is checked against the person's allergens and diet before it goes in.
 import { type Queryable, db, transaction } from '../db.ts';
-import { ALLERGENS, allergensMeantBy } from './allergens.ts';
+import { ALLERGENS, readAllergens } from './allergens.ts';
 import { type CartLine, guestName, lockCart, readLines, totalOf } from './cart-lines.ts';
 import { Refusal } from './errors.ts';
 import { readMenu } from './menu.ts';
@@ -21,7 +21,10 @@ export async function addDish(userId: string, input: { dish_id: string; quantity
     if (cart.restaurant_id !== dish.restaurant_id)
       await switchRestaurant(tx, cart, dish.restaurant_id, input.replace_cart ?? false);
     const line = await ownLine(tx, cart.id, dish.id);
-    await writeLine(tx, cart.id, dish, (line?.quantity ?? 0) + quantity, line?.shared ?? false);
+    const inCart = line?.quantity ?? 0;
+    if (inCart + quantity > MOST_PORTIONS)
+      throw new Refusal('INVALID_QUANTITY', { in_cart: inCart, most: MOST_PORTIONS, asked: quantity });
+    await writeLine(tx, cart.id, dish, inCart + quantity, line?.shared ?? false);
   });
   return withTwinNote(await viewCart(userId), dish.id);
 }
@@ -125,7 +128,6 @@ async function ownLine(tx: Queryable, cartId: string, dishId: string) {
 }
 
 async function writeLine(tx: Queryable, cartId: string, dish: Dish, quantity: number, shared: boolean) {
-  if (quantity > MOST_PORTIONS) throw new Refusal('INVALID_QUANTITY');
   await tx.query(
     `insert into cart_items (cart_id, restaurant_id, dish_id, quantity, shared) values ($1, $2, $3, $4, $5)
     on conflict (cart_id, dish_id, guest_id, shared) do update set quantity = excluded.quantity`,
@@ -225,12 +227,7 @@ function warningsFor(
 
 /** Adds to what the user avoids, from now on. It can never remove: only the user can, on the profile page. */
 export async function avoidAllergen(userId: string, named: string) {
-  const names = named
-    .split(/,|&|\band\b/)
-    .map(name => name.trim())
-    .filter(Boolean);
-  const unknown = names.filter(name => !allergensMeantBy(name));
-  const allergens = names.flatMap(name => allergensMeantBy(name) ?? []);
+  const { known: allergens, unknown } = readAllergens(named);
   if (!allergens.length) throw new Refusal('UNKNOWN_ALLERGEN', { known: [...ALLERGENS] });
 
   const { avoid, conflicts } = await transaction(async tx => {

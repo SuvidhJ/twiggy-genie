@@ -64,12 +64,14 @@ const RESULTS = {
     ignored_filters: z.array(z.string()),
   },
   get_menu: {
+    summary: z.string().describe('Whether anything here can be ordered now'),
     restaurant: z.looseObject({ id: z.string(), name: z.string(), is_open: z.boolean() }),
     dishes: z.array(dish),
     blocked_dishes: z.array(z.looseObject({ id: z.string(), name: z.string(), reason: z.string() })),
   },
   suggest_swaps: {
     summary: z.string(),
+    in_cart: z.number().describe('Portions of the old dish in the cart: add as many of the new one'),
     instead_of: z.looseObject({ id: z.string(), name: z.string() }),
     swaps: z.array(
       z.looseObject({
@@ -133,6 +135,8 @@ export type ToolName = keyof typeof RESULTS;
 export const outputSchema = (tool: ToolName) =>
   z.looseObject({
     ...z.object(RESULTS[tool] as z.ZodRawShape).partial().shape,
+    ignored_inputs: z.array(z.string()).optional().describe('Inputs that this tool does not have'),
+    note: z.string().optional().describe('A hint for the assistant'),
     code: z.string().optional().describe('Only when refused: the reason, for programs'),
     message: z.string().optional().describe('Only when refused: what happened and what to do next'),
   });

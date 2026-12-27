@@ -9,10 +9,25 @@ import { saveProfile } from './profile.ts';
 
 const tokensPerVisitor = limiter({ most: 300, perSeconds: 60 });
 
+/**
+ * A list of allergies under another name, such as "allergies" or "food_allergies", must not be lost in silence: the
+ * user would be shown what they cannot eat. With two such lists, both count.
+ */
+function withOurNames(sent: unknown): unknown {
+  if (!sent || typeof sent !== 'object' || Array.isArray(sent)) return sent;
+  const body = sent as Record<string, unknown>;
+  const lists = Object.keys(body).filter(key => /all?erg/i.test(key) && body[key] !== null);
+  return {
+    ...body,
+    diet: body.diet ?? body.diet_type ?? body.dietType,
+    allergens: lists.length > 1 ? lists.flatMap(key => body[key]) : body[lists[0] ?? 'allergens'],
+  };
+}
+
 export async function handleTestToken(request: Request): Promise<Response> {
   const wait = tokensPerVisitor(visitorOf(request));
   if (wait) return tooMany(wait);
-  const profile = readProfile(await readJson(request));
+  const profile = readProfile(withOurNames(await readJson(request)));
   if ('problem' in profile) return Response.json({ error: profile.problem }, { status: 400 });
 
   // Always a new user, with no way to sign in on the website and no link to a real one.

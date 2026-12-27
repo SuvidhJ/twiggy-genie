@@ -69,7 +69,7 @@ export const number = (
 /** Never "unreadable": NaN goes through, and the cart answers with INVALID_QUANTITY, which says what is allowed. */
 export const quantity = (description: string): Field<number, false> => ({
   schema: { type: 'integer', description },
-  also: ['qty'],
+  also: ['qty', 'count', 'amount', 'portions', 'servings', 'number', 'how_many'],
   required: false,
   read: toNumber,
 });

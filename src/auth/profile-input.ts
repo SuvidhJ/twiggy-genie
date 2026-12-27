@@ -1,5 +1,5 @@
 // Reads a profile from a form or a test request: generous about spelling, strict about meaning.
-import { allergensMeantBy, tidyWord } from '../commerce/allergens.ts';
+import { readAllergens, tidyWord } from '../commerce/allergens.ts';
 import type { Diet } from '../commerce/shopper.ts';
 import AREAS from './areas.json' with { type: 'json' };
 
@@ -58,7 +58,7 @@ export function readProfile(sent: unknown): Profile | { problem: string } {
   if (!diet) return { problem: 'diet must be veg, jain, eggetarian or nonveg.' };
   const city = typeof body.city === 'string' ? CITY_NAMES.get(tidyWord(body.city)) : undefined;
   if (!city) return { problem: `city must be one of ${CITIES.join(', ')}.` };
-  const listed = readAllergens(body.allergens);
+  const listed = readAllergenList(body.allergens);
   if (!listed) return { problem: 'allergens must be a short list of words.' };
   const budget = readBudget(body.budget);
   if (budget === undefined) return { problem: 'budget must be a positive number of rupees.' };
@@ -78,19 +78,12 @@ export const LONGEST_ADDRESS = 200;
 export const readAddress = (sent: unknown) => (typeof sent === 'string' ? sent.replace(/[\0\s]+/g, ' ').trim() : '');
 
 /** Sorts them into the allergens our dishes are labelled for and the ones we can only warn about. */
-function readAllergens(sent: unknown) {
+function readAllergenList(sent: unknown) {
   const list = typeof sent === 'string' ? sent.split(',') : (sent ?? []);
   if (!Array.isArray(list) || list.length > 30) return null;
   if (list.some(word => typeof word !== 'string' || word.length > 40)) return null;
-  const known = new Set<string>();
-  const unknown = new Set<string>();
-  for (const word of list.map(tidyWord)) {
-    if (!word || word === 'none') continue;
-    const meant = allergensMeantBy(word);
-    if (meant) meant.forEach(allergen => known.add(allergen));
-    else unknown.add(word);
-  }
-  return { allergens: [...known].toSorted(), unverified_allergens: [...unknown].toSorted() };
+  const { known, unknown } = readAllergens(list.join(','));
+  return { allergens: known.toSorted(), unverified_allergens: unknown.toSorted() };
 }
 
 /** null for no budget, undefined when it makes no sense. */

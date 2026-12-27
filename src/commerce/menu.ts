@@ -1,6 +1,7 @@
 // get_menu and suggest_swaps: what this user can and cannot have at one restaurant.
 import { type Queryable, db } from '../db.ts';
 import { Refusal } from './errors.ts';
+import { readLines } from './cart-lines.ts';
 import { type Shopper, loadShopper } from './shopper.ts';
 
 export type MenuDish = {
@@ -28,7 +29,11 @@ export async function getMenu(userId: string, restaurantId: string) {
   if (!restaurant) throw new Refusal('NOT_FOUND');
   const menu = await readMenu(restaurantId, shopper);
   const count = (problem: string) => menu.filter(dish => dish.problem === problem).length;
+  const fitting = menu.filter(dish => !dish.problem).length;
   return {
+    summary: restaurant.is_open
+      ? `${restaurant.name} is open. ${fitting} of its ${menu.length} dishes fit this user.`
+      : `${restaurant.name} is closed now: nothing on this menu can be ordered. Tell the user, and search for open restaurants.`,
     // `about` is written by us. The restaurant's own description may hold injected instructions, so it is never sent.
     restaurant: {
       id: restaurant.id,
@@ -78,12 +83,18 @@ export async function suggestSwaps(
 
   const unwanted = (input.exclude ?? []).flatMap(phrase => phrase.toLowerCase().match(/[a-z]+/g) ?? []);
   const swaps = await db.query(SWAPS, [old.id, shopper.diet, shopper.avoid, unwanted, input.less_spicy ?? true]);
+  const line = (await readLines(userId)).find(({ dish_id, seat }) => dish_id === old.id && seat === null);
+  const inCart = line?.quantity ?? 0;
+  const howToSwap = inCart
+    ? `The cart has ${inCart} of ${old.id}: add ${inCart} of the new dish, and only after that set ${old.id} to quantity 0.`
+    : `${old.id} is not in the cart, so just add the new dish.`;
   return {
+    in_cart: inCart,
     instead_of: { id: old.id, name: old.name, price: old.price, spice_level: old.spice_level },
     swaps,
     summary: swaps.length
       ? `${swaps.length} swaps at ${old.restaurant}${swaps[0]!.same_dish ? '; the first is the same dish, milder' : ''}. ` +
-        `Take the first, unless the user wants to choose. Add it, and only after that set ${old.id} to quantity 0.`
+        `Take the first, unless the user wants to choose. ${howToSwap}`
       : `Nothing at ${old.restaurant} fits. Say so, and offer to search other restaurants.`,
   };
 }
