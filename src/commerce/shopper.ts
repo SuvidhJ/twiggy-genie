@@ -18,6 +18,10 @@ export type Shopper = {
   budget: number | null;
 };
 
+/** The data has a Jain mark and no ingredients. Curries that usually have onion carry the mark too, so we say what it is. */
+export const JAIN_MARK =
+  'Jain here means only that the menu marks the dish Jain-friendly. It does not say whether there is onion or garlic: tell the user.';
+
 export async function loadShopper(userId: string, on: Queryable = db): Promise<Shopper> {
   const [shopper] = await on.query('select * from shoppers where user_id = $1', [userId]);
   if (!shopper) throw new Refusal('PROFILE_MISSING');

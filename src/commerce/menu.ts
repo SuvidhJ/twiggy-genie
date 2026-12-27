@@ -2,7 +2,7 @@
 import { type Queryable, db } from '../db.ts';
 import { Refusal } from './errors.ts';
 import { readLines } from './cart-lines.ts';
-import { type Shopper, loadShopper } from './shopper.ts';
+import { JAIN_MARK, type Shopper, loadShopper } from './shopper.ts';
 
 export type MenuDish = {
   id: string;
@@ -32,7 +32,7 @@ export async function getMenu(userId: string, restaurantId: string) {
   const fitting = menu.filter(dish => !dish.problem).length;
   return {
     summary: restaurant.is_open
-      ? `${restaurant.name} is open. ${fitting} of its ${menu.length} dishes fit this user.`
+      ? `${restaurant.name} is open. ${fitting} of its ${menu.length} dishes fit this user.${shopper.diet === 'jain' && fitting ? ` ${JAIN_MARK}` : ''}`
       : `${restaurant.name} is closed now: nothing on this menu can be ordered. Tell the user, and search for open restaurants.`,
     // `about` is written by us. The restaurant's own description may hold injected instructions, so it is never sent.
     restaurant: {

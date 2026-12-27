@@ -4,7 +4,7 @@ import { ALLERGENS, readAllergens } from './allergens.ts';
 import { type CartLine, guestName, lockCart, readLines, totalOf } from './cart-lines.ts';
 import { Refusal } from './errors.ts';
 import { readMenu } from './menu.ts';
-import { type Shopper, loadShopper } from './shopper.ts';
+import { JAIN_MARK, type Shopper, loadShopper } from './shopper.ts';
 
 const MOST_PORTIONS = 50;
 type Dish = { id: string; restaurant_id: string; price: number; allergens: string[]; is_open: boolean };
@@ -220,6 +220,7 @@ function warningsFor(
       `Dishes are not labelled for ${shopper.unverified_allergens.join(', ')}, which the user avoids. Tell them we cannot check it.`,
     );
   }
+  if (lines.length && shopper.diet === 'jain') warnings.push(JAIN_MARK);
   return warnings;
 }
 

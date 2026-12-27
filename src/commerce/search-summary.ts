@@ -5,7 +5,7 @@ import type { Asked } from './asked-dishes.ts';
 import type { Counts, FoundDish, Sort } from './dish-search.ts';
 import type { Request } from './read-query.ts';
 import type { Exclusions } from './search.ts';
-import type { Shopper } from './shopper.ts';
+import { JAIN_MARK, type Shopper } from './shopper.ts';
 
 type Outcome = {
   shopper: Shopper;
@@ -66,6 +66,7 @@ export function summarise(o: Outcome): string {
       `${counts.allergen} are hidden because they contain an allergen this user avoids (${o.avoid.join(', ')}).`,
     ],
     [counts.diet, `${counts.diet} are hidden because they do not fit a ${o.diet} diet.`],
+    [o.diet === 'jain' && (o.matching.length || o.similar.length || o.instead.length), JAIN_MARK],
     [
       counts.closed && !hasMatches,
       `${counts.closed} would fit, but only at restaurants that are closed now. Tell the user.`,

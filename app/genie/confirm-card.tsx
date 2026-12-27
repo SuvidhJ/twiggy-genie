@@ -12,6 +12,8 @@ type Props = {
   budget: number | null | undefined;
   /** "Vegetarian, no peanut" */
   checked: string | undefined;
+  /** What the labels leave open. */
+  note: string | undefined;
   ordering: boolean;
   /** The cart is changing under it. */
   waiting: boolean;
@@ -22,7 +24,7 @@ type Props = {
 };
 
 /** The preview: everything the order will be, before anything is placed. */
-export function ConfirmCard({ card, budget, checked, ordering, waiting, onYes, onNo, onMoved }: Props) {
+export function ConfirmCard({ card, budget, checked, note, ordering, waiting, onYes, onNo, onMoved }: Props) {
   const [isMoving, setMoving] = useState(false);
   const [clock] = useState(() => clockIn(card.eta_minutes)); // as it was when the card came
   const over = overBudget(card.items, budget);
@@ -83,7 +85,10 @@ export function ConfirmCard({ card, budget, checked, ordering, waiting, onYes, o
               <Icon name="shield" />
               Checked
             </dt>
-            <dd>{checked}</dd>
+            <dd>
+              {checked}
+              {note && <small> {note}</small>}
+            </dd>
           </div>
         )}
       </dl>

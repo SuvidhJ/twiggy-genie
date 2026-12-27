@@ -12,7 +12,7 @@ import { DishCard, withDetails } from './dish-card.tsx';
 import { Ideas } from './ideas.tsx';
 import { Message } from './message.tsx';
 import { namesIn } from './orders.tsx';
-import { describe } from './person.ts';
+import { describe, labelNote } from './person.ts';
 import { startersFor } from './starters.ts';
 import type { Genie } from './use-genie.ts';
 import type { Live } from './use-live.ts';
@@ -125,6 +125,7 @@ export function Chat({ genie, live, isLost, profile, isChanging }: Props) {
               card={confirm}
               budget={live?.budget}
               checked={live ? describe(live) : undefined}
+              note={live ? labelNote(live) : undefined}
               ordering={genie.ordering}
               waiting={isChanging}
               onYes={genie.placeOrder}

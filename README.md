@@ -232,6 +232,10 @@ Without a model key, run `npm run no-ai` and start the app with `AI_URL=http://1
 - The restaurants, prices and deliveries are invented. Order stages follow the clock.
 - Dishes are labelled for seven allergens. Fish has no label, so it is found by the dish's name. For anything else, Genie
   says that it cannot check.
+- The dataset is used exactly as it was given, also where a label looks doubtful. Paneer Butter Masala and Idli Sambar are
+  marked Jain-friendly, though they are usually made with onion. Schezwan Fried Rice has no gluten label, though most soy
+  sauce is made with wheat. Changing a label would be a guess, so for Jain users the search, the menu, the cart and the
+  order card say what the mark leaves open.
 - The budget in a profile is a default: going over it brings a warning, not a refusal. A limit in a request is strict. A higher
   limit in a request does not raise the budget: the search says how many dishes that leaves out, and names the cheapest.
 - Arrival times are shown in whole minutes, but a time limit compares the exact one: a dish shown as 30 minutes can miss a limit

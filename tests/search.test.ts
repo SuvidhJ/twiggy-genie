@@ -14,6 +14,7 @@ import {
 import { makePerson } from './helpers/people.ts';
 
 const { searchRestaurants } = await import('../src/commerce/search.ts');
+const { addDish } = await import('../src/commerce/cart.ts');
 const { getMenu, suggestSwaps } = await import('../src/commerce/menu.ts');
 
 const shown = (groups: any[] = []) =>
@@ -261,6 +262,21 @@ test('the cheapest and the fastest come first when asked for', async () => {
 test('a word that no menu knows is reported, with what to do', async () => {
   const { summary } = await searchRestaurants(await makePerson(), { query: 'chocolate cake' });
   assert.match(summary, /not used: cake\. If that is part of the dish they asked for, first tell them/);
+});
+
+test('a Jain mark is passed on as a mark: onion and garlic are on no menu', async () => {
+  const OPEN_QUESTION = /menu marks the dish Jain-friendly.*onion or garlic: tell the user/;
+  const jain = await makePerson({ diet: 'jain', city: 'Mumbai' });
+  const vegetarian = await makePerson({ diet: 'veg', city: 'Mumbai' });
+  assert.match((await searchRestaurants(jain, { query: 'paneer butter masala' })).summary, OPEN_QUESTION);
+  assert.match((await searchRestaurants(vegetarian, { query: 'jain food' })).summary, OPEN_QUESTION);
+  assert.doesNotMatch((await searchRestaurants(vegetarian, { query: 'paneer butter masala' })).summary, /Jain/);
+
+  const marked = dishes.find(dish => dish.jain_friendly && place(dish.id).city === 'Mumbai' && place(dish.id).is_open)!;
+  assert.match((await getMenu(jain, marked.restaurant_id)).summary, OPEN_QUESTION);
+  assert.doesNotMatch((await getMenu(vegetarian, marked.restaurant_id)).summary, /Jain/);
+  assert.match((await addDish(jain, { dish_id: marked.id })).warnings.join(' '), OPEN_QUESTION);
+  assert.deepEqual((await addDish(vegetarian, { dish_id: marked.id })).warnings, []);
 });
 
 test('swaps are safe, milder, and from the same restaurant', async () => {

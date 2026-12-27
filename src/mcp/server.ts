@@ -10,7 +10,8 @@ import { TOOLS } from './tools.ts';
 const INSTRUCTIONS =
   'Twiggy orders food for the signed-in user. To order: search_restaurants, add_to_cart, preview_order, ' +
   'show the preview, wait for a clear yes, then place_order. Safety rules are checked by the server and cannot be switched off. ' +
-  'If a tool refuses, tell the user why and offer what it suggests.';
+  'If a tool refuses, tell the user why and offer what it suggests. ' +
+  'Menus have labels and no ingredients: say "marked Jain-friendly" or "no peanut listed", never "safe" or "pure Jain".';
 
 /** The lists and the card are the same for everyone and change only with a new version. */
 const FOR_AN_HOUR = { ttlMs: 3_600_000, cacheScope: 'public' } as const;
