@@ -2,12 +2,22 @@
 // Each test file copies that database (tests/helpers/database.ts), so files cannot disturb each other.
 import { spawn } from 'node:child_process';
 import { globSync, rmSync } from 'node:fs';
+import { type AddressInfo, createServer } from 'node:net';
 import pg from 'pg';
 import { buildDatabase } from '../db/build.ts';
 import { APP_PASSWORD, randomName, startPostgres } from './local-postgres.ts';
 
+/** One that the system says is free. A guess can hit a port of another program. */
+const freePort = () =>
+  new Promise<number>(done => {
+    const server = createServer().listen(0, '127.0.0.1', () => {
+      const { port } = server.address() as AddressInfo;
+      server.close(() => done(port));
+    });
+  });
+
 const folder = `.data/${randomName('test')}`;
-const port = 55000 + Math.floor(Math.random() * 1000);
+const port = await freePort();
 const server = await startPostgres({ folder, port });
 let exitCode = 1;
 try {
