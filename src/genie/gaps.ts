@@ -1,5 +1,5 @@
 // What the user asked for and we cannot give or check. Models tend to pass over it in silence, so the app says it.
-import { allergensIn } from '../commerce/allergens.ts';
+import { allergensIn, allergensMeantBy } from '../commerce/allergens.ts';
 import { readQuery } from '../commerce/read-query.ts';
 import { menuVocabulary } from '../commerce/search.ts';
 import { NOT_SOLD } from '../commerce/words.ts';
@@ -74,13 +74,13 @@ export function allergyWithoutLabel(text: string): string | null {
   return [...new Set(foods.filter(food => food !== null).map(food => food.toLowerCase()))].join(', ') || null;
 }
 
-function firstWithoutLabel(text: string): string | null {
-  for (const pattern of NAMED_ALLERGY) {
-    const food = pattern.exec(text)?.[1]?.toLowerCase();
-    if (food && !NOT_A_FOOD.test(food) && !allergensIn(food.split(' ')[0]!).length) return food;
-  }
-  return null;
-}
+const firstWithoutLabel = (text: string) => foodsNamedAsAllergy(text).find(food => !allergensMeantBy(food)) ?? null;
+
+/** What stands where an allergen stands, "sesame" or "moongphali", and is none of the names we look for in a chat. */
+export const foodsNamedAsAllergy = (text: string) =>
+  NAMED_ALLERGY.flatMap(pattern => pattern.exec(text)?.[1]?.toLowerCase() ?? []).filter(
+    food => !NOT_A_FOOD.test(food) && !allergensIn(food.split(' ')[0]!).length,
+  );
 
 /** "no onions": menus list no ingredients, and nobody passes a message to the kitchen. */
 export async function cannotLeaveOut(text: string): Promise<string[]> {

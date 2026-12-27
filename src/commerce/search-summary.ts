@@ -76,6 +76,10 @@ export function summarise(o: Outcome): string {
       `Not understood, so not used: ${request.unknown.join(' ').slice(0, 60)}. If that is part of the dish they asked for, first tell them that it is on no menu.`,
     ],
     [
+      request.unwanted.length,
+      `Not understood, so not left out: ${request.unwanted.join(', ').slice(0, 60)}. If that is an ingredient they do not want, tell them that menus do not list it.`,
+    ],
+    [
       newAllergens.length,
       `${newAllergens.join(', ')} was left out of this search only. If the user has an allergy, call avoid_allergen so the cart is checked too.`,
     ],

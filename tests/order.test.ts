@@ -5,7 +5,7 @@ import { dishById, etaMinutes } from './helpers/dataset.ts';
 import { makePerson } from './helpers/people.ts';
 
 const { addDish, avoidAllergen, setQuantity, viewCart } = await import('../src/commerce/cart.ts');
-const { cancelOrder, placeOrder, previewOrder, trackOrder } = await import('../src/commerce/order.ts');
+const { cancelOrder, placeOrder, previewOrder, speedUpOrder, trackOrder } = await import('../src/commerce/order.ts');
 const { orderHistory } = await import('../src/commerce/history.ts');
 
 const price = (id: string) => dishById.get(id)!.price;
@@ -112,6 +112,7 @@ test('above ₹2,000 one yes is not enough', async () => {
   const id = await withCart('D0001', 6);
   const preview = await previewOrder(id);
   assert.ok(preview.total > 2000 && preview.needs_second_confirmation);
+  assert.match(preview.warnings.join(' '), /above ₹2,000/);
   const askAgain = await placeOrder(id, preview.confirmation_id).catch(error => error);
   assert.equal(askAgain.code, 'SECOND_CONFIRMATION_REQUIRED');
   assert.deepEqual(await ordersOf(id), []);
@@ -191,6 +192,16 @@ test('an order moves through its states, and can be cancelled only before cookin
   assert.equal(history.orders.length, 1);
   assert.match(history.summary, /past orders, listed under orders, but none is a usual/);
   await assert.rejects(cancelOrder(other, second.order_id), { code: 'CANNOT_CANCEL' });
+});
+
+test('speeding up an order that is minutes old lets it arrive a minute from now, not at once', async () => {
+  const id = await withCart();
+  const { order_id } = await placeOrder(id, (await previewOrder(id)).confirmation_id);
+  await makeOlder(order_id, 5);
+  const sped = await speedUpOrder(id, order_id);
+  assert.notEqual(sped.status, 'DELIVERED');
+  await makeOlder(order_id, 2);
+  assert.equal((await trackOrder(id)).status, 'DELIVERED');
 });
 
 test('"my usual" is the set ordered most often, and says what cannot be ordered today', async () => {

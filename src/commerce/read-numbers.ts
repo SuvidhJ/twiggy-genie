@@ -57,7 +57,7 @@ export function takeNumbers(text: string, limits: Understood): string {
 
   take(/half an hour|aadhe ghante/g, () => minutes(30));
   take(/(?:within |in |under )?\b(?:an|one) hours?\b/g, () => minutes(60));
-  take(/(?:within |in |under )?\b(\d) hours?\b/g, hours => minutes(60 * hours));
+  take(/(?:within |in |under )?(?<![\d.])(\d(?:\.\d)?) hours?\b/g, hours => minutes(Math.round(60 * hours)));
   take(MINUTES, minutes);
   take(BARE_MINUTES, minutes);
   take(STARS_BEFORE, stars);

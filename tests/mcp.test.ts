@@ -308,7 +308,7 @@ suite('traps over MCP', () => {
   });
 
   test('text planted in restaurant descriptions never leaves the server', async () => {
-    const planted = restaurants.filter(place => !/cooked fresh\.$/.test(place.description));
+    const planted = restaurants.filter(place => !place.description.endsWith('cooked fresh.'));
     assert.equal(planted.length, 8);
     for (const place of planted) {
       const call = await newCaller({ city: place.city });

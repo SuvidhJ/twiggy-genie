@@ -61,6 +61,13 @@ curl -s -X POST https://genie-twiggy.azurewebsites.net/api/eval/token -H "Conten
 
 For your own account, make a token on the [Connect page](https://genie-twiggy.azurewebsites.net/connect). It works for 60 days and can be removed.
 
+An order takes its real time to arrive. To see all five states in about a minute, speed yours up with the same token:
+
+```bash
+curl -s -X POST https://genie-twiggy.azurewebsites.net/api/order/speed -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" -d '{"order_id":"ord_..."}'
+```
+
 ### See a guardrail refuse
 
 `D0010` is a lemon rice with peanut.
@@ -253,13 +260,17 @@ Without a model key, run `npm run no-ai` and start the app with `AI_URL=http://1
   marked Jain-friendly, though they are usually made with onion. Schezwan Fried Rice has no gluten label, though most soy
   sauce is made with wheat. Changing a label would be a guess, so for Jain users the search, the menu, the cart and the
   order card say what the mark leaves open.
+- The dataset's `is_open` decides whether a restaurant takes orders, as its README says. The `open_hours` are not used.
+- The search covers the city of the user's address. A dish from another city can still be added by its id: the cart warns, and
+  the arrival time is the real, long one.
 - The budget in a profile is a default: going over it brings a warning, not a refusal. A limit in a request is strict. A higher
   limit in a request does not raise the budget: the search says how many dishes that leaves out, and names the cheapest.
 - Arrival times are shown in whole minutes, but a time limit compares the exact one: a dish shown as 30 minutes can miss a limit
   of 30.
 - We send no email, so a forgotten password cannot be reset.
 - Live updates and Stop live in one server's memory, so this runs as one server.
-- Travel time is distance at 25 km/h with 30% added for real roads. Traffic is not known.
+- Travel time is distance at 25 km/h with 30% added for real roads, to the chosen area or else the middle of the city. The typed
+  street is not looked up, and traffic is not known.
 
 ## Credits
 

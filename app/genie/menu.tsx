@@ -39,6 +39,8 @@ type Props = {
   /** One step back: to all dishes, or to the chat. */
   onClose: () => void;
   onLeave: () => void;
+  /** The cart is changing: a second tap would count from the old number. */
+  waiting: boolean;
   items: LiveItem[];
   avoid: string[];
   /** Those of their city. */
@@ -46,7 +48,7 @@ type Props = {
 };
 
 /** Browse and add without Genie: the shop works even when the model does not. */
-export function Menu({ asked, onAsk, onChange, at, onOpen, onClose, onLeave, items, avoid, cuisines }: Props) {
+export function Menu({ asked, onAsk, onChange, at, onOpen, onClose, onLeave, waiting, items, avoid, cuisines }: Props) {
   const [found, setFound] = useState<Found | null>(null);
   /** What the list on the page answers. Until it is what was asked, the list is an old one. */
   const [answered, setAnswered] = useState<Asked | null>(null);
@@ -142,7 +144,12 @@ export function Menu({ asked, onAsk, onChange, at, onOpen, onClose, onLeave, ite
                 Empty the cart from {switching.current} and add
               </button>
             ) : inCart ? (
-              <Stepper name={dish.name} quantity={inCart} onSet={quantity => setQuantity(dish, quantity)} />
+              <Stepper
+                name={dish.name}
+                quantity={inCart}
+                disabled={waiting}
+                onSet={quantity => setQuantity(dish, quantity)}
+              />
             ) : (
               <button type="button" className="add" onClick={() => add(dish)} aria-label={`Add ${dish.name}`}>
                 Add
@@ -271,7 +278,7 @@ export function Menu({ asked, onAsk, onChange, at, onOpen, onClose, onLeave, ite
             : found.restaurants.length
               ? `Showing ${found.restaurants.reduce((sum, place) => sum + place.dishes.length, 0)} dishes you can have.`
               : found.similar?.length
-                ? 'We do not have that. These come closest.'
+                ? `${found.hidden && found.hidden.allergen + found.hidden.diet > 0 ? 'Nothing like that fits you.' : 'We do not have that.'} These come closest.`
                 : 'Nothing fits. Try another dish.'}
           {!isLooking && found.hidden && hiddenLine(found.hidden)}
         </p>

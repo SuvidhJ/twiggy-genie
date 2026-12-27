@@ -55,7 +55,10 @@ export function Cart({ live, busy, onChange, onReview, onBrowse, onAgain, onClos
       {live ? (
         <Link href="/profile" className="avoiding">
           <Icon name="shield" />
-          {describe(live)}
+          <span>
+            {describe(live)}
+            {live.cannot_check.length > 0 && <small>Cannot check: {live.cannot_check.join(', ')}</small>}
+          </span>
         </Link>
       ) : (
         <p>Loading…</p>

@@ -2,6 +2,7 @@
 import { type Queryable, db } from '../db.ts';
 import { Refusal } from './errors.ts';
 import { readLines } from './cart-lines.ts';
+import { ALLERGEN_WORDS } from './words.ts';
 import { JAIN_MARK, type Shopper, loadShopper } from './shopper.ts';
 
 export type MenuDish = {
@@ -82,7 +83,12 @@ export async function suggestSwaps(
   if (!old.is_open) throw new Refusal('RESTAURANT_CLOSED');
 
   const unwanted = (input.exclude ?? []).flatMap(phrase => phrase.toLowerCase().match(/[a-z]+/g) ?? []);
-  const swaps = await db.query(SWAPS, [old.id, shopper.diet, shopper.avoid, unwanted, input.less_spicy ?? true]);
+  // "No dairy" is about the labels. Fish has none, so there the names decide.
+  const unwantedAllergens = Object.keys(ALLERGEN_WORDS).filter(
+    allergen => allergen !== 'fish' && unwanted.some(word => ALLERGEN_WORDS[allergen]!.includes(word)),
+  );
+  const avoid = [...shopper.avoid, ...unwantedAllergens];
+  const swaps = await db.query(SWAPS, [old.id, shopper.diet, avoid, unwanted, input.less_spicy ?? true]);
   const line = (await readLines(userId)).find(({ dish_id, seat }) => dish_id === old.id && seat === null);
   const inCart = line?.quantity ?? 0;
   const howToSwap = inCart

@@ -22,7 +22,10 @@ export function Friends({ live }: { live: Live }) {
   // After a reload: opening an open group gives the same link again.
   useEffect(() => {
     if (isOpen) void open();
-    else setLink('');
+    else {
+      setLink('');
+      setNote('');
+    }
   }, [isOpen, open]);
 
   /** After its hour a link is dead, but the friends' dishes are still in the cart. A new group starts without them. */

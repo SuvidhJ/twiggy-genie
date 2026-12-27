@@ -36,7 +36,8 @@ const STATE = `
     coalesce((select json_agg(g.label order by g.seat) from guests g join carts c on c.id = g.cart_id where c.user_id = $1), '[]') as friends,
     exists (select from group_links l join carts c on c.id = l.cart_id
       where c.user_id = $1 and l.order_id is null and l.expires_at > now()) as group_open,
-    s.budget, s.diet, array(select distinct unnest(s.avoid || s.unverified_allergens) order by 1) as avoid,
+    s.budget, s.diet, array(select distinct unnest(s.avoid) order by 1) as avoid,
+    array(select distinct name from unnest(s.unverified_allergens) name where name <> all(s.avoid) order by 1) as cannot_check,
     coalesce((select json_agg(json_build_object('id', o.id, 'total', o.total, 'status', order_status(o, now()),
         'restaurant', (select name from restaurants where id = o.snapshot->>'restaurant_id'),
         'items', (select json_agg(json_build_object('name', i->>'name', 'quantity', (i->>'quantity')::int))

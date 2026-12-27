@@ -48,7 +48,7 @@ export function Chat({ genie, live, isLost, profile, isChanging }: Props) {
             <h2>What shall we eat?</h2>
             <p>Tell me in English, Hindi or Hinglish. I check every dish against your diet and allergies.</p>
             <div className="starters">
-              {startersFor(profile, (live?.orders.length ?? 0) > 0).map(text => (
+              {startersFor(profile, live?.orders.some(order => order.status !== 'CANCELLED') ?? false).map(text => (
                 <button key={text} type="button" onClick={() => send(text)}>
                   <Icon name="chat" />
                   {text}
@@ -185,7 +185,7 @@ function isOutdated(card: Card, live: Live | null) {
       .map(item => `${item.quantity} x ${item.price}`)
       .toSorted()
       .join();
-  return live !== null && live.items.length > 0 && tally(card.items) !== tally(live.items);
+  return live !== null && tally(card.items) !== tally(live.items);
 }
 
 /** The dish or order they tapped, when the last reply could not add it to a cart from somewhere else. */

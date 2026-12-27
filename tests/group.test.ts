@@ -141,6 +141,23 @@ suite('who may do what', () => {
     for (const secret of ['Secret Street', visitor.email, 'shellfish', 'soy'])
       assert.ok(!seen.includes(secret), secret);
   });
+  test("after the order a friend sees that order, and nothing of the host's next cart", async () => {
+    const { visitor, code } = await newGroup();
+    const friend = await newFriend(code);
+    await friend.want(plain.id, 2);
+    await order(visitor);
+    const next = menu.find(dish => dish.veg_type === 'veg' && dish.id !== plain.id && !dish.allergens.length)!;
+    await shop(visitor, 'add_to_cart', { dish_id: next.id });
+    const { body } = await friend.look();
+    assert.deepEqual(
+      body.lines.map((line: any) => [line.dish_id, line.by, line.quantity, line.mine]),
+      [
+        [plain.id, 'Host', 1, false],
+        [plain.id, 'Ravi', 2, true],
+      ],
+    );
+    assert.ok(body.restaurant);
+  });
   test('ten friends at most, even when twelve join at once', async () => {
     const { code } = await newGroup();
     const statuses = (await Promise.all(Array.from({ length: 12 }, () => new Friend().join(code)))).map(

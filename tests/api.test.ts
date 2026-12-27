@@ -23,6 +23,15 @@ const program =
     return { status: response.status, headers: response.headers, body: (await response.json()) as any };
   };
 
+test('a list in an address may be repeated or joined by commas', async () => {
+  const call = program(await newToken());
+  const repeated = await call('GET', '/restaurants?query=biryani&exclude=chicken&exclude=mutton');
+  const joined = await call('GET', '/restaurants?query=biryani&exclude=chicken,mutton');
+  assert.equal(repeated.status, 200);
+  assert.deepEqual(repeated.body, joined.body);
+  assert.ok(!/chicken|mutton/i.test(JSON.stringify(repeated.body.restaurants)));
+});
+
 test('a program finds food, orders it, follows it and cancels it', async () => {
   const call = program(await newToken());
   const found = await call('GET', '/restaurants?query=masala%20dosa&max_price=300');

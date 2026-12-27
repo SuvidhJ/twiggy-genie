@@ -40,6 +40,7 @@ export function Tokens() {
   async function remove(id: string) {
     const answer = await api('DELETE', '/api/tokens', { id });
     setProblem(answer.ok ? '' : messageOf(answer));
+    if (answer.ok) setFresh(''); // it may be the one just removed
     void load();
   }
 

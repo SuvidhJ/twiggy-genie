@@ -10,9 +10,11 @@ const LINES: Record<string, (input: Data, output: Data) => string> = {
   add_to_cart: (input, output) =>
     output?.items ? `Added ${input?.quantity ?? 1} x ${nameIn(input, output)}` : 'Add a dish',
   update_cart: (input, output) =>
-    input?.quantity === 0
-      ? `${output?.items ? 'Removed' : 'Remove'} a dish`
-      : `Set ${nameIn(input, output)} to ${input?.quantity}`,
+    input?.quantity === undefined
+      ? 'Changed the cart'
+      : input.quantity === 0
+        ? `${output?.items ? 'Removed' : 'Remove'} a dish`
+        : `Set ${nameIn(input, output)} to ${input.quantity}`,
   view_cart: () => 'Checked the cart',
   avoid_allergen: input => (input?.allergen ? `Avoid ${input.allergen}` : 'Saved to avoid:'),
   preview_order: () => 'Prepared the order',

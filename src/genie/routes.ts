@@ -105,7 +105,10 @@ export async function handlePreview(request: Request) {
   const connection = await connectAs(userId);
   try {
     const preview = await connection.call('preview_order');
-    if (preview.code) return Response.json({ code: preview.code, message: orderOutcome(preview, false) });
+    if (preview.code) {
+      await setWaiting(chatId, null); // the card before it cannot be ordered either
+      return Response.json({ code: preview.code, message: orderOutcome(preview, false) });
+    }
     await setWaiting(chatId, preview.confirmation_id);
     return Response.json({ confirm: await waitingCard(chatId) });
   } finally {

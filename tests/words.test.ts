@@ -70,6 +70,67 @@ test("allergens in the user's own words", async () => {
   assert.equal((await readAllergies('paneer biryani for two')).unknown, false);
 });
 
+test('only the food that belongs to the allergy is taken for one', async () => {
+  for (const [text, avoid] of [
+    ["I'm allergic to peanuts, get me an egg biryani", ['peanut']],
+    ['I am allergic to peanuts and want paneer tikka', ['peanut']],
+    ['peanut allergy here. paneer butter masala please', ['peanut']],
+    ["I can't eat spicy food, get me paneer tikka", []],
+    ['I am sick, something light, maybe paneer', []],
+    ['mujhe peanut se allergy hai, paneer tikka chahiye', ['peanut']],
+    ["I'm allergic to peanuts, milk and eggs", ['dairy', 'egg', 'peanut']],
+    ['allergic to peanuts and tree nuts', ['peanut', 'tree_nut']],
+    ['egg and milk allergy', ['dairy', 'egg']],
+    ['Paneer dosa. I have an allergy', ['dairy']],
+    ["my doctor told me to eat eggs, I'd like an omelette", []],
+    // other spellings and names
+    ['I am allergic to moongphali', ['peanut']],
+    ['penuts allergy', ['peanut']],
+    ["I'm allergic to butter", ['dairy']],
+  ] as const)
+    assert.deepEqual((await readAllergies(text)).avoid, avoid, text);
+});
+
+test('a denied allergy is none, and only the denied part goes', async () => {
+  for (const [text, avoid] of [
+    ["I'm not allergic to peanuts", []],
+    ['peanut se allergy nahi hai', []],
+    ['मुझे मूंगफली से एलर्जी नहीं है', []],
+    ['no allergies, get me egg biryani', []],
+    ["I don't have any allergies", []],
+    ["I'm not allergic to peanuts but to milk", ['dairy']],
+    ["I'm not allergic to peanuts, but I am allergic to milk", ['dairy']],
+    ["I'm not allergic to anything except peanuts", ['peanut']],
+    ["I'm not allergic to milk, only to peanuts", ['peanut']],
+    ['no allergies apart from eggs and soy', ['egg', 'soy']],
+    ['I have never been allergic to eggs', []],
+    ['I do not have a peanut allergy', []],
+    ["I'm not lactose intolerant", []],
+    ['I do not have a peanut allergy but I have an egg allergy', ['egg']],
+    ['no food allergies other than milk, get me a dosa', ['dairy']],
+    ['not only allergic to peanuts but also to milk', ['dairy', 'peanut']],
+    ["I'm not sure, I think I'm allergic to peanuts", ['peanut']],
+  ] as const)
+    assert.deepEqual((await readAllergies(text)).avoid, avoid, text);
+});
+
+test('a plain wish for a food is no reason to ask about allergies', async () => {
+  for (const text of [
+    'something with paneer under 300',
+    'best paneer under 250',
+    'something with egg',
+    'kuch paneer wala',
+    'a prawn dish',
+  ])
+    assert.deepEqual(await readAllergies(text), { avoid: [], ask: [], unknown: false }, text);
+  for (const text of ['I have a problem with milk', 'anything with egg gives me hives'])
+    assert.notDeepEqual(await readAllergies(text), { avoid: [], ask: [], unknown: false }, text);
+});
+
+test('a yes with a sign against it is no yes', () => {
+  for (const text of ['ok ❌', 'yes 👎', 'haan 🛑']) assert.equal(yesOrNo(text), 'other', text);
+});
+
 test('ask or act', async () => {
   const wrong: string[] = [];
   for (const { text, want, cart, shown } of said.ask_or_act) {

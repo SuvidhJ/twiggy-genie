@@ -68,16 +68,19 @@ export function useMicrophone(onWords: (text: string) => void) {
   return { isAvailable, isOn, note, toggle, drop };
 }
 
+/** Up to 400 characters, and whole sentences when there is one. */
+const shorten = (text: string) =>
+  text.length <= 400 ? text : (/^[^]*[.!?।]/.exec(text.slice(0, 400))?.[0] ?? text.slice(0, 400).replace(/\S*$/, ''));
+
 /** Reads a reply aloud, in Hindi when it is written in Hindi. */
 export function speak(text: string, language: VoiceLanguage) {
   if (!window.speechSynthesis) return;
   window.speechSynthesis.cancel();
   const words = text
     .replace(/₹\s?([\d,]+)/g, '$1 rupees')
-    .replace(/[*_#·]/g, ' ')
-    .replace(/\((?:D|R)\d+\)|ord_\w+/g, '')
-    .slice(0, 400);
-  const utterance = new SpeechSynthesisUtterance(words);
+    .replace(/\((?:(?:D|R)\d+|ord_\w+)\)|\bord_\w+/g, '')
+    .replace(/[*_#·]/g, ' ');
+  const utterance = new SpeechSynthesisUtterance(shorten(words));
   utterance.lang = /[\u0904-\u0939]/.test(text) ? 'hi-IN' : language;
   window.speechSynthesis.speak(utterance);
 }

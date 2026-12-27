@@ -20,7 +20,7 @@ import { mayUseModel } from './daily-limit.ts';
 import { factsFor, isOnItsWay } from './facts.ts';
 import { addWhatItSaid, claimsOfAdding, dishesItSaid, meantToAdd } from './follow-through.ts';
 import { type Trouble, insteadOfUntrue, limitReached, modelTrouble } from './lines.ts';
-import { searchIfBlocked } from './gaps.ts';
+import { limitIn, searchIfBlocked } from './gaps.ts';
 import { nudge } from './live.ts';
 import { connectAs } from './mcp-client.ts';
 import { looksFirst, models as configuredModels, troubleFrom } from './model.ts';
@@ -174,8 +174,10 @@ async function askModel(
   const prices = new KnownPrices();
   prices.learn(context);
   for (const message of turn.history) {
-    if (message.role === 'user') prices.learnFromUser(userText([message]));
-    else prices.learn(message.parts);
+    if (message.role === 'user') {
+      prices.learnFromUser(userText([message]));
+      prices.learnFromUser(String((await limitIn(userText([message]))) ?? '')); // "teen sau ke andar"
+    } else prices.learn(message.parts);
   }
   let hasClaimedAnOrder = false;
   let hasAskedForYes = false;

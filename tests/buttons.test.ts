@@ -7,6 +7,7 @@ import { newVisitor } from './helpers/browser.ts';
 import { press, shop } from './helpers/shop.ts';
 
 const { handleLive, handlePreview, handleConfirm, handleSpeed } = await import('../src/genie/routes.ts');
+const { readState } = await import('../src/genie/live.ts');
 const { route } = await import('../src/route.ts');
 type Visitor = Awaited<ReturnType<typeof newVisitor>>;
 
@@ -76,4 +77,39 @@ test('the live stream shows a change made elsewhere', async () => {
   const { items, restaurant } = await next();
   assert.deepEqual([items[0].dish_id, items[0].quantity, restaurant.id], ['D0001', 2, 'R001']);
   await reader.cancel();
+});
+
+test('an old card that is tapped late leaves the newer one, and an empty cart has none', async () => {
+  const visitor = await newVisitor();
+  const id = randomUUID();
+  await shop(visitor, 'add_to_cart', { dish_id: 'D0001' });
+  const old = (await post(visitor, handlePreview, { id })).body.confirm;
+  await shop(visitor, 'update_cart', { dish_id: 'D0001', quantity: 2 });
+  const fresh = (await post(visitor, handlePreview, { id })).body.confirm;
+  assert.equal(fresh.other_city, null);
+  const late = await post(visitor, handleConfirm, { id, confirmation_id: old.confirmation_id });
+  assert.notEqual(late.body.status, 'PLACED');
+  assert.equal(late.body.confirm.confirmation_id, fresh.confirmation_id);
+
+  await owner.query(
+    "update profiles set city = 'Mumbai', area = null where user_id = (select id from users where email = $1)",
+    [visitor.email],
+  );
+  assert.equal((await post(visitor, handlePreview, { id })).body.confirm.other_city, 'Bengaluru');
+  await shop(visitor, 'update_cart', { dish_id: 'D0001', quantity: 0 });
+  assert.equal((await post(visitor, handlePreview, { id })).body.code, 'CART_EMPTY');
+  const { rows } = await owner.query('select waiting from chats where id = $1', [id]);
+  assert.equal(rows[0].waiting, null);
+});
+
+test('what has no label is shown apart from what is checked', async () => {
+  const visitor = await newVisitor();
+  await owner.query(
+    `update profiles set chat_allergens = '{peanut}', unverified_allergens = '{mustard}'
+    where user_id = (select id from users where email = $1)`,
+    [visitor.email],
+  );
+  const { rows } = await owner.query('select id from users where email = $1', [visitor.email]);
+  const state = await readState(rows[0].id);
+  assert.deepEqual([state.avoid, state.cannot_check], [['peanut'], ['mustard']]);
 });

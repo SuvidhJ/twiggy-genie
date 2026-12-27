@@ -1,5 +1,5 @@
 // Steps 1 and 2 of a reply: allergies, before anything else sees the message.
-import { ALLERGENS } from '../commerce/allergens.ts';
+import { ALLERGENS, allergensIn } from '../commerce/allergens.ts';
 import { closingLines } from './after-model.ts';
 import { askFirst } from './ask-first.ts';
 import { type Mentions, readAllergies } from './allergy-reader.ts';
@@ -9,7 +9,7 @@ import { cannotCheck, noneWithout, nowAvoiding, whatInstead } from './lines.ts';
 import { nudge } from './live.ts';
 import { dishesInResult, userText } from './shown-dishes.ts';
 import { type Turn, say, showSearch, showStatus } from './turn.ts';
-import { allergyAnswer } from './yes-or-no.ts';
+import { allergyAnswer, yesOrNo } from './yes-or-no.ts';
 
 /** Returns a note for the model, '' when this message was not about allergies, or null when nothing is left to do. */
 export async function handleAllergies(turn: Turn): Promise<string | null> {
@@ -18,7 +18,7 @@ export async function handleAllergies(turn: Turn): Promise<string | null> {
   const mentions = await readAllergies(text);
 
   if (asking.length) {
-    const answer = answerAbout(text, mentions);
+    const answer = answerAbout(aboutIt(text, asking), mentions);
     const others = named.filter(allergen => !asking.includes(allergen));
     if (answer !== 'other') turn.wanted = userText(turn.past);
     if (answer === 'yes') {
@@ -49,6 +49,7 @@ export async function handleAllergies(turn: Turn): Promise<string | null> {
       await setAllergyState(chatId, others);
       return `note: the user is not allergic to ${asking.join(', ')}; carry on with their request`;
     }
+    if (yesOrNo(text) === 'yes') await takeWaiting(chatId); // "ok" answers our question, so it cannot place an order
     await setAllergyState(chatId, named); // they moved on; we ask again if such a dish comes up
   }
 
@@ -82,6 +83,19 @@ export async function handleAllergies(turn: Turn): Promise<string | null> {
 const STARTS_WITH_YES = /^\W*(?:y|yes|yeah|yep|yup|haa?n?|ji)\b|^\s*(?:हाँ|हां|जी)(?![\p{L}\p{M}])/iu;
 const DENIES = /\b(?:no|not|nope|never|nahin?|(?:do|does|did|is|wo)n['’]?t)\b|नहीं/iu;
 const CAN_EAT = /\bcan (?:eat|have)\b|\b(?:fine|okay?|not|nahin?)\b|नहीं/iu;
+
+/** "No, I'm not allergic to peanuts" is "to it", when it names all that we asked about. */
+function aboutIt(text: string, asking: string[]) {
+  const named = new Set<string>();
+  const short = text.replace(/\bto ((?:the )?[a-z]+(?:(?:,| and| or) [a-z]+)*)/gi, (whole, foods: string) => {
+    const words = foods.toLowerCase().split(/\W+/);
+    const found = words.flatMap(allergensIn);
+    if (!found.length || found.some(name => !asking.includes(name))) return whole;
+    found.forEach(name => named.add(name));
+    return 'to it';
+  });
+  return asking.every(name => named.has(name)) ? short : text;
+}
 
 /**
  * "Yes, I am allergic to it", "it makes me sick", "yes, and to milk too". A yes too many costs a dish; a no too many

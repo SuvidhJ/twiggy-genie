@@ -179,7 +179,11 @@ export const TOOLS: Record<ToolName, Tool> = {
       'Place the order. Call only after the user has seen the preview and said yes. Needs the confirmation_id from ' +
       'preview_order. Above ₹2,000 the first call returns SECOND_CONFIRMATION_REQUIRED with a new id: ' +
       'ask the user again, then call with the new id.',
-    input: { confirmation_id: required(text('From preview_order', ['confirmationId', 'id'])) },
+    input: {
+      confirmation_id: required(
+        text('From preview_order', ['confirmationId', 'confirmationID', 'confirmation', 'confirm_id', 'id']),
+      ),
+    },
     run: (user, { args }) => placeOrder(user, args.confirmation_id),
   }),
 

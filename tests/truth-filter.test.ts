@@ -43,6 +43,7 @@ describe('the truth filter', () => {
       'It is ₹280 cheaper.',
       'Three portions would be ₹840.',
       'Your order is not placed yet.',
+      'You can say yes after the total is confirmed.',
       'पनीर टिक्का ₹280 का है। और कुछ?',
       'No full stop at the end',
     ])
@@ -54,6 +55,16 @@ describe('the truth filter', () => {
     assert.equal(await left('Biryani is 199 rupees.'), '[price]');
     assert.equal(await left('Biryani is around ₹\u202f35.'), '[price]', 'with the thin space some models write');
     assert.equal(await left('Dal is ₹280 cheaper than the ₹999 thali.'), '[price]');
+  });
+
+  test('an order that nobody placed is not claimed in other words either', async () => {
+    for (const text of [
+      "I've just ordered Dal Tadka for you.",
+      'Ordered one Dal Tadka.',
+      'Your food is being prepared.',
+      'Maine order kar diya.',
+    ])
+      assert.equal(await left(text), '[order]', text);
   });
 
   test('a sentence that breaks off before a tool call is dropped', async () => {

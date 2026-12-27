@@ -14,12 +14,13 @@ const CLAIMS_AN_ORDER = new RegExp(
     "\\bI(?:['’]ve| have|['’]ll| will) (?:now )?(?:(?:placed?|confirm(?:ed)?)\\b|(?:sent|send|submit(?:ted)?) (?:it|the|your) ?(?:over|order|to the)?\\b)",
     "\\b(?:I(?:['’]ll| will) (?:now |just )?go ahead and|I['’]m going to|let me(?: now)?) (?:place|confirm|submit)\\b",
     '\\b(?:placing|confirming|sending|submitting|processing)\\b[^.!?]*\\b(?:order|it)\\b',
+    "\\bI(?:['’]ve| have)? (?:now |just )?ordered\\b|^\\W*ordered\\b|\\b(?:being|getting) prepared\\b|\\border kar diya\\b",
     '\\border (?:placed|confirmed|sent)|enjoy your|\\border (?:place |confirm )?ho (?:gaya|chuka)',
     'ऑर्डर[^।.!?]*(?:हो गया|हो गई|हो चुक|कन्फर्म|कर दिया|कर रह|भेज|दे दिया)|भेज दिया गया|रास्ते में है',
   ].join('|'),
   'i',
 );
-const DENIES = /\b(?:not|no|yet|once|when|until|before|delivered|cancelled)\b|n['’]t\b|नहीं/i;
+const DENIES = /\b(?:not|no|yet|once|when|after|until|before|delivered|cancelled)\b|n['’]t\b|नहीं/i;
 /** Our own instructions to the model, repeated to the user. */
 const INTERNAL =
   /\b(?:end your turn|the app (?:is (?:now )?asking|asks|itself|shows)|do not ask it yourself|facts block|tool call)\b|\b(?:search_restaurants|get_menu|suggest_swaps|add_to_cart|update_cart|view_cart|preview_order|place_order|track_order|cancel_order|avoid_allergen|replace_cart|max_price)\b|^\W*not done\W*$/i;
@@ -71,7 +72,7 @@ export class KnownPrices {
 
   /** Any number the user typed may be their limit. */
   learnFromUser(text: string) {
-    for (const number of digits(text).match(/\d{3,}/g) ?? []) this.known.add(Number(number));
+    for (const number of digits(text).match(/\d{2,}/g) ?? []) this.known.add(Number(number));
     for (const portions of portionsIn(text)) this.portions.add(portions);
   }
 

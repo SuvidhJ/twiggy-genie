@@ -28,13 +28,16 @@ export async function previewOrder(userId: string) {
     const now = await readCheckout(tx, userId);
     return { checkout: now, confirmationId: await createConfirmation(tx, userId, now, 1) };
   });
+  const needsSecond = checkout.total > SECOND_YES_ABOVE;
+  const cart = await viewCart(userId);
   return {
     status: 'NOT_PLACED',
     confirmation_id: confirmationId,
-    ...(await viewCart(userId)),
+    ...cart,
+    warnings: needsSecond ? [...cart.warnings, 'This order is above ₹2,000, so it needs a second yes.'] : cart.warnings,
     address: checkout.snapshot.address,
     eta_minutes: checkout.snapshot.eta_minutes,
-    needs_second_confirmation: checkout.total > SECOND_YES_ABOVE,
+    needs_second_confirmation: needsSecond,
   };
 }
 
@@ -194,11 +197,15 @@ export async function cancelOrder(userId: string, orderId: string) {
   throw new Refusal('CANNOT_CANCEL', { status });
 }
 
-/** For the demo: the simulator's clock runs thirty times faster for this order, so a visitor sees it arrive. */
+/**
+ * For the demo: the simulator's clock runs up to thirty times faster for this order, so a visitor sees it arrive. The
+ * speed counts from the order on, so an older order gets a lower one: it then arrives a minute from now, not at once.
+ */
 export async function speedUpOrder(userId: string, orderId: string) {
-  await db.query('update orders set speed = 30 where id = $1 and user_id = $2 and cancelled_at is null', [
-    orderId,
-    userId,
-  ]);
+  await db.query(
+    `update orders set speed = greatest(speed, 1, least(30, eta_minutes / (extract(epoch from now() - placed_at) / 60 + 1)))
+    where id = $1 and user_id = $2 and cancelled_at is null`,
+    [orderId, userId],
+  );
   return trackOrder(userId, orderId);
 }

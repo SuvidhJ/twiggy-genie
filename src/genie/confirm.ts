@@ -1,6 +1,6 @@
 // The yes. Whether typed or tapped, it ends here, and here is the only place where Genie orders anything.
 import { randomUUID } from 'node:crypto';
-import { setWaiting } from './chat-store.ts';
+import { clearWaiting, setWaiting } from './chat-store.ts';
 import { orderOutcome, placedLine } from './lines.ts';
 import type { CallTool, GenieMessage } from './types.ts';
 
@@ -18,7 +18,8 @@ export async function confirmOrder(call: CallTool, chatId: string, confirmationI
   if (outcome.code === 'INTERNAL_ERROR')
     await setWaiting(chatId, confirmationId, step); // we do not know: let them say yes again
   else if (outcome.code === 'SECOND_CONFIRMATION_REQUIRED') await setWaiting(chatId, outcome.confirmation_id, 2);
-  else await setWaiting(chatId, null);
+  else if (outcome.status === 'PLACED') await setWaiting(chatId, null);
+  else await clearWaiting(chatId, confirmationId); // an old card must not take a newer one away
   return outcome;
 }
 

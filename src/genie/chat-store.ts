@@ -100,6 +100,9 @@ export const setWaiting = (chatId: string, confirmationId: string | null, step: 
     [chatId, confirmationId, confirmationId && step],
   );
 
+export const clearWaiting = (chatId: string, confirmationId: string) =>
+  db.query('update chats set waiting = null where id = $1 and waiting = $2', [chatId, confirmationId]);
+
 /** Takes the waiting id away. Of several messages at once, only one gets it. */
 export async function takeWaiting(chatId: string) {
   const [taken] = await db.query(
@@ -114,7 +117,8 @@ export async function takeWaiting(chatId: string) {
 /** What the user is asked to confirm, as it was previewed. */
 export async function waitingCard(chatId: string): Promise<ConfirmCard | null> {
   const [card] = await db.query(
-    `select c.waiting as confirmation_id, c.waiting_step as step, r.name as restaurant, p.total,
+    `select c.waiting as confirmation_id, c.waiting_step as step, r.name as restaurant,
+      (select r.city from shoppers s where s.user_id = c.user_id and s.city <> r.city) as other_city, p.total,
       (select jsonb_agg(item || jsonb_build_object('by', g.label) order by at)
         from jsonb_array_elements(p.snapshot->'items') with ordinality as items(item, at)
         left join carts on carts.user_id = c.user_id

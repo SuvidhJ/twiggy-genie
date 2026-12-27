@@ -169,6 +169,7 @@ function Shop({ profile, cuisines, isGuest, chat, onNewChat }: Loaded & { onNewC
             onOpen={id => show('menu', id)}
             onClose={close}
             onLeave={leave}
+            waiting={changing}
             items={live?.items ?? []}
             avoid={live?.avoid ?? []}
             cuisines={cuisines}

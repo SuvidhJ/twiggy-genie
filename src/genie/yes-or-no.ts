@@ -86,7 +86,7 @@ const BEFORE_DO = words('kar mangwa manga de lets rehne कर मंगवा �
 
 export function yesOrNo(message: string): 'yes' | 'no' | 'other' {
   if (/^\s*(?:👍\p{Emoji_Modifier}?\s*)+$/u.test(message)) return 'yes';
-  if (message.includes('?')) return 'other';
+  if (/[?❌👎🚫✋🛑]/u.test(message)) return 'other';
   const said =
     message
       .toLowerCase()

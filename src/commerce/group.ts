@@ -167,16 +167,30 @@ export async function readAsGuest(key: string, code?: string) {
   );
   if (!guest) throw no('GROUP_ENDED');
 
-  const lines = await db.query(
-    `select i.dish_id, d.name, d.price, i.quantity, i.shared, coalesce(o.label, 'Host') as by, i.guest_id is not distinct from $2 as mine
-    from cart_items i join dishes d on d.id = i.dish_id left join guests o on o.id = i.guest_id
-    where i.cart_id = $1 order by o.seat nulls first, i.dish_id`,
-    [guest.cart_id, guest.id],
-  );
+  // The host keeps the same cart row for the next order, which is private. So the cart is read only while the group is open.
+  const lines = guest.open
+    ? await db.query(
+        `select i.dish_id, d.name, d.price, i.quantity, i.shared, coalesce(o.label, 'Host') as by, i.guest_id is not distinct from $2 as mine
+        from cart_items i join dishes d on d.id = i.dish_id left join guests o on o.id = i.guest_id
+        where i.cart_id = $1 order by o.seat nulls first, i.dish_id`,
+        [guest.cart_id, guest.id],
+      )
+    : guest.order_id
+      ? await db.query(
+          `select i.dish_id, i.name, i.price, i.quantity, i.shared, coalesce(g.label, 'Host') as by, g.id is not distinct from $2 as mine
+          from orders o cross join jsonb_to_recordset(o.snapshot->'items')
+            as i(dish_id text, name text, price integer, quantity integer, shared boolean, seat integer)
+          left join guests g on g.cart_id = $3 and g.seat = i.seat
+          where o.id = $1 order by i.seat nulls first, i.dish_id`,
+          [guest.order_id, guest.id, guest.cart_id],
+        )
+      : [];
   const [order] = guest.order_id
-    ? await db.query('select order_status(o, now()) as status, eta_minutes, total from orders o where id = $1', [
-        guest.order_id,
-      ])
+    ? await db.query(
+        `select order_status(o, now()) as status, o.eta_minutes, o.total, r.name as restaurant
+        from orders o join restaurants r on r.id = o.snapshot->>'restaurant_id' where o.id = $1`,
+        [guest.order_id],
+      )
     : [];
   const menu =
     guest.open && guest.restaurant_id
@@ -184,9 +198,9 @@ export async function readAsGuest(key: string, code?: string) {
       : [];
   return {
     name: guest.label,
-    restaurant: guest.restaurant,
+    restaurant: guest.open ? guest.restaurant : (order?.restaurant ?? null),
     open: guest.open,
-    order: order ?? null,
+    order: order ? { status: order.status, eta_minutes: order.eta_minutes, total: order.total } : null,
     lines,
     menu: menu.map(({ id, name, price, spice_level, veg_type, problem }) => ({
       id,

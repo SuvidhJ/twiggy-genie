@@ -21,6 +21,8 @@ export type ConfirmCard = {
   total: number;
   address: string;
   eta_minutes: number;
+  /** The restaurant's, when the user has moved to another one since. */
+  other_city: string | null;
 };
 
 export type GenieMessage = UIMessage<

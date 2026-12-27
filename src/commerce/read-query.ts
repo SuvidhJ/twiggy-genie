@@ -32,7 +32,7 @@ export type Reading = { terms: string[]; understood: Understood; unknown: string
 /** One dish in the user's words: "chicken momos" has the menu word chicken, and names something no menu has. */
 export type NamedDish = { words: string[]; missing: string[]; name: string };
 /** With `isChoice` ("dosa or idli") any one of the dishes will do. */
-export type Request = Reading & { dishes: NamedDish[]; isChoice: boolean };
+export type Request = Reading & { unwanted: string[]; dishes: NamedDish[]; isChoice: boolean };
 
 /** Genie reads messages with this. Search needs to know which words belong together too: see readRequest. */
 export function readQuery(text: string, vocabulary: Vocabulary): Reading {
@@ -51,6 +51,7 @@ export function readRequest(text: string, vocabulary: Vocabulary): Request {
     avoid: new Set(),
     exclude: new Set(),
     unknown: [],
+    unwanted: [],
     cannotCheck: [],
   };
   for (const clause of clausesOf(joinAndSplit(rest, vocabulary))) readClause(clause, limits, found, vocabulary);
@@ -68,6 +69,7 @@ export function readRequest(text: string, vocabulary: Vocabulary): Request {
       ...(found.exclude.size && { exclude: [...found.exclude] }),
     },
     unknown: found.unknown,
+    unwanted: found.unwanted,
     dishes,
     isChoice: found.isChoice && dishes.length > 1,
   };
@@ -134,7 +136,7 @@ function takeWholeOrderWords(text: string, limits: Understood) {
         limits.max_spice = 3;
         return ' ';
       })
-      .replace(/\b(?:mild|light|halka)\b/g, () => {
+      .replace(/\b(?:mild|light|halka)\b(?! (?:[a-z]+ ){0,2}(?:allerg|intoleran))/g, () => {
         limits.max_spice = 2;
         return ' ';
       })

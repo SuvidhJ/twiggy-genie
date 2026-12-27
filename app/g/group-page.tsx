@@ -81,9 +81,11 @@ export function GroupPage() {
 function Join({ onJoined }: { onJoined: (group: Group) => void }) {
   const [problem, setProblem] = useState('');
   const [code] = useState(codeInLink);
+  const [isJoining, setJoining] = useState(false);
   async function join(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    setJoining(true);
     const answer = await api('POST', PATH, {
       action: 'join',
       code,
@@ -91,8 +93,9 @@ function Join({ onJoined }: { onJoined: (group: Group) => void }) {
       diet: form.get('diet'),
       allergens: form.getAll('allergens'),
     });
-    if (answer.ok) onJoined(answer.data);
-    else setProblem(messageOf(answer));
+    if (answer.ok) return onJoined(answer.data);
+    setProblem(messageOf(answer));
+    setJoining(false);
   }
   if (!code)
     return (
@@ -136,7 +139,9 @@ function Join({ onJoined }: { onJoined: (group: Group) => void }) {
           {problem}
         </p>
       )}
-      <button className="primary">Join</button>
+      <button className="primary" disabled={isJoining}>
+        {isJoining ? 'Joining…' : 'Join'}
+      </button>
     </form>
   );
 }

@@ -3,12 +3,29 @@
 /** Fewer than in allergen-words.json: in a search, "no paneer" is about a dish and not about milk. */
 export const ALLERGEN_WORDS: Record<string, string[]> = {
   peanut: ['peanut', 'peanuts', 'groundnut', 'groundnuts', 'moongfali', 'nut', 'nuts'],
-  tree_nut: ['cashew', 'cashews', 'almond', 'almonds', 'kaju', 'badam', 'nut', 'nuts'],
+  tree_nut: [
+    'cashew',
+    'cashews',
+    'almond',
+    'almonds',
+    'walnut',
+    'walnuts',
+    'pistachio',
+    'pistachios',
+    'hazelnut',
+    'hazelnuts',
+    'kaju',
+    'badam',
+    'pista',
+    'akhrot',
+    'nut',
+    'nuts',
+  ],
   dairy: ['dairy', 'milk', 'doodh', 'lactose'],
   egg: ['egg', 'eggs', 'eggless', 'anda', 'ande'],
   gluten: ['gluten', 'wheat'],
   soy: ['soy', 'soya'],
-  shellfish: ['shellfish', 'prawn', 'prawns', 'crab', 'seafood'],
+  shellfish: ['shellfish', 'prawn', 'prawns', 'shrimp', 'shrimps', 'crab', 'crabs', 'lobster', 'seafood'],
   fish: ['fish', 'seafood'],
 };
 

@@ -31,7 +31,7 @@ export async function handleRest(request: Request): Promise<Response> {
   const { tool, fixed, status = 200 } = endpoint;
   const sent =
     method === 'GET' || method === 'DELETE'
-      ? Object.fromEntries(searchParams)
+      ? joined(searchParams)
       : Object.keys(TOOLS[tool].input).some(name => !(name in inPath))
         ? await readJson(request)
         : {}; // the address says it all, so no body is needed
@@ -44,3 +44,7 @@ export async function handleRest(request: Request): Promise<Response> {
     headers: { 'cache-control': 'no-store' },
   });
 }
+
+/** A list may come as `exclude=a&exclude=b`, the way OpenAPI writes it, or as `exclude=a,b`. */
+const joined = (params: URLSearchParams) =>
+  Object.fromEntries([...new Set(params.keys())].map(name => [name, params.getAll(name).join(',')]));

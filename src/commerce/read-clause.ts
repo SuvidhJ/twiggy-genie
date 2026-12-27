@@ -34,6 +34,8 @@ export type Found = {
   avoid: Set<string>;
   exclude: Set<string>;
   unknown: string[];
+  /** Unknown words after a "no". */
+  unwanted: string[];
   cannotCheck: string[];
 };
 
@@ -116,8 +118,13 @@ export function readClause(words: string[], limits: Understood, found: Found, vo
     } else if (!menuWords && !isSmallWord(word) && !DESCRIBES.test(word)) {
       // "Wickedly spicy", "killer hot": what stands before the heat only makes it stronger.
       if (SPICY.test(words[at + 1] ?? '') && !NOT_SOLD.has(word)) continue;
+      // "No walnuts" is no food that was asked for: the rest of the request still counts.
+      if (unwanted) {
+        found.unwanted.push(word);
+        continue;
+      }
       found.unknown.push(word);
-      if (NOT_SOLD.has(word) && !unwanted) {
+      if (NOT_SOLD.has(word)) {
         dish.missing.push(word);
         dish.name += ` ${word}`;
       }

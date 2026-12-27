@@ -843,6 +843,11 @@ suite('allergies', () => {
 
     const none = await askedAbout();
     assert.doesNotMatch((await none.say('no, I am not allergic to it', 'Fine.')).text, /I will avoid|no label/);
+    for (const text of ["no, I'm not allergic to peanuts", "I'm not allergic to peanuts"]) {
+      const fine = await askedAbout();
+      assert.doesNotMatch((await fine.say(text, [add(peanut.id)], 'Added.')).text, /I will avoid|no label/, text);
+      assert.deepEqual(await cart(fine), [`1 x ${peanut.id}`], text);
+    }
     for (const text of ['I am not sure, maybe it makes me sick', 'yes I can eat peanuts', 'I am allergic to sesame'])
       assert.doesNotMatch((await (await askedAbout()).say(text, 'Fine.')).text, /I will avoid/, text);
   });

@@ -55,6 +55,7 @@ export function ConfirmCard({ card, budget, checked, note, ordering, waiting, on
           {rupees(over)} over your usual {rupees(budget!)}
         </p>
       )}
+      {card.other_city && <p className="over">This restaurant is in {card.other_city}, not in your city.</p>}
       <dl className="delivery">
         <div>
           <dt>

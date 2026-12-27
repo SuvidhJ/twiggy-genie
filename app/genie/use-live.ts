@@ -32,6 +32,8 @@ export type Live = {
   budget: number | null;
   diet: string;
   avoid: string[];
+  /** Named by the user, and on no label. */
+  cannot_check: string[];
   orders: LiveOrder[];
 };
 

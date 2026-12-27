@@ -44,6 +44,21 @@ test('the 40 sample requests never show an unsafe dish, a closed place or anothe
   assert.ok(checked > 1000, `only ${checked} dishes checked`);
 });
 
+test('"no walnuts" and other words we do not know leave the rest of the request standing', async () => {
+  const id = await makePerson({ diet: 'nonveg', allergens: [], city: 'Bengaluru' });
+  const nuts = shown(
+    (await searchRestaurants(id, { query: 'something under 300, no walnuts', limit: 20 })).restaurants,
+  );
+  assert.ok(nuts.length > 0 && nuts.every(dish => !dishById.get(dish.id)!.allergens.includes('tree_nut')));
+  const result = await searchRestaurants(id, { query: 'masala dosa under 400, no zorgleberry', limit: 20 });
+  assert.ok(result.total_matches > 0);
+  assert.match(result.summary, /Not understood, so not left out: zorgleberry/);
+  const mild: any = await searchRestaurants(id, { query: 'paneer tikka, mild peanut allergy' });
+  assert.equal(mild.understood_from_text?.max_spice, undefined);
+  const slow: any = await searchRestaurants(id, { query: 'biryani within 1.5 hours' });
+  assert.equal(slow.understood_from_text?.max_eta_minutes, 90);
+});
+
 test('each filter, and all of them together, match counts made from the dataset', async () => {
   const filters = [
     {},

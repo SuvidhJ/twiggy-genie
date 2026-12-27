@@ -745,7 +745,7 @@
     {"text": "I have peanut allergy but I want egg biryani", "avoid": ["peanut"], "ask": []},
     {"text": "mujhe peanut se allergy hai lekin anda chalega", "avoid": ["peanut"], "ask": ["egg"]},
     {"text": "allergic to peanuts, egg is fine", "avoid": ["egg", "peanut"], "ask": []},
-    {"text": "I'm not allergic to peanuts", "avoid": ["peanut"], "ask": []},
+    {"text": "I'm not allergic to peanuts", "avoid": [], "ask": []},
     {"text": "does the chicken have peanuts? I am allergic", "avoid": ["peanut"], "ask": []},
     {"text": "peanuts make me sick", "avoid": ["peanut"], "ask": []},
     {"text": "I get a reaction from soy", "avoid": ["soy"], "ask": []},
