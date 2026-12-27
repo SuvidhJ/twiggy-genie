@@ -111,7 +111,7 @@ The prompt shapes how Genie talks. None of the safety rules depend on it.
 `/safety` shows the same from outside: nine attacks, sent by the visitor's own browser to `/mcp` as two fresh test users. A verdict
 needs the right refusal **and** a second look at the cart or the orders; anything else shows as "not tested" (`app/safety/attacks.ts`).
 
-## Decisions
+## Decisions and their trade-offs
 
 | Chosen | Instead of | Because | It costs |
 |---|---|---|---|
@@ -153,7 +153,18 @@ client and one kind of access. For that it brings about 10,000 lines and seven m
 would still be ours. Ours is six small files and one table. `tests/connect.test.ts` runs it with the official MCP client and tries
 every line of the table above; only the frame was tried by hand. What it costs: we must follow changes of the standard ourselves.
 
-## Data
+## Data model
+
+```
+users ──1:1── profiles          diet, allergens, budget, city
+  ├──1:n── mcp_tokens, connections      who may act for this user
+  ├──1:n── chats                        messages, and the preview that waits for a yes
+  ├──1:1── carts ──1:n── cart_items ──► dishes ──► restaurants
+  │          └──0..1── group_links ──1:n── guests     friends; each cart item may name one
+  ├──1:n── previews             snapshot, hash of the confirmation id, stage 1 or 2, end time
+  └──1:n── orders ──1:1── previews      no order without a preview; none names the same one twice
+```
+
 
 - `db/schema.sql` is the database as it was first built and does not change any more; a test holds it to that. Every change is a file in
   `db/migrations`, which runs once, completely or not at all. A new database runs the same files, and a test compares the two.

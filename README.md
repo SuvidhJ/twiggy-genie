@@ -22,6 +22,17 @@ your yes: the model has no way to order.
    live MCP server, such as a made-up confirmation, somebody else's yes, or five orders for one yes. Each verdict is read from the
    server's answers and from the cart and orders afterwards.
 
+### Test logins
+
+You need none: **Start chatting** makes a guest account at once. If you prefer a ready account:
+
+| Email | Password | Profile |
+|---|---|---|
+| `demo@example.com` | `twiggy-demo-2026` | Vegetarian, peanut allergy, Bengaluru, budget ₹500 |
+
+Everybody who reads this shares that account, so its cart and orders may change while you look. For your own tests, use a guest, sign up
+(any email works, none is sent), or [get a test token](#get-a-test-token).
+
 ## Connect your own assistant
 
 ### Connect with one address
@@ -142,28 +153,30 @@ curl -s "https://genie-twiggy.azurewebsites.net/api/v1/restaurants?query=masala%
 A refusal has a `code` and a `message`. Its status sorts it: 400 unreadable, 404 not found, 409 not possible now (closed, empty
 cart, changed cart), 410 expired, 422 allergen or diet.
 
-## What is built
+## Feature status
 
-| Asked for | Where to see it |
-|---|---|
-| M1 Accounts, profile, one owner for each cart and order | Sign up. Another user's order id answers `NOT_FOUND` |
-| M2 Commerce API with filters, arrival time and order stages | `/api/v1`, above. On the page: **Menu** in the chat page: cuisine, price, time, rating and spice, and what each menu hides from you and why. Or `search_restaurants` |
-| M3 MCP server | `/mcp` with a token, `/connect/mcp` with a sign-in: the same 13 typed tools |
-| M4 Genie: changes, questions, confirmation | "Something nice", "make it two", "swap the paneer for something less spicy" |
-| M5 Guardrails in code | [/safety](https://genie-twiggy.azurewebsites.net/safety) attacks them live. The code is `src/commerce` and the constraints in `db/schema.sql` |
-| M6 Evals | `npm run eval`, results below |
-| G1 Streaming with a readable trace | Each step under a reply opens to show exactly what was sent and received |
-| G2 "Your usual" | Order the same thing twice, then ask for "my usual" |
-| G3 Live tracking in the chat | Pushed by the server, also to a second tab |
-| Bonus: voice | The microphone and the loudspeaker under the message box, in Chrome or Edge. Speech never sends itself |
-| Bonus: Hinglish, and Hindi | "Kuch teekha, 300 ke andar", "मसाला डोसा चाहिए" |
-| Bonus: group orders | **Order with friends** in the cart. Friends need no account |
-| One address for assistants | [/connect](https://genie-twiggy.azurewebsites.net/connect): a sign-in with OAuth 2.1 instead of a pasted token |
-| Cards inside other assistants | [Cards in the chat](#cards-in-the-chat): order by pressing, in an app that supports MCP Apps |
-| Guests can stay | Try it without signing up, then add an email and a password on the profile page: the cart, orders and chats stay |
-| Receipts | `/orders`, with **Order again** |
-| Taps that need no model | Tap a dish, or **Order again** under your orders: the answer comes from our code, at once and at no cost, under the same rules |
-| Bonus: weather and time of day | The dishes under the first message, with the reason |
+Everything in this table works on the live link. What does not, or only partly, is under [Known limits](#known-limits).
+
+| Asked for | Status | Where to see it |
+|---|---|---|
+| M1 Accounts, profile, one owner for each cart and order | Done | Sign up. Another user's order id answers `NOT_FOUND` |
+| M2 Commerce API with filters, arrival time and order stages | Done | `/api/v1`, above. On the page: **Menu** in the chat page: cuisine, price, time, rating and spice, and what each menu hides from you and why. Or `search_restaurants` |
+| M3 MCP server | Done | `/mcp` with a token, `/connect/mcp` with a sign-in: the same 13 typed tools |
+| M4 Genie: changes, questions, confirmation | Done | "Something nice", "make it two", "swap the paneer for something less spicy" |
+| M5 Guardrails in code | Done | [/safety](https://genie-twiggy.azurewebsites.net/safety) attacks them live. The code is `src/commerce` and the constraints in `db/schema.sql` |
+| M6 Evals | Done; the last full run is of an earlier version | `npm run eval`, results below |
+| G1 Streaming with a readable trace | Done | Each step under a reply opens to show exactly what was sent and received |
+| G2 "Your usual" | Done | Order the same thing twice, then ask for "my usual" |
+| G3 Live tracking in the chat | Done | Pushed by the server, also to a second tab |
+| Bonus: voice | Done, not tried by us with a real microphone | The microphone and the loudspeaker under the message box, in Chrome or Edge. Speech never sends itself |
+| Bonus: Hinglish, and Hindi | Done | "Kuch teekha, 300 ke andar", "मसाला डोसा चाहिए" |
+| Bonus: group orders | Done | **Order with friends** in the cart. Friends need no account |
+| One address for assistants | Done | [/connect](https://genie-twiggy.azurewebsites.net/connect): a sign-in with OAuth 2.1 instead of a pasted token |
+| Cards inside other assistants | Done, not tried inside the real Claude or ChatGPT | [Cards in the chat](#cards-in-the-chat): order by pressing, in an app that supports MCP Apps |
+| Guests can stay | Done | Try it without signing up, then add an email and a password on the profile page: the cart, orders and chats stay |
+| Receipts | Done | `/orders`, with **Order again** |
+| Taps that need no model | Done | Tap a dish, or **Order again** under your orders: the answer comes from our code, at once and at no cost, under the same rules |
+| Bonus: weather and time of day | Done | The dishes under the first message, with the reason |
 
 ## Evals
 
@@ -244,6 +257,14 @@ cp .env.example .env.local    # then set BETTER_AUTH_SECRET, AI_URL and AI_KEY f
 npm run dev                   # http://localhost:3000
 ```
 
+| In `.env.local` ([.env.example](.env.example)) | Needed | What it is |
+|---|---|---|
+| `DATABASE_URL` | Yes | Postgres. `npm run db` prints the line for development |
+| `APP_URL` | Yes | Where people open the site, with no slash at the end |
+| `BETTER_AUTH_SECRET` | Yes | Any long random text: `openssl rand -hex 32` |
+| `AI_URL`, `AI_KEY` | For Genie's words | A host with an OpenAI-style API, and its key |
+| `MODEL`, `BACKUP_MODEL`, `LIMIT_USER`, `LIMIT_ADDRESS`, `LIMIT_ALL` | No | Other models, and how many messages a day may use them |
+
 To bring a database that already exists up to date, before the new version starts: `OWNER_DATABASE_URL=... npm run migrate`. It can be
 run again safely.
 
@@ -272,6 +293,26 @@ Without a model key, run `npm run no-ai` and start the app with `AI_URL=http://1
 - Live updates and Stop live in one server's memory, so this runs as one server.
 - Travel time is distance at 25 km/h with 30% added for real roads, to the chosen area or else the middle of the city. The typed
   street is not looked up, and traffic is not known.
+
+## AI usage log
+
+**To build it.** One tool: Claude Code, by Anthropic. The author set the goals, chose the hosting, the model, the budget and the bonus
+features, tested the result and decided what went live. Claude Code did the work below under that direction.
+
+| When | What the AI did | How it was checked |
+|---|---|---|
+| 25 December | Researched the brief, the MCP standard and the libraries, and wrote the plan | The decisions are explained in [ARCHITECTURE.md](ARCHITECTURE.md) |
+| 25 December | Wrote the database, the shop rules, the MCP server, Genie, group orders and the pages, with their tests | Tests on a real Postgres, compared with counts made from the dataset |
+| 25 and 26 December | Wrote the eval cases, ran them against the app, from the 26th on the live site, and fixed what they found | Graded by code; the replies of the measured run were also read one by one |
+| 26 and 27 December | Redesigned the pages; added the sign-in for assistants, the cards and `/safety` | Tests with the official MCP client, scripts in a real browser, one order through the real Claude Code |
+| 27 December | Several AI reviewers read all the code and tried to break the server and the pages | Each finding was confirmed in the code before it was fixed, and new tests were added       |
+
+What the AI got wrong, and how it came out: it saved "I'm not allergic to peanuts" as an allergy (found in the last review); its own
+grader reported 40 of 40 while two replies named the wrong dish (found by reading them); its checks called a deployment live while the
+pages were six hours old (found by a browser script).
+
+**Inside the product.** gpt-oss-120b, with gpt-4.1-mini as its backup, reads requests and words the replies. No AI decides about allergies
+that are named plainly, a yes, totals, the order's status or the grade of an eval.
 
 ## Credits
 
