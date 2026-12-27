@@ -23,6 +23,10 @@ const DENIES = /\b(?:not|no|yet|once|when|until|before|delivered|cancelled)\b|n[
 /** Our own instructions to the model, repeated to the user. */
 const INTERNAL =
   /\b(?:end your turn|the app (?:is (?:now )?asking|asks|itself|shows)|do not ask it yourself|facts block|tool call)\b|\b(?:search_restaurants|get_menu|suggest_swaps|add_to_cart|update_cart|view_cart|preview_order|place_order|track_order|cancel_order|avoid_allergen|replace_cart|max_price)\b|^\W*not done\W*$/i;
+/** The question under a preview is the app's own line. A model that copies it would ask twice, or with nothing to order. */
+const ASKS_FOR_YES = /^\W*say\W+yes\W+to place it\b|^\P{L}*ऑर्डर करने के लिए\P{L}+हाँ\P{L}+कहें, या बताएं/iu;
+/** The line before it. It goes too, but only together with the question. */
+const STATES_THE_TOTAL = /^\W*this order is (?:[^.!?]*, )?₹\s?[\d,]+\W*$|^\P{L}*यह ऑर्डर ₹\s?[\d,]+ का है\P{L}*$/iu;
 /** Ends of sentences and lines. "Rs. 200" is not an end. */
 const END_OF_SENTENCE = /(?<!\brs)[.!?।]["”*)]*\s+|\n+/gi;
 const PRICE_FIELDS =
@@ -96,7 +100,7 @@ const SAFE = /\bsafe\b(?! word)/gi;
 /** An offer that is said to cost less than what was chosen. */
 const CHEAPER = /\b(?:cheaper|less expensive|lower[- ](?:cost|priced?))\b/i;
 
-export type Dropped = 'price' | 'order' | 'internal' | 'held' | 'refused' | 'cut' | 'reason';
+export type Dropped = 'price' | 'order' | 'internal' | 'held' | 'refused' | 'cut' | 'reason' | 'asked';
 
 type Options = {
   prices: KnownPrices;
@@ -109,13 +113,17 @@ type Options = {
   /** Said when nothing true is left, and always after a false order. */
   instead: (why: Dropped) => string;
   onFalseOrder?: () => void;
+  /** It asked for the yes itself. The app has to ask, with the real order. */
+  onAskForYes?: () => void;
 };
 
 export function onlyTrue(stream: ReadableStream<UIMessageChunk>, options: Options) {
-  const { prices, hasOrder, instead, onFalseOrder } = options;
+  const { prices, hasOrder, instead, onFalseOrder, onAskForYes } = options;
   let openText: string | null = null;
   let held = '';
   let said = '';
+  /** "This order is ₹228.", until the next sentence shows whether it belongs to a copied question. */
+  let total = '';
   let dropped: Dropped | null = null;
   /** The end of a text that stops in mid-sentence. When a call or a new text follows, the model gave it up. */
   let unfinished: { id: string; text: string } | null = null;
@@ -163,15 +171,32 @@ export function onlyTrue(stream: ReadableStream<UIMessageChunk>, options: Option
     dropped = problem;
     return problem === 'reason' && !isExplained ? `${instead('reason')} ` : '';
   };
+  const withoutQuestion = (sentence: string) => {
+    const before = total;
+    total = '';
+    if (ASKS_FOR_YES.test(sentence)) {
+      onAskForYes?.();
+      dropped ??= 'asked';
+      return '';
+    }
+    const checked = check(sentence);
+    if (!checked || !STATES_THE_TOTAL.test(checked)) return before + checked;
+    total = checked;
+    return before;
+  };
   /** The finished sentences so far. The rest waits for its end. */
   const release = (isEnd: boolean) => {
     let from = 0;
     let out = '';
     for (const { 0: end, index } of held.matchAll(END_OF_SENTENCE)) {
-      out += check(held.slice(from, index + end.length));
+      out += withoutQuestion(held.slice(from, index + end.length));
       from = index + end.length;
     }
-    if (isEnd) out += check(held.slice(from));
+    if (isEnd) {
+      if (from < held.length) out += withoutQuestion(held.slice(from));
+      out += total;
+      total = '';
+    }
     held = isEnd ? '' : held.slice(from);
     said += out;
     return out;

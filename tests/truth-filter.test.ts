@@ -119,6 +119,25 @@ describe('the truth filter', () => {
     assert.equal(await left('One. One.'), 'One. One.', 'short words may come twice');
   });
 
+  test('the question under a preview is asked by the app, never by the model', async () => {
+    const question = 'This order is ₹280. Say yes to place it, or tell me what to change.';
+    assert.equal((await left(`Dal is added.\n${question}`)).trim(), 'Dal is added.');
+    assert.equal((await left(`Dal is added.\n${question}\n${question}`)).trim(), 'Dal is added.');
+    assert.equal((await left(`Dal is added. **Say "yes" to place it.**`)).trim(), 'Dal is added.');
+    assert.equal((await left('This order is 1 × Dal Tadka, ₹280. Say yes to place it.')).trim(), '[asked]');
+    const hindi = 'यह ऑर्डर ₹280 का है। ऑर्डर करने के लिए "हाँ" कहें, या बताएं क्या बदलना है।';
+    assert.equal((await left(`दाल जोड़ दी है। ${hindi}`)).trim(), 'दाल जोड़ दी है।');
+    for (const text of [
+      'This order is ₹280.',
+      'This order is ₹280. It arrives in 30 minutes.',
+      'This order is ₹280',
+      'Say yes to add the raita too.',
+      'Your order is not placed yet. Did you say yes to the dal?',
+      'यह ऑर्डर ₹280 का है। और कुछ?',
+    ])
+      assert.equal(await left(text), text);
+  });
+
   test('garbled text is dropped, with the apology for it', async () => {
     const garbled = `Your ${'\u200b'.repeat(120)} Mas  \n\n`;
     const apology = 'Oops, looks like something went wrong. Please try again.';

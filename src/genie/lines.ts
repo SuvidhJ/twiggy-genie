@@ -68,7 +68,7 @@ export function insteadOfUntrue(why: Dropped, hindi: boolean) {
   if (why === 'internal') return hindi ? 'पहले एक बात।' : 'One thing first.';
   if (why === 'held') return hindi ? 'इसे जोड़ने से पहले एक सवाल।' : 'One question before I add it.';
   if (why === 'reason') return hindi ? 'मेनू में कीमत की वजह नहीं लिखी होती।' : 'The menu does not say why it costs that.';
-  if (why === 'cut') return hindi ? 'अभी की स्थिति यह है।' : 'This is where we are.';
+  if (why === 'cut' || why === 'asked') return hindi ? 'अभी की स्थिति यह है।' : 'This is where we are.';
   if (why === 'refused') return notAdded(hindi);
   if (why === 'order') return hindi ? 'अभी कुछ भी ऑर्डर नहीं हुआ है।' : 'Nothing is ordered yet.';
   return hindi

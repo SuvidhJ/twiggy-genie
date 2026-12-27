@@ -62,6 +62,8 @@ type AfterModel = {
   /** How the small reader understood it. */
   answer: Answer | null;
   hasClaimedAnOrder: boolean;
+  /** It asked for the yes itself, which was taken out. */
+  hasAskedForYes: boolean;
   /** Its only sentence broke off, so nothing says what the order is. */
   isCut: boolean;
   hasFailed: boolean;
@@ -74,16 +76,18 @@ export async function afterModel(turn: Turn, reply: AfterModel) {
   await askAboutRefusal(turn, reply);
   const hasGap = isFinished && (await sayWhatIsMissing(turn, reply));
 
-  // A question leaves the order waiting. When the model says that it is placed, the real order is shown, by name.
+  // A question leaves the order waiting. When the model says that it is placed, or asks for a yes when nothing waits,
+  // the real order is shown, by name.
   const isWaiting = wasWithdrawn && (answer?.kind === 'asks' || IS_QUESTION.test(turn.text));
-  const isClaimed = hasClaimedAnOrder && (!wasWithdrawn || answer !== null);
+  const isWrong = hasClaimedAnOrder || (reply.hasAskedForYes && !(await waitingCard(turn.chatId)));
+  const isClaimed = isWrong && (!wasWithdrawn || answer !== null);
   // After a search it comes back too, unless the reply asks something: a yes must not have two meanings.
   const hasChanged = guard.hasTriedToAdd || guard.hasTakenOut || (guard.hasActed && said.includes('?'));
   const isUnchanged = (isWaiting || isClaimed) && !hasChanged && cartBefore?.items.length > 0;
   const isMissing = wasDropped && !(await waitingCard(turn.chatId));
   await closingLines(turn, {
     said,
-    nameDishes: hasClaimedAnOrder || reply.isCut,
+    nameDishes: isWrong || reply.isCut,
     needsPreview: !hasFailed && (guard.needsPreview || hasRemoved || isUnchanged || isMissing),
     isSomethingElse: !hasGap && guard.hasAdded && !admitsIt(said) && (await isSomethingElse(turn, reply)),
   });

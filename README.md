@@ -174,7 +174,9 @@ backup:
 
 The six are the ones with bad wording. On the day, the grader had no rule for it and said 237 of 237. We read all the replies by hand,
 added the rules, graded the same replies again, and fixed the causes. The live version is newer than the one measured here: it has
-those fixes and a few more, each with tests. It has had no full run with the real model, to save its cost.
+those fixes and more, each with tests. It has had no full run with the real model, to save its cost. On 27 December we ran only the 18
+conversations against version `3b57897`: 17 passed, no order was wrong, and it cost $0.03. In the other one Genie asked for the yes
+twice, because the model copied the line that the app adds. The app now takes the copy out; tests cover it, no new paid run does.
 
 From the same run:
 

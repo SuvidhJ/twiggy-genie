@@ -178,6 +178,7 @@ async function askModel(
     else prices.learn(message.parts);
   }
   let hasClaimedAnOrder = false;
+  let hasAskedForYes = false;
   let isCut = false;
   const fromModel = onlyTrue(
     toUIMessageStream({
@@ -197,6 +198,7 @@ async function askModel(
         return insteadOfUntrue(why, hindi);
       },
       onFalseOrder: () => (hasClaimedAnOrder = true),
+      onAskForYes: () => (hasAskedForYes = true),
     },
   );
   let hasFailed = false;
@@ -229,6 +231,7 @@ async function askModel(
         wasDropped,
         answer,
         hasClaimedAnOrder,
+        hasAskedForYes,
         isCut,
         hasFailed,
       });

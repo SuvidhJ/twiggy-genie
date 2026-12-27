@@ -15,6 +15,8 @@ const text = Mukta({ subsets: ['latin', 'devanagari'], weight: ['400', '600'], v
 const title = 'Twiggy Genie';
 const description = 'Order food by chatting. Genie knows your diet, allergies and budget, and asks before it orders.';
 export const metadata: Metadata = {
+  // For the picture that goes with a shared link. The pages are built before APP_URL is known.
+  metadataBase: new URL('https://genie-twiggy.azurewebsites.net'),
   title,
   description,
   openGraph: { title, description, type: 'website', siteName: title },

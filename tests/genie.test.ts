@@ -335,6 +335,32 @@ suite('ordering', () => {
     assert.equal(none.confirm, null, 'one portion must not come back when two were asked for');
   });
 
+  test('a model that asks for the yes itself: the app asks, once, and only with an order to say yes to', async () => {
+    const copied = 'This order is ₹343. Say yes to place it, or tell me what to change.';
+    const times = (text: string) => text.match(/Say yes to place it/g)?.length ?? 0;
+    const chat = await newChat();
+    for (const words of [`I added the Mysore Masala Dosa.\n${copied}`, copied]) {
+      const reply = await chat.say('one mysore masala dosa', [add('D0001'), preview], words);
+      assert.equal(times(reply.text), 1, reply.text);
+      assert.doesNotMatch(reply.text, /could not finish/);
+      assert.ok(reply.confirm);
+      await chat.say('empty my cart', [{ tool: 'update_cart', input: { dish_id: 'D0001', quantity: 0 } }], 'Done.');
+    }
+
+    await chat.say('dosa', [add('D0001'), preview], 'Here it is.');
+    await chat.say('no');
+    const again = await chat.say('what is in my cart?', copied);
+    assert.equal(again.confirm!.total, 343, 'the question comes with the order');
+    assert.equal(times(again.text), 1);
+
+    const failed = await newChat();
+    await failed.say('dosa', [add('D0001'), preview], 'Here it is.');
+    failed.backup.script.push('no call');
+    const none = await failed.say('yes but make it two', copied);
+    assert.deepEqual([none.confirm, times(none.text)], [null, 0], 'one portion must not come back');
+    assert.equal(await orders(failed), 0);
+  });
+
   test('the order is named when the model names another dish', async () => {
     const chat = await newChat();
     const wrong = await chat.say('something sweet', [add('D0001'), preview], 'I added Rasmalai.');
