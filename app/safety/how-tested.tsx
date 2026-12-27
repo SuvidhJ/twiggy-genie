@@ -55,8 +55,9 @@ export const HowTested = () => (
     </table>
     <p>
       The site you see now is newer than that version and has had no full run since. The six that failed had bad
-      wording, such as garbled text. “Without AI” is our baseline: it searches for the whole message and takes the first
-      dish. That is enough for simple requests, and not when somebody changes their mind.
+      wording, such as garbled text. “Without AI” is our baseline, measured apart on 27 December: it searches for the
+      whole message and takes the first dish. That is enough for simple requests, and not when somebody changes their
+      mind.
     </p>
   </section>
 );
