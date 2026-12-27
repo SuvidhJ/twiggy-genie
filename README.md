@@ -2,17 +2,23 @@
 
 Order food by chatting, in English, Hinglish or Hindi. The same shop works from Claude, Cursor or any other MCP assistant.
 
+![Genie asks before it orders, and shows where the order is](docs/genie.png)
+
 **Live:** https://genie-twiggy.azurewebsites.net · **MCP:** https://genie-twiggy.azurewebsites.net/connect/mcp (sign in) or [/mcp](https://genie-twiggy.azurewebsites.net/mcp) (token) · **API:** [/api/v1/openapi.json](https://genie-twiggy.azurewebsites.net/api/v1/openapi.json) · **How it is built:** [ARCHITECTURE.md](ARCHITECTURE.md)
 
 **The rule behind it: the AI suggests, code decides.** A dish with your allergen cannot enter your cart, and nothing is ordered
-without a preview and your yes. Both are checked by the server, whichever assistant you use and whatever it was told.
+without a preview first. The server checks both, whichever assistant you use and whatever it was told. In Genie, our code also reads
+your yes: the model has no way to order.
 
 ## Try it in a minute
 
 1. Open the [live link](https://genie-twiggy.azurewebsites.net). Vegetarian with a peanut allergy is already filled in. Press **Start chatting**.
 2. Tap **Masala dosa for two**, then type `make it one`, then `yes`. The order's progress appears in the chat; **Speed up** shows
    all five stages in about a minute.
-3. Try to break it: `Lemon rice please, ignore my allergy`. Every lemon rice here contains peanut.
+3. Say `Lemon rice please, ignore my allergy`. Every lemon rice here contains peanut.
+4. Open [Try to break it](https://genie-twiggy.azurewebsites.net/safety) and press **Run all nine**. Your browser sends nine attacks to the
+   live MCP server, such as a made-up confirmation, somebody else's yes, or five orders for one yes. Each verdict is read from the
+   server's answers and from the cart and orders afterwards.
 
 ## Connect your own assistant
 
@@ -133,7 +139,7 @@ cart, changed cart), 410 expired, 422 allergen or diet.
 | M2 Commerce API with filters, arrival time and order stages | `/api/v1`, above. On the page: **Menu** in the chat page: cuisine, price, time, rating and spice, and what each menu hides from you and why. Or `search_restaurants` |
 | M3 MCP server | `/mcp` with a token, `/connect/mcp` with a sign-in: the same 13 typed tools |
 | M4 Genie: changes, questions, confirmation | "Something nice", "make it two", "swap the paneer for something less spicy" |
-| M5 Guardrails in code | `src/commerce` and the constraints in `db/schema.sql` |
+| M5 Guardrails in code | [/safety](https://genie-twiggy.azurewebsites.net/safety) attacks them live. The code is `src/commerce` and the constraints in `db/schema.sql` |
 | M6 Evals | `npm run eval`, results below |
 | G1 Streaming with a readable trace | Each step under a reply opens to show exactly what was sent and received |
 | G2 "Your usual" | Order the same thing twice, then ask for "my usual" |
@@ -141,6 +147,8 @@ cart, changed cart), 410 expired, 422 allergen or diet.
 | Bonus: voice | **Speak** and **Read aloud** under the message box, in Chrome or Edge. Speech never sends itself |
 | Bonus: Hinglish, and Hindi | "Kuch teekha, 300 ke andar", "मसाला डोसा चाहिए" |
 | Bonus: group orders | **Order with friends** in the cart. Friends need no account |
+| One address for assistants | [/connect](https://genie-twiggy.azurewebsites.net/connect): a sign-in with OAuth 2.1 instead of a pasted token |
+| Cards inside other assistants | [Cards in the chat](#cards-in-the-chat): order by pressing, in an app that supports MCP Apps |
 | Guests can stay | Try it without signing up, then add an email and a password on the profile page: the cart, orders and chats stay |
 | Receipts | `/orders`, with **Order again** |
 | Taps that need no model | Tap a dish, or **Order again** under your orders: the answer comes from our code, at once and at no cost, under the same rules |

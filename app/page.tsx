@@ -14,7 +14,7 @@ const ON_ITS_WAY = {
   status: 'OUT_FOR_DELIVERY',
   restaurant: 'Sweet Corner 85',
   items: [{ name: 'Masala Dosa (Large)', quantity: 1 }],
-  minutes_left: 4,
+  minutes_left: 2,
   eta_minutes: 19,
   prep_minutes: 10,
   placed_at: '',

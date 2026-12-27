@@ -107,6 +107,9 @@ The prompt shapes how Genie talks. None of the safety rules depend on it.
 | Send broken arguments | They are refused, and after two such calls the backup model finishes the reply |
 | Remove an allergy | No tool can. Only the user can, on the profile page |
 
+`/safety` shows the same from outside: nine attacks, sent by the visitor's own browser to `/mcp` as two fresh test users. A verdict
+needs the right refusal **and** a second look at the cart or the orders; anything else shows as "not tested" (`app/safety/attacks.ts`).
+
 ## Decisions
 
 | Chosen | Instead of | Because | It costs |

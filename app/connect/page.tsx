@@ -17,8 +17,8 @@ export default function ConnectPage() {
         <header className="lead">
           <h1>Order from the assistant you already use</h1>
           <p>
-            The same menu, the same cart and the same rules. It cannot order your allergen or skip your yes, whichever
-            assistant asks.
+            The same menu, the same cart and the same rules. No assistant can order a dish with your allergen, and none
+            can order without a preview first.
           </p>
         </header>
         <Assistants />

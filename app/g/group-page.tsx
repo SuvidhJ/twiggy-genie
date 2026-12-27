@@ -141,6 +141,8 @@ function Join({ onJoined }: { onJoined: (group: Group) => void }) {
   );
 }
 
+const fittingFirst = (menu: MenuDish[]) => menu.toSorted((a, b) => Number(!!a.problem) - Number(!!b.problem));
+
 type TableProps = { group: Group; onChange: (group: Group) => void; onLeft: () => void; look: () => Promise<void> };
 
 function Table({ group, onChange, onLeft, look }: TableProps) {
@@ -196,7 +198,7 @@ function Table({ group, onChange, onLeft, look }: TableProps) {
         <section className="table-menu">
           <h2>Add your dishes</h2>
           <ul className="tiles">
-            {group.menu.map(({ problem: unfit, ...dish }) => (
+            {fittingFirst(group.menu).map(({ problem: unfit, ...dish }) => (
               <li key={dish.id} className={unfit ? 'unfit' : undefined}>
                 <DishFace dish={dish} />
                 {unfit ? (
