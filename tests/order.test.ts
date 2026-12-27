@@ -187,6 +187,9 @@ test('an order moves through its states, and can be cancelled only before cookin
   const other = await withCart();
   const second = await placeOrder(other, (await previewOrder(other)).confirmation_id);
   assert.equal((await cancelOrder(other, second.order_id)).status, 'CANCELLED');
+  const history = await orderHistory(other, {});
+  assert.equal(history.orders.length, 1);
+  assert.match(history.summary, /past orders, listed under orders, but none is a usual/);
   await assert.rejects(cancelOrder(other, second.order_id), { code: 'CANNOT_CANCEL' });
 });
 

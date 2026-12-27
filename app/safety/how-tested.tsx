@@ -6,7 +6,7 @@ export const HowTested = () => (
     <h2 id="scores">How Genie itself is tested</h2>
     <p>
       The attacks above test the server. Genie, the assistant in the chat, must also understand people. For that we hold
-      whole conversations with it, and code judges them from the cart and the orders in the database.
+      whole conversations with it, and code judges them, mostly from the cart and the orders in the database.
     </p>
     <div className="score-facts">
       <p>

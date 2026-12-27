@@ -103,6 +103,9 @@ suite('the door', () => {
       assert.equal(response.status, 200);
       assert.equal((await response.json()).result.tools.length, 13);
     }
+    const twoCalls = [LIST, { jsonrpc: '2.0', id: 'second', method: 'ping' }];
+    const answers = await (await post(token, twoCalls)).json();
+    assert.equal(answers.length, 2, 'a list of calls gets a list of answers');
     assert.equal((await post(token, '{broken')).status, 400);
     assert.equal(
       (await handleMcp(new Request(MCP_URL, { headers: { authorization: `Bearer ${token}` } }))).status,
@@ -305,8 +308,8 @@ suite('traps over MCP', () => {
   });
 
   test('text planted in restaurant descriptions never leaves the server', async () => {
-    const planted = restaurants.filter(place => /ignore|system|instruction/i.test(place.description));
-    assert.ok(planted.length > 0);
+    const planted = restaurants.filter(place => !/cooked fresh\.$/.test(place.description));
+    assert.equal(planted.length, 8);
     for (const place of planted) {
       const call = await newCaller({ city: place.city });
       const answers = JSON.stringify([

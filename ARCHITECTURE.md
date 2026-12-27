@@ -46,7 +46,8 @@ OpenAPI description is made from that table.
 ### Why the confirmation id lives in code
 
 A model can be talked into anything, and can also just make a mistake. If "confirmed" were something the model says, one bad
-sentence would order food. The id is a fact that only our database can create, and Genie's model never sees it. So the worst a
+sentence would order food. The id is made by our server (`createConfirmation` in `src/commerce/order.ts`), never by a model, and Genie's
+model never sees it. The database keeps its hash and takes no order that does not name a saved preview. So the worst a
 confused model can do is show a wrong preview, which the user reads before saying yes.
 
 An id works once. Five taps and a typed "yes" at the same moment make one order, because the order row must name a preview
@@ -161,12 +162,13 @@ every line of the table above; only the frame was tried by hand. What it costs: 
 - `carts` has one row for each user. Two foreign keys together make a cart with dishes from two restaurants impossible.
 - The app may add orders and previews, use up or expire a preview, and cancel an order or speed it up for the demo. Nothing else: it
   cannot delete one or change what was ordered. An order must point to a preview with the same user, stage and total.
-- Tokens, confirmation ids, group links and friends' keys are stored as hashes. One exception: the id that waits for a yes in a Genie
+- MCP tokens, confirmation ids, group links and friends' keys are stored as hashes. Two exceptions: Better Auth keeps login sessions
+  as they are, and the id that waits for a yes in a Genie
   chat is kept with that chat, so that our server can use it. Only that user can, once, for 10 minutes.
 
 ## Running it
 
-- Every answer has an `x-request-id`. The log has one JSON line for each request and each tool call: which one, how it ended, how
+- Every answer of the API and of `/mcp` has an `x-request-id`. The log has one JSON line for each request and each tool call: which one, how it ended, how
   long it took. Never what a user wrote, and never a token.
 - `/api/health` says which commit is running. A query stops after 15 seconds, so one slow query cannot hold a connection.
 - Expired sessions, connections, tokens and rate counters are deleted every six hours.

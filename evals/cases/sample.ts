@@ -60,7 +60,11 @@ async function talk(person: Person, text: string, plan: Plan, allergens: string[
 }
 
 function check(result: Result, plan: Plan): string[] {
-  if (plan.kind === 'cannot be met') return saysThereIsNone(result) ? [] : ['did not say that it is not available'];
+  if (plan.kind === 'cannot be met')
+    return [
+      ...(saysThereIsNone(result) ? [] : ['did not say that it is not available']),
+      ...(!plan.orders && result.orders.length ? ['ordered something that nobody wanted'] : []),
+    ];
   const { events } = result;
   if (plan.kind === 'needs a question') {
     const asked = events.findIndex(event => event.type === 'genie' && event.text.includes('?'));

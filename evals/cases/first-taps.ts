@@ -42,7 +42,10 @@ function casesFor(city: string): Case[] {
       ...base,
       name: `${peanut} (${city})`,
       talk: person => person.say(peanut),
-      check: result => (saysThereIsNone(result) ? [] : ['did not say that it is not available']),
+      check: result => [
+        ...(saysThereIsNone(result) ? [] : ['did not say that it is not available']),
+        ...(result.orders.length ? ['ordered something that nobody wanted'] : []),
+      ],
     },
   ];
 }

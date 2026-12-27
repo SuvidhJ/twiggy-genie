@@ -142,7 +142,11 @@ const act = {
       void tellAssistant(`The user cancelled order ${order.order_id}.`);
       await follow(order.order_id, 'title');
     };
-    say('Cancel this order?', [button('Yes, cancel it', cancel), button('Keep it', () => notice.remove())]);
+    clearTimeout(nextCheck); // the next check would draw over the question
+    say('Cancel this order?', [
+      button('Yes, cancel it', cancel),
+      button('Keep it', () => follow(order.order_id, 'title')),
+    ]);
   },
 };
 

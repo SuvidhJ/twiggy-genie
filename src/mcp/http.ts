@@ -80,18 +80,17 @@ async function answer(request: Request, signIn: SignIn) {
   const headers = new Headers(request.headers);
   headers.set('accept', 'application/json, text/event-stream');
   headers.set('content-type', 'application/json');
-  const response = await mcpHandler.fetch(
-    new Request(request.url, { method: 'POST', headers, body: await readText(request) }),
-    { authInfo },
-  );
+  const body = await readText(request);
+  const response = await mcpHandler.fetch(new Request(request.url, { method: 'POST', headers, body }), { authInfo });
   const isStream = (response.headers.get('content-type') ?? '').includes('event-stream');
-  return wantsStream || !isStream
-    ? response
-    : Response.json(lastAnswer(await response.text()), { status: response.status });
+  if (wantsStream || !isStream) return response;
+  const answers = answersIn(await response.text());
+  // An older client may send several calls at once, as a list. Then it gets a list back.
+  return Response.json(body.trimStart().startsWith('[') ? answers : answers.at(-1), { status: response.status });
 }
 
-/** An event stream is blocks of "data:" lines. The answer is the message with an id; the others are progress notes. */
-function lastAnswer(stream: string) {
+/** An event stream is blocks of "data:" lines. The answers are the messages with an id; the others are progress notes. */
+function answersIn(stream: string) {
   return stream
     .split(/\r?\n\r?\n/)
     .map(block =>
@@ -103,7 +102,7 @@ function lastAnswer(stream: string) {
     )
     .filter(data => data.trim())
     .map(data => JSON.parse(data))
-    .findLast(message => 'id' in message);
+    .filter(message => 'id' in message);
 }
 
 function withHeaders(response: Response, extra: Record<string, string>) {

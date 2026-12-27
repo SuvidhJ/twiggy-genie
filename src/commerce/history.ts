@@ -37,7 +37,7 @@ export async function orderHistory(userId: string, input: { restaurant?: string;
   const favourite = mostOrdered(orders);
   const usual = favourite && (await priceToday(favourite.order, favourite.times, shopper));
   return {
-    summary: usual ? describeUsual(usual) : await explainNone(place, words, shopper.city),
+    summary: usual ? describeUsual(usual) : await explainNone(orders, place, words, shopper.city),
     usual,
     orders: orders.slice(0, input.limit ?? 5).map(order => ({
       order_id: order.id,
@@ -117,7 +117,9 @@ function describeUsual(usual: Awaited<ReturnType<typeof priceToday>>) {
   return `${opening} Cannot be ordered now: ${missing.map(item => item.name).join(', ')}. Tell the user what is left out.`;
 }
 
-async function explainNone(place: string, words: string[], city: string) {
+async function explainNone(orders: PastOrder[], place: string, words: string[], city: string) {
+  if (orders.length)
+    return 'There are past orders, listed under orders, but none is a usual: cancelled and group orders do not count. Ask what they would like.';
   if (!words.length) return 'No past orders yet, so there is no usual. Ask what they would like.';
   const [known] = await db.query(`select name from restaurants r where city = $1 and ${NAMED} limit 1`, [
     city,

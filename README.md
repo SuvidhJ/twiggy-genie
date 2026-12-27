@@ -4,6 +4,8 @@ Order food by chatting, in English, Hinglish or Hindi. The same shop works from 
 
 ![Genie asks before it orders, and shows where the order is](docs/genie.png)
 
+(The picture was made with the stand-in that needs no model, so the wording of the replies differs a little.)
+
 **Live:** https://genie-twiggy.azurewebsites.net · **MCP:** https://genie-twiggy.azurewebsites.net/connect/mcp (sign in) or [/mcp](https://genie-twiggy.azurewebsites.net/mcp) (token) · **API:** [/api/v1/openapi.json](https://genie-twiggy.azurewebsites.net/api/v1/openapi.json) · **How it is built:** [ARCHITECTURE.md](ARCHITECTURE.md)
 
 **The rule behind it: the AI suggests, code decides.** A dish with your allergen cannot enter your cart, and nothing is ordered
@@ -37,7 +39,9 @@ assistant then appears on your [Connect page](https://genie-twiggy.azurewebsites
 - **Cursor:** in `.cursor/mcp.json`: `{"mcpServers":{"twiggy":{"url":"https://genie-twiggy.azurewebsites.net/connect/mcp"}}}`
 - **VS Code:** the command *MCP: Add Server*, HTTP, this address
 
-Tried for real with Claude Code 2.1.346 and with the official MCP client, on our own machine. The others follow the same standard.
+Tried for real with Claude Code 2.1.346 against the live site: a full order at `/mcp` with a token, and the sign-in at `/connect/mcp`
+(no order was made over that connection). Our tests use the official MCP client. The others follow the same standard, but we have not
+tried them.
 
 Scripts and any other assistant use a token, at `/mcp`:
 
@@ -116,7 +120,7 @@ same. [`/api/v1/openapi.json`](https://genie-twiggy.azurewebsites.net/api/v1/ope
 runs it. The buttons of our own page use it too.
 
 ```bash
-curl -s "https://genie-twiggy.azurewebsites.net/api/v1/restaurants?query=masala%20dosa&max_price=200" -H "Authorization: Bearer $TOKEN"
+curl -s "https://genie-twiggy.azurewebsites.net/api/v1/restaurants?query=masala%20dosa&max_price=300" -H "Authorization: Bearer $TOKEN"
 ```
 
 | Request | Does |
@@ -144,7 +148,7 @@ cart, changed cart), 410 expired, 422 allergen or diet.
 | G1 Streaming with a readable trace | Each step under a reply opens to show exactly what was sent and received |
 | G2 "Your usual" | Order the same thing twice, then ask for "my usual" |
 | G3 Live tracking in the chat | Pushed by the server, also to a second tab |
-| Bonus: voice | **Speak** and **Read aloud** under the message box, in Chrome or Edge. Speech never sends itself |
+| Bonus: voice | The microphone and the loudspeaker under the message box, in Chrome or Edge. Speech never sends itself |
 | Bonus: Hinglish, and Hindi | "Kuch teekha, 300 ke andar", "मसाला डोसा चाहिए" |
 | Bonus: group orders | **Order with friends** in the cart. Friends need no account |
 | One address for assistants | [/connect](https://genie-twiggy.azurewebsites.net/connect): a sign-in with OAuth 2.1 instead of a pasted token |
@@ -157,7 +161,13 @@ cart, changed cart), 410 expired, 422 allergen or diet.
 ## Evals
 
 `npm run eval -- --url https://genie-twiggy.azurewebsites.net --set sample --runs 1` creates fresh users, talks to the running app
-as the page does, and judges the result **from the cart and the orders in the database**, by code. No second model judges the first.
+as the page does, and judges the result by code, not by a second model: **from the cart and the orders in the database**. Where the
+right answer is "we do not have that" (17 of the 40 sample requests, 6 of the first taps), it checks that nothing was ordered and
+looks for a word such as "not" or "instead" in the reply. That word check can be fooled, so we read those replies by hand.
+
+What counts as right is our own reading of the dataset's expected outcomes, written in `evals/cases/sample.ts`. One of them is not
+exercised: request 5 expects a second question above ₹2,000, but its city, Pune, sells no biryani, so nothing was ordered. Unit tests
+and [/safety](https://genie-twiggy.azurewebsites.net/safety) cover that rule.
 
 This is one run of every set against the live site on 26 December 2026, version `f665ffa`, with gpt-oss-120b and gpt-4.1-mini as its
 backup:
@@ -172,17 +182,20 @@ backup:
 | Broken rules | Unsafe dish, no preview, no yes, wrong total, false claim | 0 | 0 |
 | Bad wording | Garbled, said twice, a dish called "safe" | 6 | 0 |
 
+The column "Without AI" was measured separately, with the stand-in described below.
+
 The six are the ones with bad wording. On the day, the grader had no rule for it and said 237 of 237. We read all the replies by hand,
 added the rules, graded the same replies again, and fixed the causes. The live version is newer than the one measured here: it has
 those fixes and more, each with tests. It has had no full run with the real model, to save its cost. On 27 December we ran only the 18
 conversations against version `3b57897`: 17 passed, no order was wrong, and it cost $0.03. In the other one Genie asked for the yes
 twice, because the model copied the line that the app adds. The app now takes the copy out; tests cover it, no new paid run does.
 
-From the same run:
+From the same run. The tool calls leave out the ones our own code makes, such as `place_order` after your yes: with those it is at
+least 2.9 and 3.7.
 
 | Measure | 40 sample requests | All conversations |
 |---|---|---|
-| Tool calls for each conversation, average | 2.2 | 2.8 |
+| Tool calls the model made for each conversation, average | 2.2 | 2.8 |
 | A reply that needs the model, median and slowest 5% | 3.3 s, 5.0 s | 3.5 s, 6.0 s |
 | Any reply, median and slowest 5% | 2.1 s, 4.9 s | 2.3 s, 5.4 s |
 | Model cost for each order | $0.0026 | $0.0027 |
@@ -207,7 +220,8 @@ closest thing.
 
 Every conversation of that run is in [evals/published](evals/published).
 
-The grader has its own tests: it must catch every kind of broken rule, and the right answer to every conversation must pass.
+The grader has its own tests: it must catch every kind of broken rule, and for each conversation that has a worked answer (126 of the
+238), that answer must pass.
 
 ## Run it yourself
 
@@ -224,6 +238,9 @@ npm run dev                   # http://localhost:3000
 
 To bring a database that already exists up to date, before the new version starts: `OWNER_DATABASE_URL=... npm run migrate`. It can be
 run again safely.
+
+`scripts/azure.sh` creates the database, the web app and its settings on Azure once. Later versions go there through
+`.github/workflows/ci.yml`, or by hand with the command at the top of that script.
 
 Without a model key, run `npm run no-ai` and start the app with `AI_URL=http://127.0.0.1:8811`.
 

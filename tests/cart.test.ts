@@ -79,7 +79,11 @@ test('an allergy named late is kept, blocks new dishes, and the old one can stil
   );
   await assert.rejects(addDish(id, { dish_id: 'D0010' }), { code: 'ALLERGEN_BLOCKED' });
   await assert.rejects(setQuantity(id, { dish_id: 'D0010', quantity: 2 }), { code: 'ALLERGEN_BLOCKED' });
-  await setQuantity(id, { dish_id: 'D0010', quantity: 0 });
+  assert.match(
+    (await viewCart(id)).warnings.join(' '),
+    /Lemon Rice.*\(D0010\) contains an allergen avoided by the user\. It cannot be ordered/,
+  );
+  assert.deepEqual((await setQuantity(id, { dish_id: 'D0010', quantity: 0 })).warnings, []);
   assert.deepEqual(await cart(id), []);
   assert.deepEqual((await avoidAllergen(id, 'nuts')).avoiding, ['peanut', 'tree_nut']);
   await assert.rejects(avoidAllergen(id, 'mustard'), { code: 'UNKNOWN_ALLERGEN' });

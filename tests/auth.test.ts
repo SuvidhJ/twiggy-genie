@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { SITE, Visitor, newVisitor } from './helpers/browser.ts';
 import { caller, post } from './helpers/mcp.ts';
 
-const { GET: getProfile } = await import('../app/api/profile/route.ts');
+const { GET: getProfile, PATCH: patchProfile } = await import('../app/api/profile/route.ts');
 const { DELETE: deleteToken, GET: getTokens, POST: postToken } = await import('../app/api/tokens/route.ts');
 
 test('sign up, fill in the profile, come back later', async () => {
@@ -14,6 +14,8 @@ test('sign up, fill in the profile, come back later', async () => {
   assert.equal((await asha.signUp()).status, 200);
   assert.equal((await asha.send(getProfile, '/api/profile')).body.profile, null);
   assert.equal((await asha.send(postToken, '/api/tokens', { method: 'POST', body: {} })).body.code, 'PROFILE_MISSING');
+  const early = await asha.send(patchProfile, '/api/profile', { method: 'PATCH', body: { address: 'Flat 1' } });
+  assert.equal(early.body.code, 'PROFILE_MISSING');
 
   const saved = await asha.saveProfile({
     diet: 'jain',
@@ -55,7 +57,7 @@ test('a wrong profile changes nothing', async () => {
 test('the area decides the travel time, and the address is in the preview', async () => {
   const eta = async (area: string) => {
     const asha = await newVisitor({ area, address: '7 Main Road' });
-    const { body } = await asha.send(postToken, '/api/tokens', { method: 'POST', body: { label: 'Claude' } });
+    const { body } = await asha.send(postToken, '/api/tokens', { method: 'POST', body: { label: 'Claude\0' } });
     const call = caller(body.token);
     await call('add_to_cart', { dish_id: 'D0001' });
     const preview = await call('preview_order');
@@ -144,7 +146,7 @@ test('twenty people on one Wi-Fi can start at once, but not without end', async 
   assert.equal(answers.at(-1), 429);
 });
 
-test('passwords and session secrets are not stored readable', async () => {
+test('passwords are not stored readable', async () => {
   const asha = await newVisitor();
   const { rows } = await owner.query(
     'select a.password from accounts a join users u on u.id = a."userId" where u.email = $1',

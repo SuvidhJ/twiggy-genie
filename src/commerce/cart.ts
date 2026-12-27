@@ -199,6 +199,17 @@ function warningsFor(
   cart: { total: number; ownTotal: number; overBy: number; cheaper: Cheaper[] },
 ) {
   const warnings: string[] = [];
+  // An allergy can be named after the dish went in. The order is refused then, and the cart says so before.
+  for (const line of lines) {
+    const reasons = [
+      line.allergen_for && `contains an allergen avoided by ${line.allergen_for}`,
+      line.diet_for && `does not fit the diet of ${line.diet_for}`,
+    ].filter(Boolean);
+    if (reasons.length)
+      warnings.push(
+        `${line.name} (${line.dish_id}) ${reasons.join(' and ').replace(/\byou\b/g, 'the user')}. It cannot be ordered: tell the user, and take it out.`,
+      );
+  }
   if (cart.overBy) {
     const what = cart.ownTotal < cart.total ? "user's own dishes come to" : 'total is';
     warnings.push(

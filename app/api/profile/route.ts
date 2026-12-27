@@ -30,5 +30,7 @@ export const PATCH = route(async request => {
   if (!address || address.length > LONGEST_ADDRESS)
     throw new Problem(400, `Write an address of up to ${LONGEST_ADDRESS} characters.`);
   await saveAddress(userId, address);
-  return Response.json({ profile: await readOwnProfile(userId) });
+  const profile = await readOwnProfile(userId);
+  if (!profile) throw new Problem(409, 'Finish your profile first.', 'PROFILE_MISSING');
+  return Response.json({ profile });
 });

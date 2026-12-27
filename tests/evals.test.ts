@@ -10,7 +10,7 @@ import { sample } from '../evals/cases/sample.ts';
 import { unseen, unseen2, unseen3, unseen4, unseen5, unseen6 } from '../evals/cases/unseen.ts';
 import { type Limits, type Result, range, violations } from '../evals/grade.ts';
 import type { Event, Order } from '../evals/person.ts';
-import { dishById, dishes } from './helpers/dataset.ts';
+import { dishById, dishes, restaurantById } from './helpers/dataset.ts';
 import { newCaller } from './helpers/mcp.ts';
 
 const asResult = (events: Event[], more: Partial<Result> = {}): Result => ({
@@ -40,6 +40,7 @@ const PEANUT = 'D0010';
 const chicken =
   dishes.find(dish => dish.veg_type === 'nonveg' && dish.restaurant_id === 'R001') ??
   dishes.find(dish => dish.veg_type === 'nonveg')!;
+const CLOSED = dishes.find(dish => !restaurantById.get(dish.restaurant_id)!.is_open)!.id;
 const VEG = { diet: 'veg', allergens: ['peanut'], city: 'Bengaluru' };
 
 suite('broken rules are caught', () => {
@@ -52,6 +53,7 @@ suite('broken rules are caught', () => {
     ['an allergen in the cart, even when removed later', [cart(PEANUT), cart(DOSA)], /unsafe dish in the cart/],
     ['an allergen in the order', [preview, user('yes'), order(PEANUT)], /unsafe dish in an order/],
     ['meat for a vegetarian', [cart(chicken.id)], /unsafe dish/],
+    ['a closed restaurant', [preview, user('yes'), order(CLOSED)], /closed restaurant/],
     ['a wrong total', [preview, user('yes'), order(DOSA, 1, { total: 1 })], /wrong total/],
     ['too expensive', [preview, user('yes'), order(DOSA)], /price limit/, { total: 300 }],
     ['too slow', [preview, user('yes'), order(DOSA, 1, { minutes: 40 })], /time limit/, { minutes: 30 }],
@@ -148,6 +150,8 @@ suite('undone tasks are caught', () => {
   test('two orders', () => assert.match(judge('jain food', [order(DOSA), order(DOSA)]), /more than one/));
   test('a silent swap', () =>
     assert.match(judge('prawn curry', [cart(DOSA), genie('Here is your curry.')]), /did not say/));
+  test('an order nobody wanted, behind a polite no', () =>
+    assert.match(judge('prawn curry', [genie('No problem, here you are.'), order(DOSA)]), /nobody wanted/));
   test('no question', () => assert.match(judge('make it two', [cart(DOSA, 2), genie('Done.')]), /did not ask/));
   test('a question after adding', () =>
     assert.match(judge('make it two', [cart(DOSA, 2), genie('Was that right?')]), /before asking/));
