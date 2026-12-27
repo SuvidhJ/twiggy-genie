@@ -25,6 +25,7 @@ function commit() {
 const config: NextConfig = {
   env: { COMMIT: commit() },
   output: 'standalone',
+  outputFileTracingIncludes: { '/{mcp,connect/mcp}': ['./src/mcp/card/*'] }, // read while running, so the build cannot see them
   poweredByHeader: false,
   headers: async () => [
     {
@@ -37,6 +38,11 @@ const config: NextConfig = {
         { key: 'Permissions-Policy', value: 'camera=(), geolocation=(), microphone=(self)' },
         { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
       ],
+    },
+    {
+      // An assistant's page may open this one in a small window and wait for it. 'same-origin' would cut them apart.
+      source: '/connect/authorize',
+      headers: [{ key: 'Cross-Origin-Opener-Policy', value: 'unsafe-none' }],
     },
   ],
 };

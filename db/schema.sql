@@ -1,4 +1,5 @@
--- Twiggy Genie: the whole database in one file. Run once by the owner on an empty database.
+-- Twiggy Genie: the database as it was first built. Run once by the owner on an empty database.
+-- The live database was built from this file, so it no longer changes: a change is a new file in db/migrations.
 -- The role genie_app must exist first (db/build.ts creates it).
 
 -- ---------- 1. Accounts. Better Auth owns the shape of these five tables.

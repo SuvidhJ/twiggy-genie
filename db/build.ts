@@ -1,6 +1,7 @@
-// Builds the database from empty: the app's login, the schema, then the dataset.
+// Builds the database from empty: the app's login, the schema, the dataset, then the migrations.
 import { readFile } from 'node:fs/promises';
 import pg from 'pg';
+import { migrate } from './migrate.ts';
 
 const here = (path: string) => new URL(path, import.meta.url);
 
@@ -32,6 +33,7 @@ export async function buildDatabase(ownerUrl: string, appPassword: string): Prom
     await client.query(LOAD_RESTAURANTS, [await readFile(here('./dataset/restaurants.json'), 'utf8')]);
     await client.query(LOAD_DISHES, [await readFile(here('./dataset/dishes.json'), 'utf8')]);
     await client.query('commit');
+    await migrate(client);
     await client.query('analyze');
   } finally {
     await client.end();

@@ -1,12 +1,25 @@
-// The door to /mcp: checks where a request comes from and whose token it carries, then hands it to the MCP library.
+// The doors to /mcp and /connect/mcp: check where a request comes from and whose token it carries, then hand it to the MCP
+// library. Behind both are the same tools. Only the tokens differ, and what someone without one is told.
 import { OAuthError, OAuthErrorCode, requireBearerAuth } from '@modelcontextprotocol/server';
+import { SCOPE, resourceMetadata } from '../connect/addresses.ts';
 import { retryOnce } from '../db.ts';
 import { callsPerUser, tooMany } from '../limits.ts';
 import { readText } from '../route.ts';
 import { mcpHandler } from './server.ts';
 import { readToken } from './tokens.ts';
 
-export async function handleMcp(request: Request): Promise<Response> {
+type SignIn = ReturnType<typeof requireBearerAuth>;
+
+/** With a token that the person pasted, or Genie's own. */
+export const handleMcp = (request: Request) => handle(request, pasted);
+/** With a token from pressing Allow. The 401 says where to ask for one. */
+export const handleConnectedMcp = (request: Request) =>
+  handle(
+    request,
+    requireBearerAuth({ verifier: CONNECTED, requiredScopes: [SCOPE], resourceMetadataUrl: resourceMetadata() }),
+  );
+
+async function handle(request: Request, signIn: SignIn): Promise<Response> {
   const origin = request.headers.get('origin');
   if (origin !== null && !isAllowed(origin)) {
     console.warn('mcp: refused origin', origin.slice(0, 100));
@@ -17,7 +30,9 @@ export async function handleMcp(request: Request): Promise<Response> {
   }
   // Browsers ask first, and without a token, so this comes before the token check.
   const response =
-    request.method === 'OPTIONS' ? new Response(null, { status: 204, headers: PREFLIGHT }) : await answer(request);
+    request.method === 'OPTIONS'
+      ? new Response(null, { status: 204, headers: PREFLIGHT })
+      : await answer(request, signIn);
   return origin === null
     ? response
     : withHeaders(response, {
@@ -42,17 +57,17 @@ const PREFLIGHT = {
     'Authorization, Content-Type, Accept, MCP-Protocol-Version, Mcp-Method, Mcp-Name, Mcp-Session-Id, Last-Event-ID',
 };
 
-const signIn = requireBearerAuth({
-  verifier: {
-    async verifyAccessToken(token) {
-      const owner = await retryOnce(() => readToken(token));
-      if (!owner) throw new OAuthError(OAuthErrorCode.InvalidToken, 'This token is unknown, expired or removed.');
-      return { token, clientId: 'twiggy', scopes: [], expiresAt: owner.expiresAt, extra: owner };
-    },
+const verifier = (connected: boolean) => ({
+  async verifyAccessToken(token: string) {
+    const owner = await retryOnce(() => readToken(token, { connected }));
+    if (!owner) throw new OAuthError(OAuthErrorCode.InvalidToken, 'This token is unknown, expired or removed.');
+    return { token, clientId: 'twiggy', scopes: [SCOPE], expiresAt: owner.expiresAt, extra: owner };
   },
 });
+const CONNECTED = verifier(true);
+const pasted = requireBearerAuth({ verifier: verifier(false) });
 
-async function answer(request: Request) {
+async function answer(request: Request, signIn: SignIn) {
   const authInfo = await signIn(request);
   if (authInfo instanceof Response) return authInfo; // 401
   const wait = callsPerUser((authInfo.extra as { userId: string }).userId);

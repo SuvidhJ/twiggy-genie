@@ -340,11 +340,6 @@ legend {
 .stepper button:hover:not(:disabled) {
   background: color-mix(in oklab, var(--raised), var(--ink) 12%);
 }
-.stepper .share {
-  width: auto;
-  padding: 0 14px;
-  font-size: 1rem;
-}
 .over {
   color: var(--chilli);
 }

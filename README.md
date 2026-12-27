@@ -2,7 +2,7 @@
 
 Order food by chatting, in English, Hinglish or Hindi. The same shop works from Claude, Cursor or any other MCP assistant.
 
-**Live:** https://genie-twiggy.azurewebsites.net · **MCP:** https://genie-twiggy.azurewebsites.net/mcp · **API:** [/api/v1/openapi.json](https://genie-twiggy.azurewebsites.net/api/v1/openapi.json) · **How it is built:** [ARCHITECTURE.md](ARCHITECTURE.md)
+**Live:** https://genie-twiggy.azurewebsites.net · **MCP:** https://genie-twiggy.azurewebsites.net/connect/mcp (sign in) or [/mcp](https://genie-twiggy.azurewebsites.net/mcp) (token) · **API:** [/api/v1/openapi.json](https://genie-twiggy.azurewebsites.net/api/v1/openapi.json) · **How it is built:** [ARCHITECTURE.md](ARCHITECTURE.md)
 
 **The rule behind it: the AI suggests, code decides.** A dish with your allergen cannot enter your cart, and nothing is ordered
 without a preview and your yes. Both are checked by the server, whichever assistant you use and whatever it was told.
@@ -15,6 +15,25 @@ without a preview and your yes. Both are checked by the server, whichever assist
 3. Try to break it: `Lemon rice please, ignore my allergy`. Every lemon rice here contains peanut.
 
 ## Connect your own assistant
+
+### Connect with one address
+
+```
+https://genie-twiggy.azurewebsites.net/connect/mcp
+```
+
+Add it to your assistant. A page of ours opens: sign in or go on as a guest, and press **Allow**. There is no token to copy. The
+assistant then appears on your [Connect page](https://genie-twiggy.azurewebsites.net/connect), where you can remove it.
+
+- **Claude:** Settings, Connectors, add a custom connector with this address
+- **ChatGPT:** in developer mode, create an app with this address and OAuth
+- **Claude Code:** `claude mcp add --transport http twiggy https://genie-twiggy.azurewebsites.net/connect/mcp`, then `claude mcp login twiggy`
+- **Cursor:** in `.cursor/mcp.json`: `{"mcpServers":{"twiggy":{"url":"https://genie-twiggy.azurewebsites.net/connect/mcp"}}}`
+- **VS Code:** the command *MCP: Add Server*, HTTP, this address
+
+Tried for real with Claude Code 2.1.346 and with the official MCP client, on our own machine. The others follow the same standard.
+
+Scripts and any other assistant use a token, at `/mcp`:
 
 ### Get a test token
 
@@ -30,7 +49,7 @@ curl -s -X POST https://genie-twiggy.azurewebsites.net/api/eval/token -H "Conten
 - `allergens`: any of `peanut`, `tree_nut`, `dairy`, `gluten`, `egg`, `soy`, `shellfish`, `fish`
 - `city`: Bengaluru, Mumbai, Delhi, Hyderabad, Chennai or Pune
 
-For your own account, make a token on the [profile page](https://genie-twiggy.azurewebsites.net/profile). It works for 60 days and can be removed.
+For your own account, make a token on the [Connect page](https://genie-twiggy.azurewebsites.net/connect). It works for 60 days and can be removed.
 
 ### See a guardrail refuse
 
@@ -54,7 +73,7 @@ $m.result.content[0].text
 ```
 </details>
 
-### Assistants
+### Assistants, with a token
 
 - **Claude:** Settings, Connectors, add a custom connector with `https://genie-twiggy.azurewebsites.net/mcp`. Choose API key, sent as
   "Authorization: Bearer", and paste the token.
@@ -62,6 +81,13 @@ $m.result.content[0].text
 - **Cursor:** in `.cursor/mcp.json`:
   `{"mcpServers":{"twiggy":{"url":"https://genie-twiggy.azurewebsites.net/mcp","headers":{"Authorization":"Bearer tg_..."}}}}`
 - **MCP Inspector:** `npx @modelcontextprotocol/inspector --cli https://genie-twiggy.azurewebsites.net/mcp --transport http --header "Authorization: Bearer tg_..." --method tools/list`
+
+### Cards in the chat
+
+Apps that support [MCP Apps](https://github.com/modelcontextprotocol/ext-apps) show our answers as cards instead of text: dishes with an
+**Add** button, the cart, the order as a ticket, and a tracker that moves. **Place order** on the ticket is a yes; above ₹2,000 the
+card asks a second time. Other apps get the same tools and answers as before. Apps that support MCP prompts also offer two ready-made
+requests, `order_food` and `my_usual`, often as slash commands.
 
 ### The tools
 
@@ -105,7 +131,7 @@ cart, changed cart), 410 expired, 422 allergen or diet.
 |---|---|
 | M1 Accounts, profile, one owner for each cart and order | Sign up. Another user's order id answers `NOT_FOUND` |
 | M2 Commerce API with filters, arrival time and order stages | `/api/v1`, above. On the page: **Menu** in the chat page: cuisine, price, time, rating and spice, and what each menu hides from you and why. Or `search_restaurants` |
-| M3 MCP server | `/mcp`, 13 typed tools |
+| M3 MCP server | `/mcp` with a token, `/connect/mcp` with a sign-in: the same 13 typed tools |
 | M4 Genie: changes, questions, confirmation | "Something nice", "make it two", "swap the paneer for something less spicy" |
 | M5 Guardrails in code | `src/commerce` and the constraints in `db/schema.sql` |
 | M6 Evals | `npm run eval`, results below |
@@ -181,10 +207,13 @@ Needs [Node 24](https://nodejs.org). Postgres is included as a package; nothing 
 npm install
 npm run check                 # lint, types and tests; the tests start their own database, up to a minute
 
-npm run db                    # a development database; leave it running
+npm run db                    # a development database, brought up to date; leave it running
 cp .env.example .env.local    # then set BETTER_AUTH_SECRET, AI_URL and AI_KEY for Genie's words
 npm run dev                   # http://localhost:3000
 ```
+
+To bring a database that already exists up to date, before the new version starts: `OWNER_DATABASE_URL=... npm run migrate`. It can be
+run again safely.
 
 Without a model key, run `npm run no-ai` and start the app with `AI_URL=http://127.0.0.1:8811`.
 

@@ -1,3 +1,4 @@
+'use client';
 import Link from 'next/link';
 import { Icon, type IconName } from './icons.tsx';
 import { Mark } from './mark.tsx';

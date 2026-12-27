@@ -1,27 +1,17 @@
 'use client';
+import Link from 'next/link';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { api, messageOf } from '../ui/api.ts';
+import { Copy } from '../ui/copy.tsx';
 
-type Token = { id: string; label: string; created_at: string; expires_at: string };
+type Token = { id: string; label: string; created_at: string; expires_at: string; is_connected?: boolean };
 const day = (date: string) => new Date(date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 
-function Copy({ name, text }: { name: string; text: string }) {
-  const [label, setLabel] = useState('Copy');
-  const copy = () =>
-    navigator.clipboard.writeText(text).then(
-      () => setLabel('Copied'),
-      () => setLabel('Select it and copy'),
-    );
-  return (
-    <button type="button" onClick={copy} aria-label={`${label} ${name}`}>
-      {label}
-    </button>
-  );
-}
-
-/** Personal tokens, for ordering from Claude, Cursor or any other MCP assistant. */
+/** The assistants that may order for this person: connected by pressing Allow, or with a token. */
 export function Tokens() {
   const [tokens, setTokens] = useState<Token[]>([]);
+  /** Visitors may read this page too. */
+  const [isVisitor, setVisitor] = useState(false);
   const [fresh, setFresh] = useState('');
   const [problem, setProblem] = useState('');
   const [address, setAddress] = useState('');
@@ -29,6 +19,7 @@ export function Tokens() {
     () =>
       api('GET', '/api/tokens').then(answer => {
         if (answer.ok) setTokens(answer.data.tokens);
+        setVisitor(answer.status === 401);
       }),
     [],
   );
@@ -60,77 +51,70 @@ export function Tokens() {
   );
 
   return (
-    <section className="card" id="connect">
-      <h1>Order from your own assistant</h1>
-      <p>
-        Claude, Cursor and other MCP assistants can use Twiggy with a token. It lets them see your cart and order for
-        you, so keep it private.
-      </p>
-      <form onSubmit={create} className="row">
-        <label>
-          Name it
-          <input name="label" maxLength={40} placeholder="Claude on my laptop" />
-        </label>
-        <button className="primary">Make a token</button>
-      </form>
-      {problem && (
-        <p className="problem" role="alert">
-          {problem}
-        </p>
+    <>
+      {tokens.length > 0 && (
+        <section className="card">
+          <h2>Connected to you</h2>
+          <ul className="list">
+            {tokens.map(token => (
+              <li key={token.id}>
+                <span>
+                  {token.label}
+                  <small>
+                    {token.is_connected
+                      ? `Connected ${day(token.created_at)}`
+                      : `With a token, works until ${day(token.expires_at)}`}
+                  </small>
+                </span>
+                <button type="button" onClick={() => remove(token.id)} aria-label={`Remove ${token.label}`}>
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
-      {fresh && (
-        <div className="notice" role="status">
-          <p>Copy this now. It is not shown again.</p>
-          <div className="copy">
-            <code>{fresh}</code>
+      <section className="card" id="token">
+        <h2>Or use a token</h2>
+        <p>
+          For scripts, tests and assistants that cannot sign in. A token lets whoever holds it see your cart and order
+          for you, so keep it private. It belongs to its own address:
+        </p>
+        <Copy name="address for tokens" text={address} />
+        {isVisitor ? (
+          <Link href="/" className="button">
+            Start first, then make a token
+          </Link>
+        ) : (
+          <form onSubmit={create} className="row">
+            <label>
+              Name it
+              <input name="label" maxLength={40} placeholder="My script" />
+            </label>
+            <button className="primary">Make a token</button>
+          </form>
+        )}
+        {problem && (
+          <p className="problem" role="alert">
+            {problem}
+          </p>
+        )}
+        {fresh && (
+          <div className="notice" role="status">
+            <p>Copy this now. It is not shown again.</p>
             <Copy key={fresh} name="token" text={fresh} />
           </div>
-        </div>
-      )}
-      {tokens.length > 0 && (
-        <ul className="list">
-          {tokens.map(token => (
-            <li key={token.id}>
-              <span>
-                {token.label}
-                <small>Works until {day(token.expires_at)}</small>
-              </span>
-              <button type="button" onClick={() => remove(token.id)} aria-label={`Remove ${token.label}`}>
-                Remove
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <h2>Server address</h2>
-      <div className="copy">
-        <code>{address}</code>
-        <Copy name="address" text={address} />
-      </div>
-      <details>
-        <summary>Claude</summary>
-        <p>
-          In Settings, open Connectors and add a custom connector with the address above. Choose API key, sent as
-          “Authorization: Bearer”, and paste the token.
-        </p>
-      </details>
-      <details>
-        <summary>Claude Code</summary>
-        <div className="copy">
-          <code>{command}</code>
+        )}
+        <details>
+          <summary>How to use it</summary>
+          <p>In Claude Code:</p>
           <Copy name="command" text={command} />
-        </div>
-      </details>
-      <details>
-        <summary>Cursor</summary>
-        <p>
-          Add this to <code>.cursor/mcp.json</code>:
-        </p>
-        <div className="copy">
-          <pre>{config}</pre>
-          <Copy name="config" text={config} />
-        </div>
-      </details>
-    </section>
+          <p>
+            In Cursor, in <code>.cursor/mcp.json</code>:
+          </p>
+          <Copy name="config" text={config} block />
+        </details>
+      </section>
+    </>
   );
 }

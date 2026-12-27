@@ -171,6 +171,91 @@ small button.plain {
   content: '▾' / '';
 }
 
+/* Assistants */
+.lead {
+  display: grid;
+  gap: 10px;
+}
+.lead p {
+  max-width: 60ch;
+  font-size: 1.15rem;
+  color: var(--quiet);
+}
+.assistants {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+}
+.assistants > li {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 8px;
+  padding: 20px 22px 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.assistants > .wide {
+  grid-column: 1 / -1;
+}
+.assistants .button {
+  margin-top: 6px;
+}
+.assistants .copy {
+  width: 100%;
+}
+.ask {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.ask li {
+  padding: 9px 18px;
+  border-radius: 20px 20px 20px 5px;
+  background: var(--raised);
+}
+
+/* What an assistant may do, on the page with the Allow button */
+.terms {
+  display: grid;
+  gap: 10px;
+}
+.terms li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 10px;
+}
+.terms .icon {
+  width: 22px;
+  height: 22px;
+  color: var(--leaf);
+}
+.terms.not .icon {
+  color: var(--chilli);
+}
+
+/* A friend's table */
+.table-menu > * + * {
+  margin-top: 16px;
+}
+.unfit .dish-plate {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+.why {
+  padding-inline: 4px;
+  font-weight: 600;
+}
+.amounts {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+.amounts .stepper {
+  flex: 1;
+}
+
 /* First page */
 .hero {
   background: var(--field);
@@ -230,7 +315,7 @@ footer {
   color: var(--ink);
   box-shadow: var(--lifted);
 }
-main > section > h2,
+.steps > h2,
 .refusal h2,
 .elsewhere h2 {
   font-size: clamp(1.9rem, 4vw, 2.9rem);
@@ -376,5 +461,41 @@ footer {
   .copy code,
   .copy pre {
     flex-basis: 100%;
+  }
+}
+
+/* The picture on the first page: steam rises, stars twinkle */
+@media (prefers-reduced-motion: no-preference) {
+  .hero .steam,
+  .hero .sparkle {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: waft 5s ease-in-out infinite alternate;
+  }
+  .hero g:nth-of-type(2) > .steam {
+    animation-delay: -1.7s;
+  }
+  .hero g:nth-of-type(3) > .steam {
+    animation-delay: -3.1s;
+  }
+  .hero .sparkle {
+    animation-name: twinkle;
+    animation-duration: 3s;
+  }
+}
+@keyframes waft {
+  from {
+    transform: translateY(4px) scaleX(0.85);
+    opacity: 0.35;
+  }
+  to {
+    transform: translateY(-6px) scaleX(1.15);
+    opacity: 0.8;
+  }
+}
+@keyframes twinkle {
+  from {
+    transform: scale(0.7);
+    opacity: 0.5;
   }
 }

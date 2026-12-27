@@ -6,6 +6,7 @@ import './styles/shell.css';
 import './styles/food.css';
 import './styles/chat.css';
 import './styles/pages.css';
+import './styles/safety.css';
 
 // Both typefaces are Indian designs and hold Latin and Devanagari letters, so Hindi replies look at home.
 const display = Baloo_2({ subsets: ['latin', 'devanagari'], weight: ['600', '700'], variable: '--display' });
@@ -18,7 +19,14 @@ export const metadata: Metadata = {
   description,
   openGraph: { title, description, type: 'website', siteName: title },
 };
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#ffc52e' };
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#fff9ea' },
+    { media: '(prefers-color-scheme: dark)', color: '#180b1c' },
+  ],
+};
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (

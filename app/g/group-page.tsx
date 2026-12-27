@@ -1,9 +1,12 @@
 'use client';
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { DishArt } from '../genie/dish-art.tsx';
+import { DishFace } from '../genie/dish-card.tsx';
 import { stageName } from '../genie/orders.tsx';
-import { VegMark } from '../genie/veg-mark.tsx';
 import { api, messageOf, rupees } from '../ui/api.ts';
 import { ALLERGENS, DIETS } from '../ui/profile-form.tsx';
+import { Stepper } from '../ui/stepper.tsx';
+import { TopBar } from '../ui/top-bar.tsx';
 
 type Line = {
   dish_id: string;
@@ -56,10 +59,8 @@ export function GroupPage() {
 
   return (
     <>
-      <header className="bar">
-        <span className="brand">Twiggy Genie</span>
-      </header>
-      <main className="page">
+      <TopBar />
+      <main className={typeof view === 'object' ? 'page wide' : 'page'}>
         {view === 'loading' && !trouble && <p>Loading…</p>}
         {trouble && (
           <p className="problem" role="status">
@@ -103,6 +104,7 @@ function Join({ onJoined }: { onJoined: (group: Group) => void }) {
   return (
     <form className="card stack" onSubmit={join}>
       <h1>Join the group order</h1>
+      <p>Pick your own dishes, your friend pays. No account needed.</p>
       <label>
         Your name
         <input name="name" maxLength={20} required autoComplete="given-name" />
@@ -176,6 +178,7 @@ function Table({ group, onChange, onLeft, look }: TableProps) {
           <ul className="list">
             {group.lines.map(line => (
               <li key={line.by + line.dish_id + line.shared + line.mine}>
+                <DishArt name={line.name} />
                 <span>
                   {line.quantity} x {line.name}
                   <small>
@@ -190,50 +193,31 @@ function Table({ group, onChange, onLeft, look }: TableProps) {
         </section>
       )}
       {group.open && group.menu.length > 0 && (
-        <section className="card">
+        <section className="table-menu">
           <h2>Add your dishes</h2>
-          <ul className="list">
-            {group.menu.map(({ id, name, price, spice_level, veg_type, problem: unfit }) => (
-              <li key={id}>
-                <span>
-                  <VegMark type={veg_type} />
-                  {name}
-                  <small>
-                    {unfit === 'allergen'
-                      ? 'Contains something you avoid'
-                      : unfit === 'diet'
-                        ? 'Not in your diet'
-                        : `${rupees(price)}, spice ${spice_level} of 5`}
-                  </small>
-                </span>
-                {!unfit && (
-                  <span className="stepper">
+          <ul className="tiles">
+            {group.menu.map(({ problem: unfit, ...dish }) => (
+              <li key={dish.id} className={unfit ? 'unfit' : undefined}>
+                <DishFace dish={dish} />
+                {unfit ? (
+                  <p className="why">{unfit === 'allergen' ? 'Contains something you avoid' : 'Not in your diet'}</p>
+                ) : (
+                  <div className="amounts">
+                    <Stepper
+                      name={`${dish.name}, ${rupees(dish.price)}`}
+                      quantity={mine(dish.id, false)}
+                      least={0}
+                      onSet={quantity => set(dish.id, quantity, false)}
+                    />
                     <button
                       type="button"
-                      aria-label={`One less ${name}, ${rupees(price)}`}
-                      disabled={!mine(id, false)}
-                      onClick={() => set(id, mine(id, false) - 1, false)}
-                    >
-                      −
-                    </button>
-                    <span>{mine(id, false)}</span>
-                    <button
-                      type="button"
-                      aria-label={`One more ${name}, ${rupees(price)}`}
-                      onClick={() => set(id, mine(id, false) + 1, false)}
-                    >
-                      +
-                    </button>
-                    <button
-                      type="button"
-                      className="share"
-                      aria-pressed={mine(id, true) > 0}
-                      aria-label={`Share ${name}, ${rupees(price)}, with everyone`}
-                      onClick={() => set(id, mine(id, true) ? 0 : 1, true)}
+                      aria-pressed={mine(dish.id, true) > 0}
+                      aria-label={`Share ${dish.name}, ${rupees(dish.price)}, with everyone`}
+                      onClick={() => set(dish.id, mine(dish.id, true) ? 0 : 1, true)}
                     >
                       Share
                     </button>
-                  </span>
+                  </div>
                 )}
               </li>
             ))}

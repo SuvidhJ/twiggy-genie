@@ -285,10 +285,13 @@
     align-items: center;
   }
   .tiles > li:has(.stepper),
+  .tiles > .unfit,
   .tiles > li:has(> button:not(.add)) {
     grid-template-columns: 96px minmax(0, 1fr);
   }
   .tiles .stepper,
+  .tiles .amounts,
+  .tiles .why,
   .tiles > li > button:not(.add),
   .tiles .problem {
     grid-column: 1 / -1;
