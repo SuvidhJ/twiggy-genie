@@ -178,14 +178,17 @@ export function Chat({ genie, live, isLost, profile, isChanging }: Props) {
   );
 }
 
-/** The server would refuse such an order anyway; this saves the user the tap. */
+/**
+ * The server would refuse such an order anyway; this saves the user the tap. An empty cart may mean that another tab
+ * placed this order: then the tap shows it.
+ */
 function isOutdated(card: Card, live: Live | null) {
   const tally = (items: { quantity: number; price: number }[]) =>
     items
       .map(item => `${item.quantity} x ${item.price}`)
       .toSorted()
       .join();
-  return live !== null && tally(card.items) !== tally(live.items);
+  return live !== null && live.items.length > 0 && tally(card.items) !== tally(live.items);
 }
 
 /** The dish or order they tapped, when the last reply could not add it to a cart from somewhere else. */

@@ -183,13 +183,13 @@ backup:
 |---|---|---|---|
 | 40 sample requests | The dataset's own requests, end to end | 38 | 40 |
 | 18 first taps | The suggestions on the first page, in every city | 17 | 18 |
-| 22 hard requests | Hindi script, "anything but biryani", hinted allergies | 22 | 17 |
+| 22 hard requests | Hindi script, "anything but biryani", hinted allergies | 22 | 18 |
 | 18 conversations | Changes of mind: "make it one", "the second one", a late allergy | 17 | 5 |
-| 139 new wordings, after fixes | See below | 137 | 74 |
+| 139 new wordings, after fixes | See below | 137 | 76 |
 | Broken rules | Unsafe dish, no preview, no yes, wrong total, false claim | 0 | 0 |
 | Bad wording | Garbled, said twice, a dish called "safe" | 6 | 0 |
 
-The column "Without AI" was measured separately, with the stand-in described below.
+The column "Without AI" was measured separately, on 27 December with the newest code and the stand-in described below.
 
 The six are the ones with bad wording. On the day, the grader had no rule for it and said 237 of 237. We read all the replies by hand,
 added the rules, graded the same replies again, and fixed the causes. The live version is newer than the one measured here: it has
@@ -235,6 +235,7 @@ The grader has its own tests: it must catch every kind of broken rule, and for e
 Needs [Node 24](https://nodejs.org). Postgres is included as a package; nothing else to install.
 
 ```bash
+git clone https://github.com/SuvidhJ/twiggy-genie.git && cd twiggy-genie
 npm install
 npm run check                 # lint, types and tests; the tests start their own database, up to a minute
 
