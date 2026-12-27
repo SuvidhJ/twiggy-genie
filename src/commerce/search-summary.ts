@@ -4,12 +4,14 @@ import type { ClosestMiss, OnItsOwn } from './alternatives.ts';
 import type { Asked } from './asked-dishes.ts';
 import type { Counts, FoundDish, Sort } from './dish-search.ts';
 import type { Request } from './read-query.ts';
+import type { Exclusions } from './search.ts';
 import type { Shopper } from './shopper.ts';
 
 type Outcome = {
   shopper: Shopper;
   text: string;
   request: Request;
+  excluded: Exclusions;
   asked: Asked;
   place: { name: string } | null;
   counts: Counts;
@@ -42,7 +44,9 @@ const SORTED: Record<Sort, string> = {
 
 export function summarise(o: Outcome): string {
   const { shopper, counts, request } = o;
-  const newAllergens = (request.understood.avoid ?? []).filter(allergen => !shopper.avoid.includes(allergen));
+  const leftOut = new Set([...(request.understood.avoid ?? []), ...o.excluded.avoid]);
+  const newAllergens = [...leftOut].filter(allergen => !shopper.avoid.includes(allergen));
+  const cannotCheck = [...(request.understood.cannot_check ?? []), ...o.excluded.cannot_check];
   const hasMatches = counts.matches > 0 || o.matching.length > 0;
   const hasSome = o.onTheirOwn.some(({ count }) => count);
 
@@ -79,8 +83,8 @@ export function summarise(o: Outcome): string {
       `Dishes are not labelled for ${shopper.unverified_allergens.join(', ')}, which this user avoids. Tell the user we cannot check it.`,
     ],
     [
-      request.understood.cannot_check,
-      `Menus do not list ingredients, so "no ${request.understood.cannot_check?.join(', ').slice(0, 60)}" could not be checked. Tell the user.`,
+      cannotCheck.length,
+      `Menus do not list ingredients, so "no ${cannotCheck.join(', ').slice(0, 60)}" could not be checked. Tell the user.`,
     ],
     [
       !o.nothingWeSell && !hasMatches && o.similar.length,

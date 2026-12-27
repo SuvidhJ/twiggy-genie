@@ -11,7 +11,7 @@ import { sortIn } from './read-sort.ts';
 import { type Shopper, loadShopper } from './shopper.ts';
 import { type Vocabulary, vocabularyOf } from './spelling.ts';
 import { summarise } from './search-summary.ts';
-import { CUISINES } from './words.ts';
+import { ALLERGEN_WORDS, CUISINES } from './words.ts';
 
 export type SearchInput = Limits & { query?: string; exclude?: string[]; sort?: string; limit?: number };
 
@@ -53,16 +53,17 @@ export async function searchRestaurants(userId: string, input: SearchInput) {
     throw new Refusal('EMPTY_QUERY');
 
   const limits = tighten({ ...input, cuisine }, understood);
+  const excluded = readExclusions(input.exclude ?? [], words);
   const sort = sortIn(input.sort ?? '') ?? sortIn(text);
   const criteria: Criteria = {
     city: shopper.city,
     diet: understood.jain ? 'jain' : shopper.diet,
-    avoid: [...new Set([...shopper.avoid, ...(understood.avoid ?? [])])],
+    avoid: [...new Set([...shopper.avoid, ...(understood.avoid ?? []), ...excluded.avoid])],
     lat: shopper.lat,
     lng: shopper.lng,
     budget: shopper.budget,
     dishes: asked.wanted,
-    exclude: [...new Set([...(understood.exclude ?? []), ...excludedWords(input.exclude ?? [], words)])],
+    exclude: [...new Set([...(understood.exclude ?? []), ...excluded.words])],
     above_price: null,
     max_price: wholeRupees(limits.max_price),
     max_eta_minutes: wholeRupees(limits.max_eta_minutes),
@@ -114,6 +115,7 @@ export async function searchRestaurants(userId: string, input: SearchInput) {
       shopper,
       text,
       request,
+      excluded,
       asked,
       place,
       counts,
@@ -180,13 +182,28 @@ function tighten(sent: Limits, read: Understood): Limits {
 const wholeRupees = (value?: number) =>
   value === undefined ? null : Math.max(-1, Math.min(Math.floor(value), 1_000_000));
 
-function excludedWords(phrases: string[], words: Vocabulary) {
-  return phrases.flatMap(phrase => {
+export type Exclusions = { avoid: string[]; words: string[]; cannot_check: string[] };
+/** The `exclude` filter: an allergen, words of our menus, or something that no menu lists. */
+function readExclusions(phrases: string[], words: Vocabulary): Exclusions {
+  const read = phrases.map(phrase => {
     const { terms, understood } = readQuery(phrase, words);
-    if (understood.cuisine) return ['desserts'];
     const plain = phrase.toLowerCase().match(/[a-z]+/g) ?? [];
-    return [...terms, ...plain].filter(word => words.has(word) && word !== 'food');
+    const onMenus = understood.cuisine
+      ? ['desserts']
+      : [...terms, ...plain].filter(word => words.has(word) && word !== 'food');
+    // Fish is no label, so there the names of the dishes decide.
+    const allergens = Object.keys(ALLERGEN_WORDS).filter(
+      allergen => allergen !== 'fish' && plain.some(word => ALLERGEN_WORDS[allergen]!.includes(word)),
+    );
+    return { phrase, onMenus, allergens };
   });
+  return {
+    avoid: read.flatMap(({ allergens }) => allergens),
+    words: read.flatMap(({ onMenus }) => onMenus),
+    cannot_check: read
+      .filter(({ onMenus, allergens, phrase }) => phrase.trim() && !onMenus.length && !allergens.length)
+      .map(({ phrase }) => phrase.trim()),
+  };
 }
 
 /** `isAsked` is false for dishes that are only offered in place of what was asked. */

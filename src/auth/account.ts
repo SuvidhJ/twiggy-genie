@@ -3,9 +3,8 @@ import { z } from 'zod';
 import { transaction } from '../db.ts';
 import { limiter, tooMany, visitorOf } from '../limits.ts';
 import { Problem, readJson } from '../route.ts';
-import { auth, userOf } from './session.ts';
+import { GUEST_EMAIL, auth, userOf } from './session.ts';
 
-const GUEST_EMAIL = '@guest.invalid';
 /** The same check as Better Auth's login: an email it refuses there must not be saved here. */
 const isEmail = (text: string) => z.email().safeParse(text).success && text.length <= 254;
 const isTaken = (error: any): boolean => error?.code === '23505';

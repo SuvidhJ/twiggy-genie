@@ -1,5 +1,6 @@
 // Reads loose search text, such as "nothing spicy under 300, no peanuts", into dish words and filters.
 // It is a safety net: assistants should use the filter fields. What it finds can only narrow a search.
+import { readAllergens } from './allergens.ts';
 import { type Found, readClause } from './read-clause.ts';
 import { takeNumbers } from './read-numbers.ts';
 import { joinAndSplit, type Vocabulary } from './spelling.ts';
@@ -42,7 +43,7 @@ export function readQuery(text: string, vocabulary: Vocabulary): Reading {
 export function readRequest(text: string, vocabulary: Vocabulary): Request {
   const limits: Understood = {};
   const withoutNumbers = takeNumbers(normalise(text), limits).replace(/[&+]/g, ' and ').replace(/\//g, ' or ');
-  const rest = takeWholeOrderWords(withoutNumbers, limits);
+  const rest = takeWholeOrderWords(joinAllergies(withoutNumbers), limits);
 
   const found: Found = {
     dishes: [],
@@ -85,6 +86,17 @@ const normalise = (text: string) =>
     .replace(/(\d) ?\/-/g, '$1')
     .replace(/\bw\/o\b/g, 'without')
     .replace(/\bw\/(?= ?[a-z])/g, 'with ');
+
+/** "Allergic to peanuts, dairy and soy" is one list: its commas must not start a new clause. "Tree nuts" is one word. */
+const joinAllergies = (text: string) =>
+  text
+    .replace(/\btree[ -](?=nuts?\b)/g, 'tree')
+    .replace(/\bshell[ -](?=fish\b)/g, 'shell')
+    .replace(/\b(?:allerg(?:ic|y|ies)|intolerant|intolerance) to [^.;!?]*/g, list =>
+      list.replace(/,\s*(?=(\p{L}+)\s*(?:[,.;!?]|\band\b|\bor\b|$))/gu, (comma, name) =>
+        readAllergens(name).known.length ? ' and ' : comma,
+      ),
+    );
 
 const HEAT = '(?:spicy|spice|spiced|hot|heat|teekha|teekhi)';
 const SOME_HEAT = new RegExp(

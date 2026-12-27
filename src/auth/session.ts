@@ -1,11 +1,12 @@
 // Who is asking? Better Auth keeps the accounts, passwords (scrypt) and session cookies.
 import { betterAuth } from 'better-auth';
-import { pool } from '../db.ts';
+import { db, pool } from '../db.ts';
 import { visitorOf } from '../limits.ts';
 import { readToken } from '../mcp/tokens.ts';
 import { Problem, readText, unavailable } from '../route.ts';
 
 const VISITOR = 'x-visitor';
+export const GUEST_EMAIL = '@guest.invalid';
 
 const createAuth = () =>
   betterAuth({
@@ -36,8 +37,16 @@ export async function handleAuth(request: Request) {
   const headers = new Headers(request.headers);
   headers.set(VISITOR, visitorOf(request));
   const body = request.method === 'POST' ? await readText(request) : undefined;
+  const leaving = new URL(request.url).pathname.endsWith('/sign-out') ? await visitorWith(headers) : undefined;
   const response = await auth().handler(new Request(request.url, { method: request.method, headers, body }));
+  if (response.ok && leaving?.email.endsWith(GUEST_EMAIL)) await disconnectAssistants(leaving.id);
   return response.status === 500 ? unavailable() : response; // it answers an empty 500 when the database is away
+}
+
+/** A guest who logs out cannot come back to remove an assistant, so none may go on ordering for them. */
+async function disconnectAssistants(userId: string) {
+  await db.query('delete from connections where user_id = $1', [userId]);
+  await db.query('delete from mcp_tokens where user_id = $1', [userId]);
 }
 
 /** Who is signed in with this cookie, or undefined. Only for reading: a change needs userOf(). */

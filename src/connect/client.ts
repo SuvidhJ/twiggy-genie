@@ -9,7 +9,7 @@ export type Client = { id: string; name: string; redirectUris: string[] };
 // For any other assistant there is /mcp with a token.
 const KNOWN = [
   /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/[^#\\\s\p{C}]*)?$/u, // Claude Code, Cursor, VS Code, MCP Inspector
-  /^https:\/\/claude\.ai\/api\/mcp\/auth_callback$/,
+  /^https:\/\/claude\.(ai|com)\/api\/mcp\/auth_callback$/,
   /^https:\/\/chatgpt\.com\/(connector_platform_oauth_redirect|connector\/oauth\/[\w-]+)$/,
   /^https:\/\/(insiders\.)?vscode\.dev\/redirect$/,
   /^https:\/\/www\.cursor\.com\/agents\/mcp\/oauth\/callback$/,
@@ -17,7 +17,11 @@ const KNOWN = [
 ];
 const known = (sent: unknown): string[] =>
   Array.isArray(sent)
-    ? sent.filter(uri => typeof uri === 'string' && uri.length < 300 && KNOWN.some(each => each.test(uri))).slice(0, 10)
+    ? sent
+        .filter(
+          uri => typeof uri === 'string' && uri.length < 300 && URL.canParse(uri) && KNOWN.some(each => each.test(uri)),
+        )
+        .slice(0, 10)
     : [];
 
 /** A program on a computer takes whichever port is free, so there the port may differ (RFC 8252). */

@@ -192,3 +192,59 @@ test('the search and the preview show the same arrival time', async () => {
     await setQuantity(id, { dish_id: dish.id, quantity: 0 });
   }
 });
+
+const contains = (result: any, allergen: string) =>
+  ['restaurants', 'similar', 'instead'].some(field =>
+    listed(result, field).some(dish => dish.allergens.includes(allergen)),
+  );
+
+test('what someone is allergic to is never read as the dish they want', async () => {
+  const id = await makePerson({ city: 'Bengaluru' });
+  const search = async (query: string): Promise<any> => searchRestaurants(id, { query, limit: 20 });
+  for (const [text, ...allergens] of [
+    ['I am allergic to penuts', 'peanut'],
+    ['penut allergy', 'peanut'],
+    ['I have a peenut allergy, something sweet', 'peanut'],
+    ['I have a severe nut allergy', 'peanut', 'tree_nut'],
+    ['allergic to tree nuts', 'tree_nut'],
+    ['allergic to shell fish', 'shellfish'],
+    ['allergic to paneer', 'dairy'],
+    ['allergic to the butter', 'dairy'],
+    ['allergic to peanuts, dairy and soy', 'peanut', 'dairy', 'soy'],
+    ['I am allergic to peanuts, milk', 'peanut', 'dairy'],
+    ['noodles, I am allergic to diary', 'dairy'],
+  ] as const) {
+    const result = await search(text);
+    assert.ok(result.total_matches > 0, `${text}: ${result.summary}`);
+    for (const allergen of allergens) {
+      assert.ok(result.filters_applied.avoid.includes(allergen), `${text}: ${allergen} is not avoided`);
+      assert.ok(!contains(result, allergen), `${text}: shows ${allergen}`);
+    }
+  }
+  const chicken = await search('I am allergic to chicken');
+  assert.ok(listed(chicken).length > 0);
+  assert.ok(listed(chicken).every(dish => !dish.name.toLowerCase().includes('chicken')));
+  const sesame = await search('I am allergic to sesame, noodles');
+  assert.match(sesame.summary, /"no sesame" could not be checked/);
+  assert.doesNotMatch(sesame.summary, /on no menu/);
+  assert.ok(listed(await search('peanut allergy and want paneer masala')).every(dish => dish.name.includes('Paneer')));
+  assert.equal((await search('I am spice intolerant')).filters_applied.max_spice, 2);
+});
+
+test('an allergen in the exclude filter is left out, and what cannot be used is said', async () => {
+  const id = await makePerson({ city: 'Mumbai' });
+  for (const [word, allergen] of [
+    ['dairy', 'dairy'],
+    ['peanuts', 'peanut'],
+    ['nuts', 'tree_nut'],
+    ['gluten', 'gluten'],
+    ['seafood', 'shellfish'],
+  ] as const) {
+    const result: any = await searchRestaurants(id, { exclude: [word], limit: 20 });
+    assert.ok(result.total_matches > 0 && !contains(result, allergen), word);
+  }
+  assert.match(
+    (await searchRestaurants(id, { exclude: ['coriander'] })).summary,
+    /"no coriander" could not be checked/,
+  );
+});

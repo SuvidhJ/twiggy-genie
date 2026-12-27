@@ -164,6 +164,15 @@ suite('the card', () => {
     assert.match(card.text(), /Order cancelled/);
   });
 
+  test('the heading says why: over budget, or not for this person', async () => {
+    const poor = await openCard(await newToken({ budget: 60 }), 'search_restaurants', { query: 'masala dosa' });
+    assert.match(poor.text(), /All of these are over your budget/);
+    assert.doesNotMatch(poor.text(), /Left out for you/);
+    const vegetarian = await openCard(await newToken({ diet: 'veg' }), 'search_restaurants', { query: 'chicken' });
+    assert.match(vegetarian.text(), /You cannot have that here/);
+    assert.doesNotMatch(vegetarian.text(), /Not on any menu/);
+  });
+
   test('only the host is heard', async () => {
     const card = await openCard(await newToken(), 'view_cart');
     const answer = { method: 'ui/notifications/tool-result', params: { structuredContent: { order_id: 'ord_x' } } };

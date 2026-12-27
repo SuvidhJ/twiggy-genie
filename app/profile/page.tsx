@@ -9,7 +9,7 @@ import { ProfileForm, type SavedProfile } from '../ui/profile-form.tsx';
 import { type Account, AccountCard } from './account.tsx';
 
 const GUEST_LEAVES =
-  'You are a guest, so your orders and chats are gone for good after this. To keep them, cancel and add an email and a password.';
+  'You are a guest, so your orders, chats and connected assistants are gone for good after this. To keep them, cancel and add an email and a password.';
 
 export default function ProfilePage() {
   const router = useRouter();

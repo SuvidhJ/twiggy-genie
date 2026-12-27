@@ -30,7 +30,7 @@ export const allergensIn = (word: string): string[] => MEANINGS.get(word) ?? [];
 const IN_A_LIST: Record<string, string[]> = {
   dairy: ['butter', 'ghee', 'cream', 'whey', 'casein', 'khoya'],
   gluten: ['bread', 'flour', 'atta', 'sooji', 'suji', 'rava', 'semolina', 'barley', 'rye'],
-  egg: ['mayonnaise', 'mayo'],
+  egg: ['mayonnaise', 'mayo', 'eggwhite'],
   soy: ['soysauce', 'edamame', 'miso'],
   peanut: ['peanutbutter'],
   fish: ['salmon', 'tuna', 'anchovy', 'pomfret'],
@@ -61,7 +61,8 @@ export type NamedAllergens = { known: string[]; unknown: string[] };
 export function readAllergens(list: string): NamedAllergens {
   const known = new Set<string>();
   const unknown = new Set<string>();
-  for (const part of list.replace(/\bn\/a\b/i, '').split(/[,;/|&+\n]|\b(?:and|or)\b/i)) {
+  const plain = list.replace(/\bn\/a\b/i, '').replace(/[^\p{L}\p{M}\p{N}\s,;/|&+_-]/gu, ' '); // "egg." and "egg:severe"
+  for (const part of plain.split(/[,;/|&+\n]|\b(?:and|or)\b/i)) {
     const name = tidyWord(part).replace(AROUND, ' ').replace(/\s+/g, ' ').trim();
     if (!name || /^(?:none|nil|na|nothing)$/.test(name)) continue;
     // "shell fish" and "ground nut" are one word each, so they are looked up without the space first

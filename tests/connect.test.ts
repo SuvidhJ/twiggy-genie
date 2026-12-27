@@ -17,6 +17,7 @@ process.env.APP_URL = HERE;
 const { GET: wellKnown } = await import('../app/.well-known/[...path]/route.ts');
 const { DELETE: removeToken, GET: getTokens } = await import('../app/api/tokens/route.ts');
 const { GET: rest } = await import('../app/api/v1/[[...path]]/route.ts');
+const { handleAuth } = await import('../src/auth/session.ts');
 const { cleanUp } = await import('../src/cleanup.ts');
 const { readAsk } = await import('../src/connect/ask.ts');
 const { fetchPublicJson, isPublic } = await import('../src/connect/fetch-public.ts');
@@ -481,4 +482,27 @@ suite('reading a document that an assistant points to', () => {
       server.close();
     }
   });
+});
+
+test('an address with an impossible port is not known, and is no server error', async () => {
+  const { status, body } = await register({ redirect_uris: ['http://localhost:99999/callback'] });
+  assert.deepEqual([status, body.error], [400, 'invalid_redirect_uri']);
+});
+
+test('a guest who logs out leaves no assistant behind, and somebody with a password keeps theirs', async () => {
+  const guest = new Person();
+  guest.email = `guest-${randomBytes(8).toString('hex')}@guest.invalid`;
+  await guest.signUp();
+  await guest.saveProfile({});
+  for (const [person, after] of [
+    [guest, 401],
+    [await newPerson(), 200],
+  ] as const) {
+    const { ask, tokens } = await connect(person);
+    assert.equal(await statusWith(tokens.access_token), 200);
+    const { status } = await person.send(handleAuth, '/api/auth/sign-out', { method: 'POST', body: {} });
+    assert.equal(status, 200);
+    assert.equal(await statusWith(tokens.access_token), after);
+    assert.equal((await refresh(ask, tokens.refresh_token)).status, after === 200 ? 200 : 400);
+  }
 });

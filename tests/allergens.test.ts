@@ -68,3 +68,17 @@ test('too many portions of one dish: the refusal says how many are there and how
   assert.match(refused.message, /40 of this dish are already in the cart.+At most 10 more can be added/);
   assert.equal((await call('view_cart')).items[0].quantity, 40);
 });
+
+test('punctuation around a name does not switch the protection off', () => {
+  for (const [name, allergen] of [
+    ['egg.', 'egg'],
+    ['"egg"', 'egg'],
+    ['egg:severe', 'egg'],
+    ['soy.', 'soy'],
+    ['peanut (severe)', 'peanut'],
+    ['egg white', 'egg'],
+    ['chestnuts', 'tree_nut'],
+    ['crayfish', 'shellfish'],
+  ] as const)
+    assert.deepEqual(readAllergens(name).known, [allergen], name);
+});

@@ -63,15 +63,16 @@ function portions(dish, cart, act) {
 
 export function searchScreen(found, cart, act, showAll) {
   const { allergen, diet, over_budget } = found.hidden;
+  const isAllOverBudget = found.restaurants.length > 0 && found.total_matches === 0;
   const leftOut = [
     allergen && `${allergen} with ${listed(found.filters_applied.avoid)}`,
     diet && `${diet} outside your diet`,
-    over_budget && `${over_budget} over your budget`,
+    over_budget && !isAllOverBudget && `${over_budget} over your budget`,
   ].filter(Boolean);
   // What we cannot check must not get lost between the assistant's text and the card.
   const unchecked = factsIn(found.summary).filter(fact => /not labelled|not be checked/.test(fact));
   const [heading, dishes] = found.restaurants.length
-    ? ['Dishes for you', dishesOf(found.restaurants)]
+    ? [isAllOverBudget ? 'All of these are over your budget' : 'Dishes for you', dishesOf(found.restaurants)]
     : found.closest
       ? ['Just outside your limits', found.closest.map(dish => ({ ...dish, restaurant: dish.restaurant.name }))]
       : found.together
@@ -79,7 +80,7 @@ export function searchScreen(found, cart, act, showAll) {
         : found.similar
           ? ['Not quite that, but close', dishesOf(found.similar)]
           : found.instead
-            ? ['Not on any menu here. These fit you:', dishesOf(found.instead)]
+            ? ['You cannot have that here. These fit you:', dishesOf(found.instead)]
             : ['Nothing like that here', []];
   return [
     title(heading),
